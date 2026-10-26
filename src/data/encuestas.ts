@@ -129,6 +129,20 @@ export const guardarCuestionario = (id: number, datos: Partial<Pick<Cuestionario
   "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz">> & { niveles?: string[] | null; idiomas?: string[] }) =>
   rpc<void>("admin_cuestionario_guardar", { p_id: id, p_datos: datos });
 export const borrarCuestionario = (id: number) => rpc<void>("admin_cuestionario_borrar", { p_id: id });
+export interface EncuestaNueva { curso: string; colectivo: "alumnos" | "familias" | "personal"; etapa?: string; niveles?: string[]; codigo: string; titulo: string; idiomas: string[] }
+export const nuevoCuestionario = (datos: EncuestaNueva) => rpc<number>("admin_cuestionario_nuevo", { p_datos: datos });
+export const copiarCuestionario = (id: number, curso: string, codigo: string, titulo: string, modo: "duplicado" | "plantilla") =>
+  rpc<number>("admin_cuestionario_copiar", { p_id: id, p_curso: curso, p_codigo: codigo, p_titulo: titulo, p_modo: modo });
+
+/** Código a partir del nombre: «Autoevaluación IB» -> «AUTOEVALUACION_IB». */
+export function codigoDesde(nombre: string): string {
+  return nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
+}
+
+/** Niveles de cada etapa con encuesta de alumnos. */
+export const NIVELES_ETAPA: Record<string, string[]> = {
+  primaria: ["Y1", "Y2", "Y3", "Y4", "Y5"], pai: ["Y6", "Y7", "Y8", "Y9", "Y10"], bachillerato: ["Y11", "Y12"],
+};
 
 export const guardarBloque = (cuestionarioId: number, bloque: { id?: number; codigo?: string; nombre: string; nombre_en?: string | null; entra_en_media?: boolean }) =>
   rpc<number>("admin_bloque_guardar", { p_cuestionario: cuestionarioId, p_bloque: bloque });

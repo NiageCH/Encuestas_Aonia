@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./cliente", () => ({ supabase: {}, CURSO: "2025/26" }));
-import { cursoSiguiente, duracionMinutos, mover, type BloqueEditor, type PreguntaEditor } from "./encuestas";
+import { codigoDesde, cursoSiguiente, duracionMinutos, mover, type BloqueEditor, type PreguntaEditor } from "./encuestas";
 
 const p = (x: Partial<PreguntaEditor>): PreguntaEditor => ({
   id: 1, codigo: "x", texto_es: "X", texto_en: null, tipo: "escala", escala_min: 1, escala_max: 6, orden: 1, por_asignatura: false,
@@ -10,6 +10,10 @@ const p = (x: Partial<PreguntaEditor>): PreguntaEditor => ({
 const b = (preguntas: PreguntaEditor[]): BloqueEditor => ({ id: 1, codigo: "b", nombre: "B", nombre_en: null, orden: 1, entra_en_media: true, preguntas });
 
 describe("editor de encuestas", () => {
+  it("código a partir del nombre", () => {
+    expect(codigoDesde("Autoevaluación del IB")).toBe("AUTOEVALUACION_DEL_IB");
+    expect(codigoDesde("  Familias · 2026/27 ")).toBe("FAMILIAS_2026_27");
+  });
   it("curso siguiente", () => {
     expect(cursoSiguiente("2025/26")).toBe("2026/27");
     expect(cursoSiguiente("2099/00")).toBe("2100/01");

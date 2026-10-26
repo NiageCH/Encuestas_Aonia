@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { Migas } from "../componentes/Marco";
+import { NuevaEncuesta } from "../componentes/NuevaEncuesta";
 import { cursoSiguiente, duplicarCurso, encuestas, type ResumenCuestionario } from "../data/encuestas";
 import { t } from "../i18n";
 import { aHash } from "../navegacion";
@@ -18,6 +19,7 @@ function ListaEncuestas() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [nueva, setNueva] = useState(false);
 
   async function recargar() {
     try { setLista((await encuestas()).cuestionarios); } catch (e) { setError((e as Error).message || t.error_datos); }
@@ -53,6 +55,10 @@ function ListaEncuestas() {
       {aviso && <p className="notice" role="status">{aviso}</p>}
       {error && <p className="notice en-error" role="alert">{error}</p>}
       {!lista && !error && <p className="en-cargando">{t.cargando}</p>}
+      {lista && !nueva && (
+        <p><button type="button" className="btn primary" onClick={() => setNueva(true)}>＋ {t.nueva_titulo}</button></p>
+      )}
+      {lista && nueva && <NuevaEncuesta lista={lista} cursoPorDefecto={siguiente ?? cursos[0] ?? "2026/27"} alCerrar={() => setNueva(false)} />}
 
       {siguienteVacio && ultimoCerrado && (
         <div className="card en-preparar">

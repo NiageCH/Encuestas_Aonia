@@ -452,6 +452,8 @@ Hecho también (26/10/2026):
 
 - **Rechazos que se pueden reintentar** (decisión del 26/10/2026): demasiado rápido, muchos envíos a la vez, reto caducado, sin conexión o error del servidor. El servidor los marca con el código P0429 (la función responde 429) y, como todo el envío es una transacción, el rechazo no gasta el reto ni cuenta en los límites. El formulario conserva las respuestas en pantalla y muestra «Espera unos segundos y vuelve a pulsar Enviar»; si el reto ha caducado, pide uno nuevo. Los rechazos definitivos (enlace no válido, encuesta cerrada, tope alcanzado, datos no válidos) muestran su motivo.
 
+- **Nueva encuesta** (migración 29): desde cero (nombre, curso, colectivo, etapa y niveles si es de alumnos, idiomas), duplicando una existente de cualquier curso o desde una plantilla de 2025/26. El curso de destino se crea si no existe.
+
 Pendiente:
 - **Aparatos compartidos** (decisión 13): lo que confirme sistemas.
 - Revisión en pantalla y manual de la administración.
@@ -461,3 +463,57 @@ En local ya están duplicados los 8 cuestionarios de 2025/26 en 2026/27, como bo
 Migraciones de la Fase 2: 26 a 28 (van detrás de las 24 y 25 de la rama `fase1-coordinacion`). Tests: 420 pgTAP (60 en `13_fase2_editor.sql` y 59 en `14_fase2_publicacion.sql`) y 33 del frontend.
 
 Para probar en local: `bash supabase/scripts/preparar_local.sh` y después `python3 supabase/scripts/preparar_prueba_fase2.py` (copia en 2026/27 los grupos y la asignación de 2025/26, solo en local, y deja los borradores abiertos).
+
+---
+
+## 11. Decisiones para Rodrigo
+
+**26/10/2026:** Rodrigo acepta las recomendaciones de la 1 a la 12, con el ajuste de los dispositivos compartidos en la 2 (duplicados) y la 5 (guardado parcial). Queda pendiente la 13.
+
+1. **Herramienta para 2026/27.** Opciones: la plataforma propia (esta Fase 2) o seguir un año más con Encuesta Fácil y la ETL. Recomendación: plataforma propia si la Fase 2 está revisada antes de la fecha de apertura; si no, Encuesta Fácil con la ETL actual, que ya funciona.
+2. **Medidas contra duplicados.** Opciones: A a E de §5.4. Recomendación: B + D + E, con A al cerrar.
+3. **Códigos en papel para alumnos.** Opciones: sí (garantía fuerte, logística en cada clase) o no. Recomendación: no, salvo que el colegio lo pida.
+4. **Enlace de familias.** Opciones: un único enlace o uno por etapa. Recomendación: uno único con la pregunta de etapas, porque las familias con hijos en varias etapas contestan una sola vez.
+5. **Guardado parcial.** Opciones: sin guardado, borrador en el navegador o envío por bloques. Recomendación: borrador en el navegador con envío único.
+6. **Recuento del seguimiento.** Opciones: exacto por grupo o «menos de 5» por debajo de 5. Recomendación: exacto, porque no revela respuestas y ayuda a animar la participación.
+7. **Respuestas abiertas.** Opciones: ninguna o alguna con revisión manual. Recomendación: ninguna.
+8. **Quién ve el seguimiento.** Opciones: solo administración; administración y dirección; también la coordinación de su etapa. Recomendación: las tres, cada una con su ámbito.
+9. **Inglés obligatorio.** Opciones: publicar siempre en los dos idiomas o permitir solo español. Recomendación: los dos idiomas en familias y personal; en alumnos, según el programa de cada etapa.
+10. **Cierre automático.** Opciones: cierre a la hora fijada o cierre solo manual. Recomendación: automático a la hora fijada, con posibilidad de ampliar antes.
+11. **Docentes en la matriz.** Opciones: preguntar siempre el docente o solo cuando la asignatura tiene varios en el grupo. Recomendación: solo cuando hay varios.
+12. **Preguntas de uso.** Opciones: pregunta previa de uso que no se guarda o pregunta de uso que sí se guarda como dato de clasificación. Recomendación: no guardarla, para no crear dimensiones nuevas.
+13. **Dispositivos compartidos (alumnos).** Opciones: aparato personal o compartido por colectivo (§6.5). Propuesta: alumnos como compartido, familias y personal como personal. **Pendiente de confirmar con sistemas** cómo acceden los alumnos.
+
+## 12. Resultados de otras encuestas (propuesta, pendiente de visto bueno)
+
+### 12.1 Qué pasa hoy con una encuesta que no es una de las 8
+Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de 2025/26:
+- **Familias y personal** juntan todos los cuestionarios cerrados del colectivo en el curso: el servidor no admite filtrar por cuestionario. Una segunda encuesta de familias (por ejemplo, de comedor) se mezclaría con la de satisfacción y contaría dos veces a quien contestara las dos.
+- **Alumnos** sí separa por cuestionario, y una encuesta nueva aparecería en su selector. Pero la vista pide bloques concretos (satisfacción general, profesorado, recomendación); si no existen, hoy salen como «menos de 5», lo que confunde.
+- Una autoevaluación del IB aparte (alumnos de Y12, escala de 1 a 3) aparecería en Alumnos con los indicadores vacíos y sin poder ver sus preguntas.
+
+### 12.2 Propuesta
+1. **Tipo de encuesta.** Nueva marca `cuestionario.tipo`: `satisfaccion` (las de las vistas de la Fase 1: las 8 actuales y sus duplicados) u `otra` (todas las demás). El editor la pide al crear desde cero (por defecto `otra`); duplicar y plantilla la heredan.
+2. **Servidor.** Las vistas de la Fase 1 solo cuentan las de tipo `satisfaccion`. Se admite el filtro por cuestionario en los tres colectivos, para que una encuesta de tipo `otra` se consulte sola. Mismo motor: mínimo de 5, supresión complementaria y permisos.
+3. **Vista genérica «Otras encuestas»** (entrada en el menú cuando haya alguna cerrada):
+   - Selector de curso y encuesta.
+   - Por bloque: media, personas y valoraciones.
+   - Por pregunta: distribución, media y NS/NC, con las etiquetas de su escala (escalas distintas de 1 a 6, como la de 1 a 3 del IB, con sus propias etiquetas).
+   - Recomendación con su reparto y «elige hasta 3» con sus porcentajes.
+   - Filtros de uno en uno, según el colectivo: grupo y etapa en alumnos, etapa en familias, docente o antigüedad en personal.
+   - Celdas ocultas con «menos de 5» u «oculto» y su mensaje, como en la Fase 1.
+   - Exportación CSV y PDF con el modelo de la Fase 1 (cabecera, filtros, fecha, franja de validación) y registro de actividad.
+4. **Etiquetas de escala** en la pregunta (`pregunta.etiquetas`, en español e inglés), que el editor pide para escalas que no sean de 1 a 6. Las usan el formulario, la vista y los PDF.
+5. **Permisos.** Administración y dirección ven todas. La coordinación, las de alumnos y familias de su etapa, como en la Fase 1. Personal, nunca la coordinación.
+
+### 12.3 Plan y tests
+| Paso | Contenido | Tests |
+|---|---|---|
+| 1 | `cuestionario.tipo`, filtro por cuestionario en los tres colectivos, vistas de la Fase 1 solo con `satisfaccion` | Las 8 actuales dan exactamente lo mismo que hoy (validación de 2025/26); una encuesta `otra` no cambia ningún resultado de la Fase 1; mínimo de 5 y complementaria con el filtro por cuestionario |
+| 2 | `pregunta.etiquetas` y su edición | Etiquetas obligatorias en escalas que no sean de 1 a 6 |
+| 3 | Vista genérica y exportación | Frontend: filtros de uno en uno, celdas ocultas, CSV; pgTAP: permisos de la coordinación |
+
+### 12.4 Decisiones
+1. Nombre del tipo y de la entrada del menú («Otras encuestas»).
+2. Si la coordinación ve las encuestas de tipo `otra` de su etapa (propuesta: sí, como en la Fase 1).
+3. Si una encuesta `otra` puede tener preguntas comunes con las de satisfacción para el panel de Inicio (propuesta: no; el panel compara solo las de satisfacción).

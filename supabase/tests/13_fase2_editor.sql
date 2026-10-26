@@ -2,7 +2,7 @@
 -- versiones y permisos. Las funciones de resultados solo ven cuestionarios cerrados.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(60);
+select plan(69);
 
 create function pg_temp.cid(p_curso text, p_codigo text) returns integer language sql as $$
   select c.id from public.cuestionario c join public.curso cu on cu.id = c.curso_id where cu.nombre = p_curso and c.codigo = p_codigo $$;
@@ -133,6 +133,34 @@ select is((select pc.version::int from public.pregunta_cuestionario pc where pc.
           'el borrador pasa a la versión nueva');
 select is((select texto_es from public.pregunta_version where pregunta_id = (select id from public.pregunta where codigo_diccionario = 'centro_ambiente') and version = 1),
           'El ambiente del Colegio es de respeto y convivencia', 'el texto anterior queda en el histórico');
+
+-- Nueva encuesta: desde cero, duplicando o desde una plantilla ------------------------------------------------------
+select throws_ok($$ select public.admin_cuestionario_nuevo('{"curso":"2003/04","colectivo":"alumnos","codigo":"IB_AUTO","titulo":"Autoevaluación"}') $$,
+  '22023', 'Una encuesta de alumnos necesita su etapa', 'alumnos exige la etapa');
+select throws_ok($$ select public.admin_cuestionario_nuevo('{"curso":"2003/05","colectivo":"familias","codigo":"FAM_X","titulo":"X"}') $$,
+  '22023', 'Curso no válido (formato 2026/27)', 'el curso tiene que ser de un año al siguiente');
+select throws_ok($$ select public.admin_cuestionario_nuevo('{"curso":"2003/04","colectivo":"familias","codigo":"mal código","titulo":"X"}') $$,
+  '22023', null, 'código con formato');
+select ok(public.admin_cuestionario_nuevo('{"curso":"2003/04","colectivo":"alumnos","etapa":"bachillerato","niveles":["Y12"],"codigo":"ib_auto","titulo":"Autoevaluación IB","idiomas":["en"]}') > 0,
+  'encuesta nueva desde cero, en un curso que todavía no existía');
+set local role postgres;
+select is((select estado::text || ' ' || etapa || ' ' || array_to_string(niveles, ',') || ' ' || array_to_string(idiomas_cargados, ',') || ' ' ||
+                  (select count(*) from public.bloque b where b.cuestionario_id = c.id)
+           from public.cuestionario c join public.curso cu on cu.id = c.curso_id where cu.nombre = '2003/04' and c.codigo = 'IB_AUTO'),
+          'borrador bachillerato Y12 en,es 0', 'vacía, en borrador, con etapa, niveles e idiomas (el español siempre)');
+set local role authenticated;
+select ok(public.admin_cuestionario_copiar(pg_temp.cid('2000/01', 'FAM_T'), '2004/05', 'fam_t', 'Familias de prueba 2004/05', 'plantilla') > 0,
+  'desde una plantilla, en otro curso que se crea');
+set local role postgres;
+select is((select titulo || ' ' || (select count(*) from public.pregunta_cuestionario pc where pc.cuestionario_id = c.id)
+           from public.cuestionario c join public.curso cu on cu.id = c.curso_id where cu.nombre = '2004/05' and c.codigo = 'FAM_T'),
+          'Familias de prueba 2004/05 ' || (select count(*) from public.pregunta_cuestionario where cuestionario_id = pg_temp.cid('2000/01', 'FAM_T')),
+          'con el nombre nuevo y todas las preguntas de la plantilla');
+select is((select detalle ->> 'modo' from public.registro_actividad where accion = 'cuestionario_duplicado' and fecha = now() and detalle ->> 'curso' = '2004/05'),
+          'plantilla', 'el registro dice de dónde salió');
+set local role authenticated;
+select throws_ok(format($$ select public.admin_cuestionario_copiar(%s, '2004/05', 'FAM_T') $$, pg_temp.cid('2000/01', 'FAM_T')),
+  'P0001', null, 'no se repite el código en un curso');
 
 -- Estados -------------------------------------------------------------------------------------------------------------
 set local role authenticated;
