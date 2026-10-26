@@ -15,6 +15,7 @@ import { textoParteOculta } from "../etiquetas";
 import { celdas, notasComunes, num, tablaDistribucion, tablaRecomendacion, tablaValorado, textoOculto, txt, type Exportacion, type Tabla, type Valor } from "../exportacion/modelo";
 import * as f from "../formato";
 import { t } from "../i18n";
+import { textoSobre, tonosEscala } from "../paleta";
 
 const ETAPAS = ["infantil", "primaria", "pai", "bachillerato"] as const;
 const SEGMENTOS: { clave: string; filtro: Partial<Filtro>; texto: string }[] = [
@@ -129,8 +130,8 @@ export function OtrasEncuestas({ perfil }: { perfil: Perfil }) {
       <p className="eyebrow">{t.alu_eyebrow}</p>
       <h1>🧾 {t.nav_otras}</h1>
       <p className="lead">{t.otras_lead}</p>
-      {error && <p className="notice">{error}</p>}
-      {lista && lista.length === 0 && <p className="notice">{t.otras_ninguna}</p>}
+      {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
+      {lista && lista.length === 0 && <p className="notice en-alerta">{t.otras_ninguna}</p>}
       {lista && lista.length > 0 && (
         <div className="card en-filters en-noprint">
           <label><span>{t.otras_encuesta}</span>
@@ -169,7 +170,7 @@ export function OtrasEncuestas({ perfil }: { perfil: Perfil }) {
       {enc && datos && (
         <>
           {datos.personas.suprimido && filtroExtra.clave && (enc.colectivo === "familias" || enc.colectivo === "alumnos") && (
-            <p className="notice">{textoParteOculta(datos.personas.motivo, enc.curso, enc.colectivo, filtroExtra.texto.replace(`${t.grupo} `, ""))}</p>
+            <p className="notice en-alerta">{textoParteOculta(datos.personas.motivo, enc.curso, enc.colectivo, filtroExtra.texto.replace(`${t.grupo} `, ""))}</p>
           )}
           <div className="en-kpis">
             <Indicador destacado etiqueta={t.k_respuestas} fila={datos.personas} explicacion={t.tip_k_respuestas}
@@ -191,7 +192,7 @@ export function OtrasEncuestas({ perfil }: { perfil: Perfil }) {
               <Ranking fila={s.fila} textos={s.textos} />
             </section>
           ))}
-          <p className="notice" style={{ marginTop: "1.4rem" }}>{t.leyenda_oculto} {t.aviso_cierre}</p>
+          <p className="notice en-alerta" style={{ marginTop: "1.4rem" }}>{t.leyenda_oculto} {t.aviso_cierre}</p>
         </>
       )}
     </div>
@@ -207,6 +208,7 @@ function FilaEscala({ p, fila }: { p: PreguntaOtra; fila: Fila }) {
   }
   const n = fila.n ?? 0;
   const valores = Array.from({ length: (p.max ?? 0) - (p.min ?? 0) + 1 }, (_, i) => (p.min ?? 0) + i);
+  const tonos = tonosEscala(p.min ?? 0, p.max ?? 0);   // paleta: bajos en negativo, altos en positivo, en proporción
   const lineas = [p.texto, t.tip_media(f.media(fila.media!)),
     ...valores.map((v, i) => `${v} · ${etiquetas[i] ?? ""}: ${f.recuento(fila.distribucion?.[String(v)] ?? 0)} (${f.porcentaje(n ? (100 * (fila.distribucion?.[String(v)] ?? 0)) / n : 0)})`),
     ...(fila.ns_nc ? [t.tip_nsnc(f.recuento(fila.ns_nc))] : [])];
@@ -216,7 +218,12 @@ function FilaEscala({ p, fila }: { p: PreguntaOtra; fila: Fila }) {
       <span className="en-reparto-escala" aria-hidden="true">
         {valores.map((v, i) => {
           const c = fila.distribucion?.[String(v)] ?? 0;
-          return c ? <span key={v} style={{ width: `${(100 * c) / n}%`, opacity: 0.35 + (0.65 * i) / Math.max(1, valores.length - 1) }} /> : null;
+          const pct = (100 * c) / n;
+          return c ? (
+            <span key={v} className="en-cifra" style={{ width: `${pct}%`, background: tonos[i], color: textoSobre(tonos[i]) }}>
+              {pct >= 9 ? Math.round(pct) : null}
+            </span>
+          ) : null;
         })}
       </span>
       <span className="n"><strong>{f.media(fila.media!)}</strong><small> / {p.max}</small></span>

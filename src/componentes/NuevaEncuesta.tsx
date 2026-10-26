@@ -71,7 +71,7 @@ export function NuevaEncuesta({ lista, cursoPorDefecto, alCerrar }: { lista: Res
         ))}
       </div>
       <p className="en-hint" style={{ margin: 0 }}>{t.nueva_modos_d[modo]}</p>
-      {error && <p className="notice en-error" role="alert">{error}</p>}
+      {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
 
       {modo !== "cero" && (
         <label>{modo === "plantilla" ? t.nueva_plantilla : t.nueva_origen}

@@ -51,7 +51,7 @@ export function EditorCuestionario({ id }: { id: number }) {
   };
 
   if (!c) {
-    return <div className="page"><Migas actual={t.nav_encuestas} />{error ? <p className="notice en-error">{error}</p> : <p className="en-cargando">{t.cargando}</p>}</div>;
+    return <div className="page"><Migas actual={t.nav_encuestas} />{error ? <p className="notice en-alerta en-alerta-neg">{error}</p> : <p className="en-cargando">{t.cargando}</p>}</div>;
   }
   const editable = c.estado === "borrador";
 
@@ -72,11 +72,11 @@ export function EditorCuestionario({ id }: { id: number }) {
         <div className="card en-kpi"><div className="l">{t.enc_col_respuestas}</div><div className="v">{c.respuestas}</div><div className="d">{t.enc_k_respuestas_d}</div></div>
       </div>
 
-      {aviso && <p className="notice" role="status">{aviso}</p>}
-      {error && <p className="notice en-error" role="alert">{error}</p>}
+      {aviso && <p className="notice en-alerta en-alerta-pos" role="status">{aviso}</p>}
+      {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
 
       <Acciones c={c} problemas={problemas} accion={accion} abrirPrevia={() => setPrevia(true)} />
-      {!editable && <p className="notice">{t.enc_solo_lectura}</p>}
+      {!editable && <p className="notice en-alerta">{t.enc_solo_lectura}</p>}
 
       <DatosGenerales c={c} editable={editable} accion={accion} />
       <Enlaces c={c} accion={accion} />
@@ -324,7 +324,7 @@ function EditarTextos({ p, accion, alTerminar }: { p: PreguntaEditor; accion: Ac
   }
   return (
     <form className="en-form en-form-ancho en-subform" onSubmit={guardar}>
-      {p.publicada && <p className="notice" style={{ margin: 0 }}>{t.enc_aviso_version}</p>}
+      {p.publicada && <p className="notice en-alerta" style={{ margin: 0 }}>{t.enc_aviso_version}</p>}
       <label>{t.enc_texto_es}<textarea rows={2} value={es} onChange={(e) => setEs(e.target.value)} required /></label>
       <label>{t.enc_texto_en}<textarea rows={2} value={en} onChange={(e) => setEn(e.target.value)} /></label>
       {p.publicada && <label>{t.enc_motivo}<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={t.enc_motivo_ej} /></label>}
@@ -503,7 +503,7 @@ function PreguntaNuevaForm({ alCrear }: { alCrear: (id: number) => Promise<void>
   return (
     <form className="en-form en-form-ancho en-subform" onSubmit={crear}>
       <h3 style={{ margin: 0 }}>{t.enc_pregunta_nueva}</h3>
-      {error && <p className="notice en-error" role="alert">{error}</p>}
+      {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
       <div className="en-dos">
         <label>{t.enc_codigo}<input value={codigo} onChange={(e) => setCodigo(e.target.value)} required pattern="[a-z0-9_.]+" placeholder="serv_comedor_variedad" /></label>
         <label>{t.enc_tipo}
@@ -621,7 +621,7 @@ function SeguimientoPanel({ c, accion }: { c: CuestionarioEditor; accion: Accion
         <div className="en-seg-dias" aria-label={t.enc_por_dia}>
           {s.por_dia.map((d) => (
             <div key={d.dia} className="en-seg-dia" title={`${d.dia}: ${d.n}`}>
-              <span className="b" style={{ height: `${(d.n / max) * 100}%` }} /><small>{d.dia.slice(5)}</small>
+              <span className="c">{d.n}</span><span className="b" style={{ height: `${(d.n / max) * 100}%` }} /><small>{d.dia.slice(5)}</small>
             </div>
           ))}
         </div>

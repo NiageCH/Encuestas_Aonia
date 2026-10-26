@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { enviar, obtener, RechazoEnvio, resolverReto, type Envio, type Formulario as Datos, type PreguntaFormulario, type Reto } from "../data/formulario";
 import { t } from "../i18n";
+import { mayusculaInicial } from "../formato";
 
 type Idioma = "es" | "en";
 type Etapa = "infantil" | "primaria" | "pai" | "bachillerato";
@@ -36,7 +37,7 @@ export function Formulario({ token }: { token: string }) {
     return () => { vigente = false; };
   }, [token, vuelta]);
 
-  if (error) return <Caja><p className="notice en-error">{error}</p></Caja>;
+  if (error) return <Caja><p className="notice en-alerta en-alerta-neg">{error}</p></Caja>;
   if (!datos) return <Caja><p className="en-cargando">{t.cargando}</p></Caja>;
   if (datos.estado !== "abierta") return <Caja><Estado d={datos} /></Caja>;
   return <Caja><Abierto key={vuelta} token={token} d={datos} otraVez={() => setVuelta(vuelta + 1)} /></Caja>;
@@ -49,10 +50,10 @@ function Caja({ children }: { children: ReactNode }) {
 function Estado({ d }: { d: Datos }) {
   const f = t.formulario.es;
   const titulo = d.titulo ? <h1>{d.titulo}</h1> : null;
-  if (d.estado === "no_abierta") return <>{titulo}<p className="notice">{f.no_abierta(new Date(d.abre_en!).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }))}</p></>;
-  if (d.estado === "cerrada") return <>{titulo}<p className="notice">{f.cerrada}</p></>;
-  if (d.estado === "completo") return <>{titulo}<p className="notice">{f.completo}</p></>;
-  return <p className="notice">{f.no_existe}</p>;
+  if (d.estado === "no_abierta") return <>{titulo}<p className="notice en-alerta">{f.no_abierta(new Date(d.abre_en!).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }))}</p></>;
+  if (d.estado === "cerrada") return <>{titulo}<p className="notice en-alerta">{f.cerrada}</p></>;
+  if (d.estado === "completo") return <>{titulo}<p className="notice en-alerta">{f.completo}</p></>;
+  return <p className="notice en-alerta">{f.no_existe}</p>;
 }
 
 function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () => void }) {
@@ -99,7 +100,8 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
   const clasificacion = d.colectivo === "familias" || d.colectivo === "personal";
   const tieneEquipo = !!d.bloques?.some((b) => b.codigo === "equipo_individualizacion");
   const pasos = (clasificacion ? 1 : 0) + d.bloques!.length;
-  const txt = (es: string, en: string | null | undefined) => (idioma === "en" && en ? en : es);
+  // Primera letra en mayúscula, como en los resultados (el texto guardado no cambia).
+  const txt = (es: string, en: string | null | undefined) => mayusculaInicial(idioma === "en" && en ? en : es);
 
   function visible(p: PreguntaFormulario): boolean {
     const c = p.condicion;
@@ -170,7 +172,7 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
     return (
       <section className="card">
         <h1>{txt(d.titulo!, d.titulo_en)}</h1>
-        <p className="notice">{f.ya_respondida}</p>
+        <p className="notice en-alerta">{f.ya_respondida}</p>
         <button type="button" className="btn" onClick={() => setRespondida(false)}>{f.responder_igual}</button>
       </section>
     );
@@ -201,7 +203,7 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
         <BloqueFormulario b={d.bloques![bloqueActual]} d={d} r={r} setR={setR} f={f} txt={txt} visible={visible} />
       )}
 
-      {aviso && <p className={`notice${aviso.reintentar ? "" : " en-error"}`} role="alert">{aviso.texto}</p>}
+      {aviso && <p className={`notice en-alerta${aviso.reintentar ? "" : " en-alerta-neg"}`} role="alert">{aviso.texto}</p>}
       <div className="en-botonera en-form-navegacion">
         {paso > 0 && <button type="button" className="btn" onClick={() => setPaso(paso - 1)}>← {f.anterior}</button>}
         <button type="submit" className="btn primary" disabled={enviando}>{ultimo ? (enviando ? f.enviando : f.enviar) : `${f.siguiente} →`}</button>

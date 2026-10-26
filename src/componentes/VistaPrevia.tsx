@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { CuestionarioEditor, PreguntaEditor } from "../data/encuestas";
 import { t } from "../i18n";
+import { mayusculaInicial } from "../formato";
 
 type Idioma = "es" | "en";
 
@@ -12,7 +13,8 @@ export function VistaPrevia({ c, alCerrar }: { c: CuestionarioEditor; alCerrar: 
   const [movil, setMovil] = useState(true);
   const [usos, setUsos] = useState<Record<number, boolean>>({});
   const f = t.formulario[idioma];
-  const txt = (es: string, en: string | null | undefined) => (idioma === "en" ? en || `⚠️ ${es}` : es);
+  // Primera letra en mayúscula, como en los resultados (el texto guardado no cambia).
+  const txt = (es: string, en: string | null | undefined) => idioma === "en" ? (en ? mayusculaInicial(en) : `⚠️ ${mayusculaInicial(es)}`) : mayusculaInicial(es);
   const asignaturas = c.asignaturas_matriz?.length ? c.asignaturas_matriz : [f.asignatura_ejemplo(1), f.asignatura_ejemplo(2), f.asignatura_ejemplo(3)];
 
   useEffect(() => {

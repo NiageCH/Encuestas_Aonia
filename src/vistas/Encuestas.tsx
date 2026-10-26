@@ -52,8 +52,8 @@ function ListaEncuestas() {
       <p className="eyebrow">{t.enc_eyebrow}</p>
       <h1>📝 {t.nav_encuestas}</h1>
       <p className="lead">{t.enc_lead}</p>
-      {aviso && <p className="notice" role="status">{aviso}</p>}
-      {error && <p className="notice en-error" role="alert">{error}</p>}
+      {aviso && <p className="notice en-alerta en-alerta-pos" role="status">{aviso}</p>}
+      {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
       {!lista && !error && <p className="en-cargando">{t.cargando}</p>}
       {lista && !nueva && (
         <p><button type="button" className="btn primary" onClick={() => setNueva(true)}>＋ {t.nueva_titulo}</button></p>
@@ -101,5 +101,5 @@ function ListaEncuestas() {
 }
 
 export function EstadoChip({ estado }: { estado: ResumenCuestionario["estado"] }) {
-  return <span className={`en-estado en-estado-${estado}`}>{t.enc_estados[estado]}</span>;
+  return <span className={`en-estado-enc en-estado-enc-${estado}`}>{t.enc_estados[estado]}</span>;
 }

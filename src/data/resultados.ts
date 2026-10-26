@@ -355,7 +355,7 @@ export interface OtraEncuesta {
 export async function otrasEncuestas(): Promise<OtraEncuesta[]> {
   const { data, error } = await supabase.rpc("otras_encuestas");
   if (error) throw error;
-  return (data ?? []) as OtraEncuesta[];
+  return textosConMayuscula((data ?? []) as OtraEncuesta[]);
 }
 
 /** Resultados de una encuesta concreta de cualquier curso (vista genérica): mismo motor y mismas reglas. */
@@ -367,5 +367,5 @@ export async function resultadosDe(curso: string, filtro: Filtro, metrica: Metri
 export async function detalleDe(curso: string, filtro: Filtro, bloque: string): Promise<DetallePregunta[]> {
   const { data, error } = await supabase.rpc("detalle_preguntas", { p_filtro: { ...filtro, curso }, p_bloque: bloque, p_dimensiones: [] });
   if (error) throw error;
-  return data as DetallePregunta[];
+  return textosConMayuscula(data as DetallePregunta[]);
 }
