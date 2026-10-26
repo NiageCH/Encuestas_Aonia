@@ -517,7 +517,7 @@ Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de
 1. Entrada del menú «Otras encuestas», visible solo si el usuario puede ver alguna.
 2. La coordinación ve las de alumnos y familias de su etapa (familias, solo con las de su etapa), nunca las de personal.
 3. El panel de Inicio compara solo las encuestas de satisfacción.
-4. **Una sola encuesta de satisfacción publicada por colectivo y curso; en alumnos, por conjunto de niveles.** Publicar una segunda que se solape no se permite y el editor explica por qué. Al duplicar una de satisfacción se elige si la copia es de satisfacción u «otra».
+4. **Una sola encuesta de satisfacción publicada por colectivo y curso; en alumnos, por conjunto de niveles.** En alumnos solo se impide otra de satisfacción con exactamente los mismos niveles de la misma etapa (sin niveles equivale a toda la etapa); conjuntos que se solapan sin ser iguales sí se pueden publicar. El editor explica por qué cuando no se permite. Al duplicar una de satisfacción se elige si la copia es de satisfacción u «otra».
 5. **Informes por profesor y por responsable solo de las encuestas de satisfacción.** En una encuesta «otra», las preguntas por asignatura se ven agregadas: el servidor rechaza repartirlas o filtrarlas por asignatura y por docente.
 
 ### 12.5 Construido
@@ -526,4 +526,4 @@ Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de
 - Editor: tipo de encuesta en los datos y en la lista, pregunta del tipo al duplicar una de satisfacción, escalas de 1 a N con etiquetas.
 - Comprobado: la validación de 2025/26 es idéntica; 459 tests pgTAP (25 en `15_fase2_otras.sql`) y 45 del frontend.
 
-**Caso abierto (alumnos de PAI):** en 2025/26 había tres encuestas de satisfacción que se solapan (asignaturas de Y6 a Y9, competencias de Y6 a Y10 y asignaturas de Y10). Con la regla tal cual, en 2026/27 solo se puede publicar una de las que comparten niveles. Pendiente de decidir: marcar la de competencias como «otra» (sus preguntas de profesorado saldrían de los informes por profesor), aplicar en alumnos la regla solo a conjuntos de niveles iguales, o unificarlas en la propuesta de cuestionarios.
+**Alumnos de PAI (decidido el 26/10/2026, opción 2):** en 2025/26 había tres encuestas de satisfacción que se solapan (asignaturas de Y6 a Y9, competencias de Y6 a Y10 y asignaturas de Y10). La regla de alumnos se aplica solo a conjuntos de niveles iguales (migración 31), así que las tres se pueden volver a publicar. La propuesta de cuestionarios recomienda al colegio unificarlas en una encuesta por alumno (Y6 a Y9 y Y10).

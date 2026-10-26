@@ -3,7 +3,7 @@
 -- agregadas; una sola encuesta de satisfacción publicada por colectivo y curso.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(25);
+select plan(27);
 
 set local role postgres;
 select is((select count(*)::int from public.cuestionario where tipo <> 'satisfaccion'), 0, 'las encuestas cargadas son de satisfacción');
@@ -108,8 +108,16 @@ select ok(privado.conflicto_satisfaccion((select id from public.cuestionario whe
   'alumnos: otros niveles de la misma etapa no chocan');
 set local role postgres;
 update public.cuestionario set niveles = '{Y7,Y8}' where codigo = 'PAI_Y8';
-select ok(privado.conflicto_satisfaccion((select id from public.cuestionario where codigo = 'PAI_Y8')) like 'Ya hay una encuesta de satisfacción publicada para estos niveles (PAI_T, Y7)%',
-  'pero si se solapan, sí');
+select ok(privado.conflicto_satisfaccion((select id from public.cuestionario where codigo = 'PAI_Y8')) is null,
+  'alumnos: niveles que se solapan sin ser los mismos no chocan (opción 2)');
+update public.cuestionario set niveles = '{Y8,Y7,Y7}' where codigo = 'PAI_Y8';
+update public.cuestionario set niveles = '{Y7,Y8}' where codigo = 'PAI_T';
+select ok(privado.conflicto_satisfaccion((select id from public.cuestionario where codigo = 'PAI_Y8')) like 'Ya hay una encuesta de satisfacción publicada con exactamente estos niveles (PAI_T, Y7, Y8)%',
+  'exactamente los mismos niveles, en otro orden, sí chocan');
+update public.cuestionario set niveles = null where codigo = 'PAI_T';
+update public.cuestionario set niveles = (select array_agg(distinct nivel) from public.grupo where etapa = 'pai') where codigo = 'PAI_Y8';
+select ok(privado.conflicto_satisfaccion((select id from public.cuestionario where codigo = 'PAI_Y8')) is not null,
+  'sin niveles es toda la etapa: choca con la lista completa');
 
 -- Etiquetas de escala
 select pg_temp.como('admin', 'aal2'); set local role authenticated;
