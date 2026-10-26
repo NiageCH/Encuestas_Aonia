@@ -5,11 +5,21 @@ const ir = (hash: string, rol: "administrador" | "direccion" | "coordinacion") =
 
 describe("menú de arriba", () => {
   it("Informes por persona va después de Personal y antes de Usuarios", () => {
-    expect(menu("administrador")).toEqual(["/", "/alumnos", "/familias", "/personal", "/informes", "/usuarios"]);
+    expect(menu("administrador")).toEqual(["/", "/alumnos", "/familias", "/personal", "/informes", "/encuestas", "/usuarios"]);
     expect(menu("direccion")).toEqual(["/", "/alumnos", "/familias", "/personal", "/informes"]);
   });
   it("la coordinación no ve Personal ni Usuarios, sí Informes por persona", () => {
     expect(menu("coordinacion")).toEqual(["/", "/alumnos", "/familias", "/informes"]);
+  });
+});
+
+describe("gestión de encuestas (Fase 2)", () => {
+  it("solo para administradores, con el cuestionario abierto en la dirección", () => {
+    expect(ir("#/encuestas", "administrador")).toBe("#/encuestas");
+    expect(ir("#/encuestas/12", "administrador")).toBe("#/encuestas/12");
+    expect(ir("#/encuestas/no", "administrador")).toBe("#/encuestas");
+    expect(ir("#/encuestas/12", "direccion")).toBe("#/");
+    expect(ir("#/encuestas", "coordinacion")).toBe("#/");
   });
 });
 

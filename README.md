@@ -259,7 +259,7 @@ Asignación de profesores y responsables (orden de carga: encuestas, conversión
 ```sh
 npm run db:test                         # base de datos local
 npx supabase test db --linked           # la nube (los tests usan su propio curso inventado y no dejan nada)
-npm test                                # frontend: navegación y CSV de exportación (vitest)
+npm test                                # frontend: navegación, CSV de exportación y editor de encuestas (vitest)
 ```
 
 | Fichero | Qué comprueba |
@@ -277,6 +277,7 @@ npm test                                # frontend: navegación y CSV de exporta
 | `11_exportacion.sql` | Registro de cada exportación (vista, formato y filtros) y quién puede exportar qué |
 | `12_coordinacion_e_ids.sql` | Identificador aleatorio de las respuestas; referencia del colegio en Familias para la coordinación sin poder repartirla ni pedir otra etapa |
 | `13_estado_vacio.sql` | «¿Hay resultados cargados?»: lista vacía solo si de verdad no hay; error (no «sin datos») para un administrador sin doble factor, un usuario desactivado o sin perfil |
+| `12_fase2_editor.sql` | Fase 2: estados, duplicado de cursos, editor, banco de preguntas con versiones, condiciones y permisos; los resultados solo ven cuestionarios cerrados |
 
 Los datos de `supabase/tests/fixtures/datos_ejemplo.psql` son **inventados** y están diseñados para provocar cada caso.
 

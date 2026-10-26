@@ -214,6 +214,14 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - Preguntas con la primera letra en mayúscula en la web, los PDF y los CSV (se aplica al recibir los datos; el texto guardado no cambia).
 - Puntos fuertes y de mejora: número de orden junto a la pregunta. Tarjetas de Inicio: cifra y escala en una sola línea.
 
+## Fase 2 · Gestión de encuestas (rama `fase2`, en local; 26/10/2026)
+
+- Especificación aprobada con ajustes: `docs/FASE2_ESPECIFICACION.md` (aparato compartido configurable por cuestionario, cambio de escala marcado para la Fase 3, decisiones del §11).
+- Propuesta de cuestionarios 2026/27 para el Colegio en `datos_locales/fase2/` (Excel, resumen y Word para presentar).
+- Hecho: migraciones 24 y 25 (estados, banco de preguntas con versiones, editor, duplicado de cursos; las funciones de resultados solo ven cuestionarios cerrados), pantalla «Encuestas» para administradores con editor y vista previa. Duplicados en local los 8 cuestionarios de 2025/26 en 2026/27.
+- Comprobado: las migraciones aplicadas desde cero dan el mismo esquema que el local (`supabase db diff`); 2025/26 sigue validando igual.
+- Pendiente: publicación con enlaces, formulario, envío, seguimiento. No se ha tocado la nube ni `main`.
+
 ## Bloqueos
 
 - Cuestionario de personal en inglés (4 respuestas).

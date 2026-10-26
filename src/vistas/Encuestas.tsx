@@ -1,0 +1,99 @@
+// Gestión de encuestas (Fase 2, docs/FASE2_ESPECIFICACION.md §3 y §4): cuestionarios por curso, duplicado
+// del curso anterior y editor. Solo administradores; el servidor lo comprueba en cada RPC.
+
+import { useEffect, useState } from "react";
+import { Migas } from "../componentes/Marco";
+import { cursoSiguiente, duplicarCurso, encuestas, type ResumenCuestionario } from "../data/encuestas";
+import { t } from "../i18n";
+import { aHash } from "../navegacion";
+import { EditorCuestionario } from "./EditorCuestionario";
+
+export function Encuestas({ id }: { id?: number }) {
+  if (id) return <EditorCuestionario id={id} />;
+  return <ListaEncuestas />;
+}
+
+function ListaEncuestas() {
+  const [lista, setLista] = useState<ResumenCuestionario[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function recargar() {
+    try { setLista((await encuestas()).cuestionarios); } catch (e) { setError((e as Error).message || t.error_datos); }
+  }
+  useEffect(() => { recargar(); }, []);
+
+  const cursos = [...new Set((lista ?? []).map((c) => c.curso))].sort().reverse();
+  // Último curso con cuestionarios cerrados: de ahí se parte para preparar el siguiente.
+  const ultimoCerrado = cursos.find((cu) => lista!.some((c) => c.curso === cu && c.estado === "cerrada"));
+  const siguiente = ultimoCerrado ? cursoSiguiente(ultimoCerrado) : null;
+  const siguienteVacio = siguiente && !(lista ?? []).some((c) => c.curso === siguiente);
+
+  async function preparar() {
+    if (!ultimoCerrado || !siguiente) return;
+    setOcupado(true); setError(null); setAviso(null);
+    try {
+      const n = await duplicarCurso(ultimoCerrado, siguiente);
+      setAviso(t.enc_preparado(n, siguiente));
+      await recargar();
+    } catch (e) {
+      setError((e as Error).message || t.error_datos);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <div className="page">
+      <Migas actual={t.nav_encuestas} />
+      <p className="eyebrow">{t.enc_eyebrow}</p>
+      <h1>📝 {t.nav_encuestas}</h1>
+      <p className="lead">{t.enc_lead}</p>
+      {aviso && <p className="notice" role="status">{aviso}</p>}
+      {error && <p className="notice en-error" role="alert">{error}</p>}
+      {!lista && !error && <p className="en-cargando">{t.cargando}</p>}
+
+      {siguienteVacio && ultimoCerrado && (
+        <div className="card en-preparar">
+          <h3>{t.enc_preparar(siguiente!)}</h3>
+          <p className="en-hint">{t.enc_preparar_lead(ultimoCerrado, siguiente!)}</p>
+          <button type="button" className="btn primary" onClick={preparar} disabled={ocupado}>
+            {ocupado ? t.enc_preparando : t.enc_preparar_boton(ultimoCerrado, siguiente!)}
+          </button>
+        </div>
+      )}
+
+      {cursos.map((curso) => (
+        <section key={curso}>
+          <h2 className="section-title">{t.enc_curso(curso)}</h2>
+          <div className="tbl-wrap">
+            <table className="doc-table en-tabla-enc">
+              <thead>
+                <tr><th>{t.enc_col_cuestionario}</th><th>{t.enc_col_colectivo}</th><th>{t.enc_col_estado}</th>
+                  <th>{t.enc_col_preguntas}</th><th>{t.enc_col_ingles}</th><th>{t.enc_col_respuestas}</th><th><span className="en-sr">{t.usr_acciones}</span></th></tr>
+              </thead>
+              <tbody>
+                {lista!.filter((c) => c.curso === curso).map((c) => (
+                  <tr key={c.id}>
+                    <td><strong>{c.titulo}</strong><br /><small className="en-hint">{c.codigo}{c.origen ? ` · ${t.enc_desde(c.origen)}` : ""}</small></td>
+                    <td>{t.panel_colectivo[c.colectivo]}{c.etapa ? ` · ${t.etapas[c.etapa as keyof typeof t.etapas] ?? c.etapa}` : ""}</td>
+                    <td><EstadoChip estado={c.estado} /></td>
+                    <td className="n">{c.preguntas}</td>
+                    <td className="n">{c.paridad.en} / {c.paridad.total}</td>
+                    <td className="n">{c.respuestas}</td>
+                    <td><a className="btn" href={aHash({ seccion: "/encuestas", id: c.id })}>{c.estado === "borrador" ? t.enc_editar : t.enc_ver}</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function EstadoChip({ estado }: { estado: ResumenCuestionario["estado"] }) {
+  return <span className={`en-estado en-estado-${estado}`}>{t.enc_estados[estado]}</span>;
+}

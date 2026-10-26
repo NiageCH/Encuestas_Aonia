@@ -13,6 +13,7 @@ import { aHash, leerRuta, menu, type Seccion } from "./navegacion";
 import { Acceso } from "./vistas/Acceso";
 import { Alumnos } from "./vistas/Alumnos";
 import { DobleFactor } from "./vistas/DobleFactor";
+import { Encuestas } from "./vistas/Encuestas";
 import { Familias } from "./vistas/Familias";
 import { InformesPorPersona } from "./vistas/InformesPorPersona";
 import { NuevaContrasena } from "./vistas/NuevaContrasena";
@@ -22,7 +23,7 @@ import { Usuarios } from "./vistas/Usuarios";
 
 const TEXTO_MENU: Record<Seccion, string> = {
   "/": t.nav_inicio, "/alumnos": t.nav_alumnos, "/familias": t.nav_familias, "/personal": t.nav_personal,
-  "/informes": t.nav_informes, "/usuarios": t.nav_usuarios,
+  "/informes": t.nav_informes, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
 };
 
 export function App() {
@@ -105,6 +106,7 @@ export function App() {
     : ruta.seccion === "/familias" ? (hay("familias") ? <Familias perfil={perfil} /> : vacia(t.nav_familias, "familias"))
     : ruta.seccion === "/personal" ? <Personal />
     : ruta.seccion === "/informes" ? <InformesPorPersona perfil={perfil} nivel={ruta.nivel ?? "profesores"} />
+    : ruta.seccion === "/encuestas" ? <Encuestas id={ruta.id} />
     : <Usuarios perfil={perfil} />;
   return (
     <Marco ruta={ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}>

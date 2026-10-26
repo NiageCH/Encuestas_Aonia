@@ -1,6 +1,6 @@
 # Fase 2 · Gestión y publicación de encuestas
 
-Especificación para construir la gestión de encuestas sobre el modelo de datos de la Fase 1. Estado: **borrador para revisión de Rodrigo**. No se escribe código hasta su visto bueno.
+Especificación para construir la gestión de encuestas sobre el modelo de datos de la Fase 1. Estado: **aprobada por Rodrigo el 26/10/2026**, con los ajustes incorporados (dispositivos compartidos, cambio de escala marcado y decisiones del §11). Se construye en la rama `fase2`, en local: primero banco de preguntas, editor, estados, duplicado de 2025/26 y vista previa; la publicación y el formulario, después.
 
 Todo lo de la Fase 1 sigue vigente (`CLAUDE.md` y `docs/ESPECIFICACION.md`): mínimo de 5 con supresión complementaria, sin datos identificativos, respuestas individuales solo dentro de RPC agregadas, nada de datos del colegio en git y textos sin guiones largos como puntuación.
 
@@ -40,9 +40,12 @@ Lo que añade la Fase 2 es **el ciclo de vida del cuestionario** (borrador, publ
 
 | Cambio | Tipo | Por qué no rompe las RPC actuales |
 |---|---|---|
-| `cuestionario.estado` (`borrador`, `publicada`, `cerrada`) | Columna nueva | La migración marca los cuestionarios existentes (2025/26) como `cerrada` y deja `borrador` como valor por defecto para los nuevos. Las RPC añaden un único filtro: solo calculan sobre cuestionarios `cerrada` (§9). Hoy todos lo son. |
+| `cuestionario.estado` (`borrador`, `publicada`, `cerrada`) | Columna nueva | El valor por defecto es `cerrada`, de modo que los cuestionarios de 2025/26 y los que cargue la ETL quedan cerrados sin tocar la carga ni los datos de prueba; el editor crea siempre en `borrador`. Las RPC añaden un único filtro: solo calculan sobre cuestionarios `cerrada` (§9). Hoy todos lo son. |
 | `cuestionario.abre_en`, `cuestionario.cierra_en` (fecha y hora) | Columnas nuevas, opcionales | Las RPC no las leen. |
 | `cuestionario.origen_id` | Columna nueva, opcional | Apunta al cuestionario del que se duplicó. Solo informativa. |
+| `cuestionario.dispositivo_compartido` | Columna nueva, booleana; por defecto sí en alumnos y no en familias y personal | Comportamiento del formulario en aparatos compartidos (§6.5). Las RPC no la leen. |
+| `cuestionario.titulo_en`, `bloque.nombre_en`, `opcion.texto_en` | Columnas nuevas, opcionales | Textos en inglés. Las vistas siguen leyendo los textos en español. |
+| `pregunta.anterior_id`, `pregunta.cambio_respecto_anterior` (`escala`, `sentido`, `fusion`) | Columnas nuevas, opcionales | Enlazan una pregunta nueva con la que sustituye (§2.3). Las RPC no las leen; las usará la Fase 3. |
 | `cuestionario.idiomas_cargados` | Ya existe | En la Fase 2 se fija al publicar: los idiomas con todos sus textos completos. |
 | Valor `opcion_unica` en el tipo `tipo_pregunta` | Valor nuevo de un tipo enumerado | Añadir un valor no cambia los existentes. Las RPC lo tratan como la selección (porcentaje por opción). |
 | `pregunta.version_actual` | Columna nueva, entero, por defecto 1 | Las RPC siguen leyendo `pregunta.texto_es` y `texto_en`, que siempre contienen la versión actual. |
@@ -91,9 +94,11 @@ Reglas:
 | Mejora de redacción sin cambiar lo que se pregunta | «Me siento a gusto en clase» → «En clase me siento a gusto» | Versión nueva | Sí |
 | Corrección de la traducción al inglés | Solo cambia `texto_en` | Versión nueva | Sí |
 | Cambio de lo que se mide | «La comida es variada» → «La comida es sana» | **Pregunta nueva** con otro código | No |
-| Cambio de escala | De 1 a 4 a de 1 a 6 | **Pregunta nueva** | No (la Fase 3 puede mostrarlas juntas solo con aviso) |
-| Unir dos preguntas en una | Dos preguntas sobre limpieza y orden → una sobre ambas | **Pregunta nueva**; las dos antiguas quedan sin usar | No |
+| Cambio de escala | De 1 a 10 a de 0 a 10 en la recomendación | **Pregunta nueva** enlazada con la anterior y marcada como cambio de escala | Con nota: la Fase 3 las muestra juntas con el aviso «La escala cambió en 2026/27» |
+| Unir dos preguntas en una | Dos preguntas sobre limpieza y orden → una sobre ambas | **Pregunta nueva** enlazada con una de las antiguas y marcada como fusión | No (la Fase 3 puede enseñar la anterior como referencia, con aviso) |
 | Cambio de colectivo destinatario | Pasa de familias a alumnos | Pregunta nueva para el nuevo colectivo | No |
+
+Cuando una pregunta nueva sustituye a otra, se guarda el enlace (`pregunta.anterior_id`) y el tipo de cambio (`escala`, `sentido` o `fusion`). Así la Fase 3 sabe qué series puede unir y con qué nota, sin tablas de equivalencia aparte.
 
 En caso de duda, el editor muestra la advertencia «¿Cambia lo que se pregunta? Si es así, crea una pregunta nueva para no mezclar resultados de distintos años». La decisión final es de la administración.
 
@@ -244,7 +249,9 @@ Con enlaces compartidos no existe forma de garantizar «una persona, una respues
 
 Sobre la opción F: incluso calcular un resumen de la IP en memoria y olvidarlo al momento es tratamiento de un dato personal, y el beneficio es pobre por la IP compartida del colegio. **Se descarta.**
 
-**Recomendación:** combinar **B + D + E** en los tres colectivos, más **A** como revisión al cerrar. Es lo que mejor equilibra protección y anonimato sin logística añadida. La opción **C** queda como alternativa solo para alumnos si el colegio quiere garantía fuerte y acepta repartir papel en clase (decisión 3 de §11).
+**Decisión (26/10/2026):** **B + D + E**, más **A** como revisión al cerrar, con un ajuste para los dispositivos compartidos: en los cuestionarios con `dispositivo_compartido` (por defecto, alumnos) **no hay marca B**, porque en un aparato del colegio bloquearía al alumno siguiente. Allí protegen D y E. Pendiente de confirmar con sistemas cómo acceden los alumnos.
+
+**Recomendación original:** combinar **B + D + E** en los tres colectivos, más **A** como revisión al cerrar. Es lo que mejor equilibra protección y anonimato sin logística añadida. La opción **C** queda como alternativa solo para alumnos si el colegio quiere garantía fuerte y acepta repartir papel en clase (decisión 3 de §11).
 
 ---
 
@@ -293,6 +300,17 @@ La lista solo muestra nombres de docentes del grupo, que los alumnos ya conocen;
 | Envío por bloques al servidor | Se aprovechan las respuestas incompletas | Obliga a un identificador de sesión en el servidor que enlaza los envíos: más superficie de riesgo |
 
 **Recomendación:** borrador en el navegador y envío único. Permite «enviar ahora lo que llevo» en cualquier momento, lo que conserva las respuestas incompletas como hoy (se cargan las preguntas contestadas) sin identificadores en el servidor.
+
+**Decisión (26/10/2026), configurable por cuestionario con `dispositivo_compartido`:**
+
+| | Aparato personal (familias y personal) | Aparato compartido (alumnos, por defecto) |
+|---|---|---|
+| Marca «ya respondida» | Sí | No |
+| Borrador | En el almacenamiento del navegador, para seguir otro día | Solo mientras la pestaña está abierta (almacenamiento de la sesión); se borra al enviar y al cerrar la pestaña |
+| Tras enviar | «Gracias» | «Gracias» y botón **«Empezar de nuevo»**, que vacía el formulario para el siguiente alumno |
+| Al cargar | Ofrece seguir el borrador | Empieza siempre vacío |
+
+Así, en un aparato del colegio nadie ve las respuestas del alumno anterior ni queda bloqueado por una marca. Se confirma con sistemas.
 
 ### 6.6 Protección contra envíos automáticos, sin servicios externos
 
@@ -413,9 +431,24 @@ Un único cambio: `privado.resolver` (y las funciones que listan cuestionarios) 
 
 Todo en local y en la rama `fase2` hasta que Rodrigo autorice subirlo.
 
+### Estado de la construcción (26/10/2026)
+
+| Paso | Estado |
+|---|---|
+| 1. Ciclo de vida | Hecho (migraciones 24 y 25): estados, periodo, origen, aparato compartido, `opcion_unica`; las funciones de resultados (`resolver`, `celdas`, `clases`, `listar_profesores`, `recuento_idiomas`) solo ven cuestionarios cerrados |
+| 2. Banco de preguntas | Hecho: versiones de texto con histórico, versión 1 automática para toda pregunta nueva (también de la ETL), enlace con la pregunta anterior y tipo de cambio (`escala`, `sentido`, `fusion`) |
+| 3. Editor | Hecho: lista por curso, duplicado de un curso entero y de un cuestionario, datos generales, bloques y preguntas con orden, textos en dos idiomas con contador, condiciones, banco con búsqueda y alta, cierre y borrado, y vista previa en móvil y escritorio. «Publicar» queda desactivado hasta el paso 4 (comprueba ya lo que falta) |
+| 4 a 9 | Pendientes: enlaces y publicación, formulario, envío, seguimiento, prueba de punta a punta y revisión |
+
+En local ya están duplicados los 8 cuestionarios de 2025/26 en 2026/27, como borradores. Los cambios de la propuesta de cuestionarios esperan a la decisión del Colegio.
+
+Tests: 349 pgTAP (60 nuevos en `12_fase2_editor.sql`) y 28 del frontend.
+
 ---
 
 ## 11. Decisiones para Rodrigo
+
+**26/10/2026:** Rodrigo acepta las recomendaciones de la 1 a la 12, con el ajuste de los dispositivos compartidos en la 2 (duplicados) y la 5 (guardado parcial). Queda pendiente la 13.
 
 1. **Herramienta para 2026/27.** Opciones: la plataforma propia (esta Fase 2) o seguir un año más con Encuesta Fácil y la ETL. Recomendación: plataforma propia si la Fase 2 está revisada antes de la fecha de apertura; si no, Encuesta Fácil con la ETL actual, que ya funciona.
 2. **Medidas contra duplicados.** Opciones: A a E de §5.4. Recomendación: B + D + E, con A al cerrar.
@@ -429,3 +462,4 @@ Todo en local y en la rama `fase2` hasta que Rodrigo autorice subirlo.
 10. **Cierre automático.** Opciones: cierre a la hora fijada o cierre solo manual. Recomendación: automático a la hora fijada, con posibilidad de ampliar antes.
 11. **Docentes en la matriz.** Opciones: preguntar siempre el docente o solo cuando la asignatura tiene varios en el grupo. Recomendación: solo cuando hay varios.
 12. **Preguntas de uso.** Opciones: pregunta previa de uso que no se guarda o pregunta de uso que sí se guarda como dato de clasificación. Recomendación: no guardarla, para no crear dimensiones nuevas.
+13. **Dispositivos compartidos (alumnos).** Opciones: aparato personal o compartido por colectivo (§6.5). Propuesta: alumnos como compartido, familias y personal como personal. **Pendiente de confirmar con sistemas** cómo acceden los alumnos.

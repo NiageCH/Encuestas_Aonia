@@ -1,0 +1,182 @@
+// Gestión de encuestas (Fase 2, docs/FASE2_ESPECIFICACION.md): banco de preguntas con versiones,
+// editor de cuestionarios, estados y duplicado de cursos. Solo administradores con doble factor:
+// lo comprueban las RPC, no solo la interfaz.
+
+import { supabase } from "./cliente";
+
+export type Estado = "borrador" | "publicada" | "cerrada";
+export type TipoPregunta = "escala" | "recomendacion" | "seleccion_multiple" | "opcion_unica";
+export type Cambio = "escala" | "sentido" | "fusion";
+
+export interface Paridad { total: number; en: number }
+
+export interface ResumenCuestionario {
+  id: number;
+  curso: string;
+  colectivo: "alumnos" | "familias" | "personal";
+  etapa: string | null;
+  codigo: string;
+  titulo: string;
+  estado: Estado;
+  abre_en: string | null;
+  cierra_en: string | null;
+  origen: string | null;
+  preguntas: number;
+  respuestas: number;
+  paridad: Paridad;
+}
+
+export type Condicion =
+  | { tipo: "uso"; texto_es: string; texto_en?: string }
+  | { tipo: "etapa"; valores: string[] }
+  | { tipo: "docente"; valor: boolean }
+  | { tipo: "antiguedad"; valor: "primer_ano" | "mas_de_un_ano" };
+
+export interface Opcion { id: number; codigo: string; texto_es: string; texto_en: string | null }
+
+export interface PreguntaEditor {
+  id: number;
+  codigo: string;
+  texto_es: string;
+  texto_en: string | null;
+  tipo: TipoPregunta;
+  escala_min: number | null;
+  escala_max: number | null;
+  orden: number;
+  por_asignatura: boolean;
+  por_departamento: boolean;
+  condicion: Condicion | null;
+  version: number;
+  version_actual: number;
+  publicada: boolean;
+  anterior: string | null;
+  cambio: Cambio | null;
+  opciones: Opcion[];
+}
+
+export interface BloqueEditor {
+  id: number;
+  codigo: string;
+  nombre: string;
+  nombre_en: string | null;
+  orden: number;
+  entra_en_media: boolean;
+  preguntas: PreguntaEditor[];
+}
+
+export interface CuestionarioEditor {
+  id: number;
+  curso: string;
+  colectivo: ResumenCuestionario["colectivo"];
+  etapa: string | null;
+  codigo: string;
+  titulo: string;
+  titulo_en: string | null;
+  estado: Estado;
+  abre_en: string | null;
+  cierra_en: string | null;
+  dispositivo_compartido: boolean;
+  asignaturas_matriz: string[] | null;
+  idiomas: string[];
+  origen: string | null;
+  paridad: Paridad;
+  respuestas: number;
+  bloques: BloqueEditor[];
+}
+
+export interface PreguntaBanco {
+  id: number;
+  codigo: string;
+  texto_es: string;
+  texto_en: string | null;
+  tipo: TipoPregunta;
+  escala_min: number | null;
+  escala_max: number | null;
+  version_actual: number;
+  publicada: boolean;
+  cuestionarios: number;
+}
+
+export interface PreguntaNueva {
+  codigo: string;
+  texto_es: string;
+  texto_en?: string;
+  tipo: TipoPregunta;
+  escala_min?: number;
+  escala_max?: number;
+  opciones?: { codigo: string; texto_es: string; texto_en?: string }[];
+  anterior?: string;
+  cambio?: Cambio;
+}
+
+async function rpc<T>(nombre: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.rpc(nombre, args);
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+export const encuestas = (curso?: string) =>
+  rpc<{ cursos: string[]; cuestionarios: ResumenCuestionario[] }>("admin_encuestas", { p_curso: curso ?? null });
+export const cuestionario = (id: number) => rpc<CuestionarioEditor>("admin_cuestionario", { p_id: id });
+export const banco = (busqueda: string) => rpc<PreguntaBanco[]>("admin_banco", { p_busqueda: busqueda, p_limite: 30 });
+export const versiones = (id: number) =>
+  rpc<{ version: number; texto_es: string; texto_en: string | null; motivo: string | null; creada_en: string }[]>("admin_pregunta_versiones", { p_id: id });
+
+export const duplicarCurso = (origen: string, destino: string) => rpc<number>("admin_duplicar_curso", { p_origen: origen, p_destino: destino });
+export const duplicarCuestionario = (id: number, curso: string, codigo: string) =>
+  rpc<number>("admin_cuestionario_duplicar", { p_id: id, p_curso: curso, p_codigo: codigo });
+export const guardarCuestionario = (id: number, datos: Partial<Pick<CuestionarioEditor,
+  "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz">>) =>
+  rpc<void>("admin_cuestionario_guardar", { p_id: id, p_datos: datos });
+export const borrarCuestionario = (id: number) => rpc<void>("admin_cuestionario_borrar", { p_id: id });
+
+export const guardarBloque = (cuestionarioId: number, bloque: { id?: number; codigo?: string; nombre: string; nombre_en?: string | null; entra_en_media?: boolean }) =>
+  rpc<number>("admin_bloque_guardar", { p_cuestionario: cuestionarioId, p_bloque: bloque });
+export const borrarBloque = (cuestionarioId: number, bloque: number) => rpc<void>("admin_bloque_borrar", { p_cuestionario: cuestionarioId, p_bloque: bloque });
+export const ordenarBloques = (cuestionarioId: number, ids: number[]) => rpc<void>("admin_bloques_ordenar", { p_cuestionario: cuestionarioId, p_bloques: ids });
+
+export const ponerPregunta = (cuestionarioId: number, bloque: number, pregunta: number, porAsignatura = false) =>
+  rpc<void>("admin_pregunta_poner", { p_cuestionario: cuestionarioId, p_bloque: bloque, p_pregunta: pregunta, p_por_asignatura: porAsignatura });
+export const quitarPregunta = (cuestionarioId: number, pregunta: number) => rpc<void>("admin_pregunta_quitar", { p_cuestionario: cuestionarioId, p_pregunta: pregunta });
+export const ordenarPreguntas = (cuestionarioId: number, bloque: number, ids: number[]) =>
+  rpc<void>("admin_preguntas_ordenar", { p_cuestionario: cuestionarioId, p_bloque: bloque, p_preguntas: ids });
+export const condicionPregunta = (cuestionarioId: number, pregunta: number, condicion: Condicion | null) =>
+  rpc<void>("admin_pregunta_condicion", { p_cuestionario: cuestionarioId, p_pregunta: pregunta, p_condicion: condicion });
+
+export const crearPregunta = (datos: PreguntaNueva) => rpc<number>("admin_pregunta_crear", { p_datos: datos });
+export const textosPregunta = (id: number, textoEs: string, textoEn: string | null, motivo?: string) =>
+  rpc<number>("admin_pregunta_textos", { p_id: id, p_texto_es: textoEs, p_texto_en: textoEn, p_motivo: motivo ?? null });
+export const textoEnOpcion = (opcion: number, textoEn: string) => rpc<void>("admin_opcion_texto_en", { p_opcion: opcion, p_texto_en: textoEn });
+
+export const problemasPublicar = (id: number) => rpc<string[]>("admin_problemas_publicar", { p_id: id });
+export const cerrarCuestionario = (id: number) => rpc<void>("admin_cuestionario_cerrar", { p_id: id });
+
+/** El curso siguiente a uno dado: 2025/26 -> 2026/27. */
+export function cursoSiguiente(curso: string): string {
+  const a = Number(curso.slice(0, 4)) + 1;
+  return `${a}/${String((a + 1) % 100).padStart(2, "0")}`;
+}
+
+/** Mueve un elemento de una lista una posición arriba (-1) o abajo (+1). */
+export function mover<T>(lista: T[], i: number, paso: -1 | 1): T[] {
+  const j = i + paso;
+  if (j < 0 || j >= lista.length) return lista;
+  const copia = [...lista];
+  [copia[i], copia[j]] = [copia[j], copia[i]];
+  return copia;
+}
+
+/** Duración estimada de un cuestionario en minutos (mismos supuestos que la propuesta de 2026/27). */
+export function duracionMinutos(c: Pick<CuestionarioEditor, "bloques" | "colectivo" | "etapa" | "asignaturas_matriz">, asignaturasPorAlumno = 10): number {
+  const primaria = c.etapa === "primaria";
+  let s = 30;
+  for (const b of c.bloques) {
+    for (const p of b.preguntas) {
+      if (p.por_asignatura) s += (c.asignaturas_matriz?.length || asignaturasPorAlumno) * (primaria ? 6 : 4);
+      else if (p.tipo === "seleccion_multiple") s += 20;
+      else if (p.tipo === "recomendacion") s += 8;
+      else s += primaria ? 8 : 6;
+    }
+  }
+  return Math.max(1, Math.round(s / 60));
+}

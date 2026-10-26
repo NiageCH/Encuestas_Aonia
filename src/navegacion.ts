@@ -6,10 +6,11 @@
 //   #/alumnos · #/familias
 //   #/personal                          Encuesta de personal (no para la coordinación)
 //   #/informes/<nivel>                  Informes por persona: direccion · equipos · departamentos · profesores
+//   #/encuestas[/<id>]                  Gestión de encuestas (Fase 2): solo administradores
 //   #/usuarios                          Solo administradores
 
 export type Rol = "administrador" | "direccion" | "coordinacion";
-export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/informes" | "/usuarios";
+export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/informes" | "/encuestas" | "/usuarios";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores";
 
 /** De arriba abajo en la jerarquía del colegio. */
@@ -18,10 +19,14 @@ export const NIVELES: Nivel[] = ["direccion", "equipos", "departamentos", "profe
 export interface Ruta {
   seccion: Seccion;
   nivel?: Nivel;
+  /** Cuestionario abierto en el editor de encuestas. */
+  id?: number;
 }
 
 export function aHash(r: Ruta): string {
-  return r.seccion === "/informes" ? `#/informes/${r.nivel}` : `#${r.seccion}`;
+  if (r.seccion === "/informes") return `#/informes/${r.nivel}`;
+  if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}`;
+  return `#${r.seccion}`;
 }
 
 /** Niveles de «Informes por persona» que ve cada rol. */
@@ -30,7 +35,7 @@ export function nivelesPermitidos(rol: Rol): Nivel[] {
 }
 
 export function permitida(r: Ruta, rol: Rol): boolean {
-  if (r.seccion === "/usuarios") return rol === "administrador";
+  if (r.seccion === "/usuarios" || r.seccion === "/encuestas") return rol === "administrador";
   if (r.seccion === "/personal") return rol !== "coordinacion";
   if (r.seccion === "/informes") return !!r.nivel && nivelesPermitidos(rol).includes(r.nivel);
   return true;
@@ -38,7 +43,7 @@ export function permitida(r: Ruta, rol: Rol): boolean {
 
 /** Secciones del menú de arriba que ve cada rol, en orden. */
 export function menu(rol: Rol): Seccion[] {
-  const todas: Seccion[] = ["/", "/alumnos", "/familias", "/personal", "/informes", "/usuarios"];
+  const todas: Seccion[] = ["/", "/alumnos", "/familias", "/personal", "/informes", "/encuestas", "/usuarios"];
   return todas.filter((s) => s === "/informes" || permitida({ seccion: s }, rol));
 }
 
@@ -60,6 +65,11 @@ export function leerRuta(hash: string, rol: Rol): Ruta {
   if (partes[0] === "personal") {
     // La coordinación solo tiene los informes de sus profesores.
     return rol === "coordinacion" ? informes("profesores", rol) : { seccion: "/personal" };
+  }
+  if (partes[0] === "encuestas") {
+    const id = Number(partes[1]);
+    const r: Ruta = Number.isInteger(id) && id > 0 ? { seccion: "/encuestas", id } : { seccion: "/encuestas" };
+    return permitida(r, rol) ? r : { seccion: "/" };
   }
   const r: Ruta = ["alumnos", "familias", "usuarios"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
   return permitida(r, rol) ? r : { seccion: "/" };
