@@ -3,6 +3,7 @@
 // vista previa. Solo se edita un borrador; una encuesta publicada o cerrada se duplica.
 
 import { useEffect, useState, type FormEvent } from "react";
+import { HojaQR } from "../componentes/HojaQR";
 import { Migas } from "../componentes/Marco";
 import { VistaPrevia } from "../componentes/VistaPrevia";
 import {
@@ -515,6 +516,7 @@ function PreguntaNuevaForm({ alCrear }: { alCrear: (id: number) => Promise<void>
 function Enlaces({ c, accion }: { c: CuestionarioEditor; accion: Accion }) {
   const [lista, setLista] = useState<Enlace[] | null>(null);
   const [copiado, setCopiado] = useState<number | null>(null);
+  const [qr, setQr] = useState(false);
   const recargar = () => cargarEnlaces(c.id).then(setLista).catch(() => setLista([]));
   useEffect(() => { recargar(); }, [c.id, c.estado]);
   const hacer = async (fn: () => Promise<unknown>, ok?: string) => { if (await accion(fn, ok)) await recargar(); };
@@ -528,6 +530,10 @@ function Enlaces({ c, accion }: { c: CuestionarioEditor; accion: Accion }) {
       {c.estado !== "cerrada" && (
         <button type="button" className="btn" onClick={() => hacer(() => generarEnlaces(c.id), t.enc_enlaces_generados)}>{t.enc_generar_enlaces}</button>
       )}
+      {lista && lista.some((e) => e.activo) && (
+        <button type="button" className="btn" style={{ marginLeft: ".4rem" }} onClick={() => setQr(true)}>▦ {t.qr_boton}</button>
+      )}
+      {qr && lista && <HojaQR titulo={c.titulo} enlaces={lista} alCerrar={() => setQr(false)} />}
       {lista && lista.length > 0 && (
         <div className="tbl-wrap" style={{ marginTop: ".7rem" }}>
           <table className="doc-table">

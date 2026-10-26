@@ -435,21 +435,27 @@ Todo en local y en la rama `fase2` hasta que Rodrigo autorice subirlo.
 
 | Paso | Estado |
 |---|---|
-| 1. Ciclo de vida | Hecho (migraciones 24 y 25): estados, periodo, origen, aparato compartido, `opcion_unica`; las funciones de resultados (`resolver`, `celdas`, `clases`, `listar_profesores`, `recuento_idiomas`) solo ven cuestionarios cerrados |
+| 1. Ciclo de vida | Hecho (migraciones 26 y 27): estados, periodo, origen, aparato compartido, `opcion_unica`; las funciones de resultados (`resolver`, `celdas`, `clases`, `listar_profesores`, `recuento_idiomas`) solo ven cuestionarios cerrados |
 | 2. Banco de preguntas | Hecho: versiones de texto con histórico, versión 1 automática para toda pregunta nueva (también de la ETL), enlace con la pregunta anterior y tipo de cambio (`escala`, `sentido`, `fusion`) |
 | 3. Editor | Hecho: lista por curso, duplicado de un curso entero y de un cuestionario, datos generales (con niveles e idiomas), bloques y preguntas con orden, textos en dos idiomas con contador, condiciones, banco con búsqueda y alta, vista previa |
-| 4. Enlaces y publicación | Hecho (migración 26): un enlace por grupo de los niveles del cuestionario o uno único, con tope y retirada; publicar comprueba periodo, preguntas, inglés, enlaces y asignación docente; ampliar plazo; cierre manual y automático al pasar la fecha (con respuestas incompletas al cerrar) |
+| 4. Enlaces y publicación | Hecho (migración 28): un enlace por grupo de los niveles del cuestionario o uno único, con tope y retirada; publicar comprueba periodo, preguntas, inglés, enlaces y asignación docente; ampliar plazo; cierre manual y automático al pasar la fecha (con respuestas incompletas al cerrar) |
 | 5. Formulario | Hecho: `#/r/<enlace>` sin sesión, un bloque por pantalla, dos idiomas, clasificación (etapas, docente, antigüedad, tramo), asignaturas del grupo con el docente elegido de la lista si hay varios, departamento en las reuniones, preguntas de uso, borrador según el aparato (§6.5), «Enviar ahora lo que llevo» y «Empezar de nuevo» |
 | 6. Envío | Hecho: Edge Function `enviar-respuesta` y `recibir_respuesta` (solo la clave de servicio): campo trampa, reto firmado con prueba de trabajo, reto de un solo uso, tiempo mínimo medido en el servidor, límite por enlace y minuto, tope; todo o nada |
 | 7. Seguimiento | Hecho: recuento exacto por enlace y total por día del cuestionario, sin resultados; administración y dirección todo, coordinación los de alumnos de su etapa; tarjeta «Encuestas abiertas» en Inicio |
-| 8. Punta a punta | Hecho en tests (`13_fase2_publicacion.sql`) y con `supabase/scripts/probar_formulario_local.py` (formulario sin sesión, reto resuelto como en el navegador, envío por la función, reto repetido rechazado) |
+| 8. Punta a punta | Hecho en tests (`14_fase2_publicacion.sql`) y con `supabase/scripts/probar_formulario_local.py` (formulario sin sesión, reto resuelto como en el navegador, envío por la función, reto repetido rechazado) |
 | 9. Revisión | Pendiente: revisión en pantalla (móvil, iPad y escritorio), manual de la administración |
 
-Pendientes y decisiones abiertas:
-- **Orden de los identificadores.** Las respuestas se guardan con un identificador correlativo. Ninguna función lo expone, pero quien administre la base de datos podría ver el orden de llegada dentro de un grupo. Propuesta: asignar el identificador al azar o barajar al cerrar. Pendiente de decidir.
-- **Aparatos compartidos** (decisión 13): pendiente de lo que confirme sistemas.
-- **Hoja de códigos QR por grupo** (§5.3): pendiente; mientras tanto, el editor copia la dirección de cada enlace.
+Hecho también (26/10/2026):
+- **Identificador aleatorio** en las respuestas y sus valoraciones (migración 24, común con la Fase 1). Al cerrar cada encuesta, sus respuestas se reescriben en orden aleatorio en una sola transacción, para que ni el orden físico de las filas ni la transacción que escribió cada una conserven el orden de llegada.
+- **Sin fecha ni hora junto a la respuesta.** El tiempo mínimo se calcula en el momento del envío con la hora del reto (emitido al abrir el formulario) y no se guarda. Los retos usados guardan solo una huella y una caducidad redondeada al día; el recuento por día es del cuestionario entero, nunca por grupo; los contadores de ráfagas por minuto se borran a los cinco minutos.
+- **Hoja de códigos QR** (§5.3): una tarjeta por grupo para imprimir y recortar, o un grupo cada vez a pantalla completa para proyectar; el código se genera en el navegador (`qrcode-generator` 1.4.4), sin peticiones externas.
+
+Pendiente:
+- **Aparatos compartidos** (decisión 13): lo que confirme sistemas.
+- Revisión en pantalla y manual de la administración.
 
 En local ya están duplicados los 8 cuestionarios de 2025/26 en 2026/27, como borradores. Los cambios de la propuesta de cuestionarios esperan a la decisión del Colegio.
 
-Tests: 403 pgTAP (60 en `12_fase2_editor.sql` y 54 en `13_fase2_publicacion.sql`) y 31 del frontend.
+Migraciones de la Fase 2: 26 a 28 (van detrás de las 24 y 25 de la rama `fase1-coordinacion`). Tests: 420 pgTAP (60 en `13_fase2_editor.sql` y 59 en `14_fase2_publicacion.sql`) y 33 del frontend.
+
+Para probar en local: `bash supabase/scripts/preparar_local.sh` y después `python3 supabase/scripts/preparar_prueba_fase2.py` (copia en 2026/27 los grupos y la asignación de 2025/26, solo en local, y deja los borradores abiertos).

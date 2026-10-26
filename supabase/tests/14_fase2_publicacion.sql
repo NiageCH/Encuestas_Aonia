@@ -2,7 +2,7 @@
 -- respuestas con sus protecciones (sin IP ni servicios externos), seguimiento sin resultados y cierre.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(54);
+select plan(59);
 
 set local role postgres;
 -- Prueba de trabajo fácil para los tests (en producción, 14 bits).
@@ -105,6 +105,11 @@ select is((select count(*)::int from information_schema.columns where table_sche
            and (data_type ~ '(timestamp|date|inet)' or column_name ~ '(^|_)(ip|fecha|hora|token|enlace|navegador)(_|$)')), 0,
   'la respuesta no guarda fecha, hora, IP, enlace ni nada del navegador');
 select is((select recibidas from public.enlace_respuesta where token = pg_temp.token('PAI_T', 'Y7 B')), 1, 'el enlace cuenta la respuesta');
+select is((select string_agg(table_name || '.' || column_name || ':' || data_type, ', ' order by table_name, column_name)
+           from information_schema.columns where table_schema = 'privado' and table_name in ('reto_usado', 'envio_dia')
+             and data_type ~ '(timestamp|time)'), null, 'ni los retos usados ni el recuento por día guardan una hora');
+select is((select count(*)::int from information_schema.columns where table_schema = 'privado' and table_name = 'envio_dia' and column_name ~ '(enlace|grupo)'), 0,
+  'el recuento por día es del cuestionario entero, no por grupo');
 
 set local role service_role;
 -- Rechazos: no se guarda nada
@@ -145,6 +150,14 @@ set local role postgres;
 select is((select count(*)::int from privado.respuesta r where r.cuestionario_id in (pg_temp.cid('PAI_T'), pg_temp.cid('PER_T'))), 2,
   'los envíos rechazados no dejan nada');
 
+-- Los contadores por minuto se borran a los pocos minutos
+insert into privado.envio_control (enlace_id, periodo, inicio, n) select id, 'minuto', now() - interval '1 hour', 3 from public.enlace_respuesta limit 1;
+set local role service_role;
+select lives_ok(format($$ select public.recibir_respuesta(pg_temp.envio(%L, '{"valoraciones":[{"pregunta":"centro_ambiente","valor":2}]}')) $$,
+  pg_temp.token('PAI_T', 'Y7 A')), 'otro envío válido');
+set local role postgres;
+select is((select count(*)::int from privado.envio_control where inicio < now() - interval '5 minutes'), 0, 'y los contadores antiguos ya no están');
+
 -- Ráfagas: límite de envíos por enlace y minuto
 update privado.ajuste set valor = '0' where clave = 'envios_por_minuto';
 set local role service_role;
@@ -163,7 +176,7 @@ select is(public.formulario(pg_temp.token('PAI_T', 'Y7 B')) ->> 'estado', 'compl
 
 -- Seguimiento sin resultados --------------------------------------------------------------------------------------------
 set local role postgres; select pg_temp.como('direccion'); set local role authenticated;
-select is((public.seguimiento(pg_temp.cid('PAI_T')) ->> 'total')::int, 2, 'seguimiento: respuestas recibidas');
+select is((public.seguimiento(pg_temp.cid('PAI_T')) ->> 'total')::int, 3, 'seguimiento: respuestas recibidas');
 select ok(not (public.seguimiento(pg_temp.cid('PAI_T'))::text ~* '(media|distribucion|valor)'), 'sin ningún resultado');
 select throws_ok($$ select public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') $$,
   'P0002', 'No hay datos para este filtro', 'mientras está abierta, no hay resultados');
@@ -177,10 +190,11 @@ set local role anon;
 select is(public.formulario(pg_temp.token('PAI_T', 'Y7 A')) ->> 'estado', 'cerrada', 'al pasar la fecha, el formulario está cerrado');
 set local role postgres;
 select is((select estado::text from public.cuestionario where id = pg_temp.cid('PAI_T')), 'cerrada', 'y la encuesta pasa a cerrada sola');
+select is((select count(*)::int from privado.respuesta where cuestionario_id = pg_temp.cid('PAI_T')), 3, 'al cerrar se conservan todas las respuestas (reescritas en orden aleatorio)');
 select pg_temp.como('direccion'); set local role authenticated;
 select lives_ok($$ select public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') $$, 'al cerrar, los resultados aparecen');
 select is((public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') -> 'total' ->> 'suprimido')::boolean, true,
-  'y con 2 respuestas salen ocultos por el mínimo de 5');
+  'y con 3 respuestas salen ocultos por el mínimo de 5');
 
 select * from finish();
 rollback;

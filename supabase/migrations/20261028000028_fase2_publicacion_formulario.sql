@@ -74,16 +74,25 @@ revoke all on public.enlace_respuesta from anon;
 revoke insert, update, delete, truncate on public.enlace_respuesta from authenticated;
 -- Sin políticas: solo se lee por RPC.
 
--- Contadores agregados por enlace: ventana de un minuto (abusos) y día (seguimiento). Sin nada de la persona.
+-- Contador por enlace y minuto para frenar ráfagas. Sin nada de la persona; las filas se borran a los pocos minutos.
 create table privado.envio_control (
   enlace_id integer not null references public.enlace_respuesta (id) on delete cascade,
-  periodo   text not null check (periodo in ('minuto', 'dia')),
+  periodo   text not null check (periodo = 'minuto'),
   inicio    timestamptz not null,
   n         integer not null default 0,
   primary key (enlace_id, periodo, inicio)
 );
 -- Retos ya usados (huella del reto, no de la persona), para que una prueba de trabajo resuelta no sirva dos veces.
-create table privado.reto_usado (huella text primary key, caduca timestamptz not null);
+-- La caducidad se guarda redondeada al día: no queda la hora de ningún envío.
+create table privado.reto_usado (huella text primary key, caduca date not null);
+-- Respuestas por día de cada cuestionario, para el seguimiento: solo el total del cuestionario, nunca por grupo.
+create table privado.envio_dia (
+  cuestionario_id integer not null references public.cuestionario (id) on delete cascade,
+  dia             date not null,
+  n               integer not null default 0,
+  primary key (cuestionario_id, dia)
+);
+alter table privado.envio_dia enable row level security;
 alter table privado.envio_control enable row level security;
 alter table privado.reto_usado enable row level security;
 
@@ -197,11 +206,28 @@ begin
   end loop;
 end $$;
 
-/** Al cerrar: respuestas incompletas (alguna pregunta sin contestar) y preguntas comunes. */
+/** Al cerrar: las respuestas del cuestionario se reescriben en orden aleatorio, en una sola transacción, para que ni el
+ *  orden físico de las filas ni la transacción que escribió cada una conserven el orden de llegada; después, las
+ *  respuestas incompletas (alguna pregunta sin contestar). */
 create function privado.al_cerrar(p_id integer) returns void
 language plpgsql security definer set search_path = '' as $$
 declare v_total integer;
 begin
+  drop table if exists pg_temp.r_cierre, pg_temp.i_cierre, pg_temp.o_cierre, pg_temp.d_cierre, pg_temp.e_cierre, pg_temp.t_cierre;
+  create temp table r_cierre on commit drop as select * from privado.respuesta where cuestionario_id = p_id;
+  create temp table i_cierre on commit drop as select i.* from privado.respuesta_item i join r_cierre r on r.id = i.respuesta_id;
+  create temp table o_cierre on commit drop as select o.* from privado.respuesta_opcion o join r_cierre r on r.id = o.respuesta_id;
+  create temp table d_cierre on commit drop as select d.* from privado.respuesta_docente d join r_cierre r on r.id = d.respuesta_id;
+  create temp table e_cierre on commit drop as select e.* from privado.respuesta_etapa e join r_cierre r on r.id = e.respuesta_id;
+  create temp table t_cierre on commit drop as select t.* from privado.respuesta_tramo t join r_cierre r on r.id = t.respuesta_id;
+  delete from privado.respuesta where cuestionario_id = p_id;
+  insert into privado.respuesta select * from r_cierre order by random();
+  insert into privado.respuesta_item select * from i_cierre order by random();
+  insert into privado.respuesta_opcion select * from o_cierre order by random();
+  insert into privado.respuesta_docente select * from d_cierre order by random();
+  insert into privado.respuesta_etapa select * from e_cierre order by random();
+  insert into privado.respuesta_tramo select * from t_cierre order by random();
+
   -- Preguntas sin asignatura que debía ver todo el mundo (sin condición).
   select count(*) into v_total from public.pregunta_cuestionario pc
   where pc.cuestionario_id = p_id and not pc.por_asignatura and not pc.por_departamento and pc.condicion is null;
@@ -353,9 +379,10 @@ begin
   if extract(epoch from now()) - v_t < v_items * privado.ajuste('segundos_por_respuesta')::numeric then
     raise exception 'Envío no válido' using errcode = 'P0001';
   end if;
-  delete from privado.reto_usado where caduca < now();
+  delete from privado.reto_usado where caduca < current_date;
+  delete from privado.envio_control where inicio < now() - interval '5 minutes';
   v_huella := encode(extensions.digest(v_reto ->> 'f', 'sha256'), 'hex');
-  insert into privado.reto_usado values (v_huella, now() + interval '1 day') on conflict do nothing;
+  insert into privado.reto_usado values (v_huella, current_date + 2) on conflict do nothing;
   if not found then raise exception 'Envío no válido' using errcode = 'P0001'; end if;
   insert into privado.envio_control (enlace_id, periodo, inicio, n) values (e.id, 'minuto', date_trunc('minute', now()), 1)
     on conflict (enlace_id, periodo, inicio) do update set n = privado.envio_control.n + 1 returning n into v_n;
@@ -463,8 +490,8 @@ begin
   end if;
 
   update public.enlace_respuesta set recibidas = recibidas + 1 where id = e.id;
-  insert into privado.envio_control (enlace_id, periodo, inicio, n) values (e.id, 'dia', date_trunc('day', now(), 'Europe/Madrid'), 1)
-    on conflict (enlace_id, periodo, inicio) do update set n = privado.envio_control.n + 1;
+  insert into privado.envio_dia (cuestionario_id, dia, n) values (c.id, (now() at time zone 'Europe/Madrid')::date, 1)
+    on conflict (cuestionario_id, dia) do update set n = privado.envio_dia.n + 1;
   return 'recibida';
 end $$;
 revoke execute on function public.recibir_respuesta(jsonb) from public, anon, authenticated;
@@ -491,10 +518,8 @@ begin
                          from public.enlace_respuesta e left join public.grupo g on g.id = e.grupo_id where e.cuestionario_id = c.id), '[]'),
     'total', (select coalesce(sum(recibidas), 0) from public.enlace_respuesta where cuestionario_id = c.id),
     -- Por día, solo del cuestionario entero (no por grupo), para no cruzar horas con grupos pequeños.
-    'por_dia', coalesce((select jsonb_agg(jsonb_build_object('dia', x.dia, 'n', x.n) order by x.dia) from (
-                  select to_char(ec.inicio at time zone 'Europe/Madrid', 'YYYY-MM-DD') as dia, sum(ec.n) as n
-                  from privado.envio_control ec join public.enlace_respuesta e on e.id = ec.enlace_id
-                  where e.cuestionario_id = c.id and ec.periodo = 'dia' group by 1) x), '[]'));
+    'por_dia', coalesce((select jsonb_agg(jsonb_build_object('dia', to_char(d.dia, 'YYYY-MM-DD'), 'n', d.n) order by d.dia)
+                         from privado.envio_dia d where d.cuestionario_id = c.id), '[]'));
 end $$;
 
 /** Cuestionarios publicados o cerrados que cada rol puede seguir. */

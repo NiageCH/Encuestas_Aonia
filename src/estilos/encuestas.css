@@ -375,3 +375,21 @@ h1 .en-estado { font-size: .9rem; margin-left: .4rem; }
 .en-seg-dia .b { width: 100%; background: var(--brand); border-radius: 4px 4px 0 0; min-height: 2px; }
 .en-seg-dia small { font-size: .7rem; color: var(--muted); }
 .en-participacion { margin: 1rem 0; }
+/* Hoja de códigos QR */
+.en-qr-fondo { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow: auto; padding: 1rem; }
+.en-qr-hoja { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; max-width: 980px; margin: 1rem auto; }
+.en-qr-tarjeta { background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 1rem; text-align: center; break-inside: avoid; }
+.en-qr-titulo { margin: 0; font-weight: 700; color: var(--muted); font-size: .9rem; }
+.en-qr-grupo { margin: .2rem 0 .6rem; font-weight: 800; color: var(--navy); font-size: 1.6rem; }
+.en-qr-grupo.grande { font-size: 3rem; }
+.en-qr { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.en-qr-instr { margin: .6rem 0 .2rem; font-weight: 600; color: var(--ink); }
+.en-qr-dir { margin: 0; font-size: .7rem; color: var(--muted); word-break: break-all; }
+.en-qr-proyectar { background: #fff; border-radius: 16px; max-width: 760px; margin: 1rem auto; padding: 1.5rem; text-align: center; display: grid; gap: .6rem; justify-items: center; }
+@media print {
+  body.en-imprimiendo-qr .topbar, body.en-imprimiendo-qr .footer, body.en-imprimiendo-qr .en-aviso-validacion,
+  body.en-imprimiendo-qr .skip, body.en-imprimiendo-qr .page > :not(.en-qr-fondo), body.en-imprimiendo-qr .en-noprint { display: none !important; }
+  body.en-imprimiendo-qr .en-qr-fondo { position: static; overflow: visible; padding: 0; background: #fff; }
+  body.en-imprimiendo-qr .en-qr-hoja { grid-template-columns: repeat(2, 1fr); gap: 8mm; margin: 0; }
+  body.en-imprimiendo-qr .en-qr-tarjeta { border-color: #999; }
+}

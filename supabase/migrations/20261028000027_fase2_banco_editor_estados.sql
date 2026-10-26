@@ -82,7 +82,7 @@ alter table public.pregunta_cuestionario
 create unique index if not exists curso_nombre_key on public.curso (nombre);
 
 -- Funciones de resultados: solo cuestionarios cerrados ------------------------------------------------------
--- resolver: solo cuestionarios cerrados
+-- resolver: solo cuestionarios cerrados (sobre la versión de la migración 25, con la referencia del colegio)
 CREATE OR REPLACE FUNCTION privado.resolver(p_filtro jsonb, p_dims text[])
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -118,7 +118,7 @@ begin
   end;
 
   for k in select jsonb_object_keys(v_filtro) loop
-    if k not in ('curso', 'colectivo') and not k = any(v_particion)
+    if k not in ('curso', 'colectivo', 'referencia') and not k = any(v_particion)
        and not (v_col = 'alumnos' and k = 'etapas') then
       raise exception 'Filtro no válido para %: %', v_col, k;
     end if;
@@ -129,7 +129,15 @@ begin
     end if;
   end loop;
 
-  if v_perfil.rol = 'coordinacion' then
+  -- Referencia del colegio (decisión del 26/10/2026): la coordinación puede ver el resultado de las familias de
+  -- todo el colegio, sin repartir ni filtrar, junto al de su etapa. Es un agregado del colegio entero.
+  if v_filtro ? 'referencia' then
+    if v_col <> 'familias' or (v_filtro ->> 'referencia') <> 'true' or cardinality(coalesce(p_dims, '{}')) > 0
+       or exists (select 1 from jsonb_object_keys(v_filtro) x where x not in ('curso', 'colectivo', 'referencia')) then
+      raise exception 'La referencia del colegio es solo el total de familias, sin filtros ni repartos';
+    end if;
+    v_filtro := v_filtro - 'referencia';
+  elsif v_perfil.rol = 'coordinacion' then
     if v_col = 'personal' then
       raise exception 'Sin acceso a los resultados de personal' using errcode = '42501';
     end if;
