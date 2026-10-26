@@ -82,12 +82,15 @@ def main() -> None:
         inicio = time.time()
         reto["n"] = resolver(reto)
         print(f"      prueba de trabajo de {reto['d']} bits resuelta en {time.time() - inicio:.2f} s")
-        time.sleep(len(escalas) + 1)   # tiempo mínimo: un segundo por valoración
         cuerpo = {"token": token, "idioma": "es", "reto": reto, "trampa": "",
                   "clasificacion": {"etapas": ["primaria"]},
                   "valoraciones": [{"pregunta": p["codigo"], "valor": 5} for p in escalas]}
         st, r = enviar(base, anon, cuerpo)
-        comprobar(st == 200 and r.get("estado") == "recibida", f"la función guarda la respuesta ({st} {r})")
+        comprobar(st == 429 and r.get("reintentar") is True and r.get("error") == "Espera unos segundos y vuelve a pulsar Enviar",
+                  f"enviado demasiado rápido: se puede reintentar ({st} {r})")
+        time.sleep(len(escalas) * 0.5 + 1)   # tiempo mínimo: medio segundo por valoración
+        st, r = enviar(base, anon, cuerpo)   # exactamente el mismo envío, con el mismo reto
+        comprobar(st == 200 and r.get("estado") == "recibida", f"al reintentar, la función guarda la respuesta ({st} {r})")
         st, r = enviar(base, anon, cuerpo)
         comprobar(st == 422 and r.get("error") == "Envío no válido", f"el mismo reto no sirve dos veces ({st} {r})")
         st, r = enviar(base, anon, {"token": token})

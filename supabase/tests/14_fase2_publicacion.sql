@@ -2,7 +2,7 @@
 -- respuestas con sus protecciones (sin IP ni servicios externos), seguimiento sin resultados y cierre.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(59);
+select plan(62);
 
 set local role postgres;
 -- Prueba de trabajo fácil para los tests (en producción, 14 bits).
@@ -116,7 +116,21 @@ set local role service_role;
 select throws_ok(format($$ select public.recibir_respuesta(pg_temp.envio(%L, '{"trampa":"x","valoraciones":[{"pregunta":"centro_ambiente","valor":3}]}')) $$,
   pg_temp.token('PAI_T', 'Y7 A')), 'P0001', 'Envío no válido', 'campo trampa relleno');
 select throws_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', pg_temp.reto(0), 'valoraciones', '[{"pregunta":"centro_ambiente","valor":3},{"pregunta":"rec_alumnos","valor":3}]'::jsonb)) $$,
-  pg_temp.token('PAI_T', 'Y7 A')), 'P0001', 'Envío no válido', 'demasiado rápido para lo contestado');
+  pg_temp.token('PAI_T', 'Y7 A')), 'P0429', 'Espera unos segundos y vuelve a pulsar Enviar', 'demasiado rápido: rechazo que se puede reintentar');
+set local role postgres;
+create temp table retos_antes as select count(*) as n from privado.reto_usado;
+grant select on retos_antes to service_role;
+create temp table reto_lento as select pg_temp.reto(0) as r;
+grant select on reto_lento to service_role;
+set local role service_role;
+select throws_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', (select r from reto_lento), 'valoraciones', '[{"pregunta":"centro_ambiente","valor":3}]'::jsonb)) $$,
+  pg_temp.token('PAI_T', 'Y7 A')), 'P0429', null, 'un envío demasiado rápido se rechaza');
+set local role postgres;
+select is((select count(*) from privado.reto_usado), (select n from retos_antes), 'y no gasta el reto: se puede reintentar con el mismo');
+set local role service_role;
+select lives_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', pg_temp.reto(2), 'valoraciones',
+  '[{"pregunta":"centro_ambiente","valor":3},{"pregunta":"rec_alumnos","valor":7},{"pregunta":"prof_claridad","asignatura":"Matemáticas","valor":4}]'::jsonb)) $$,
+  pg_temp.token('PAI_T', 'Y7 A')), 'medio segundo por valoración basta (3 valoraciones en 2 segundos)');
 select throws_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', pg_temp.reto() || '{"f":"falsa"}', 'valoraciones', '[{"pregunta":"centro_ambiente","valor":3}]'::jsonb)) $$,
   pg_temp.token('PAI_T', 'Y7 A')), 'P0001', 'Envío no válido', 'reto con firma falsa');
 select throws_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', pg_temp.reto() || '{"n":"no-resuelto-xyz"}', 'valoraciones', '[{"pregunta":"centro_ambiente","valor":3}]'::jsonb)) $$,
@@ -147,7 +161,7 @@ select throws_ok(format($$ select public.recibir_respuesta(pg_temp.envio(%L, jso
 select throws_ok(format($$ select public.recibir_respuesta(pg_temp.envio(%L, '{"valoraciones":[{"pregunta":"sup_trato","valor":3}]}')) $$,
   pg_temp.token('PER_T')), 'P0001', 'Indica si eres docente y tu antigüedad', 'personal sin segmento no se guarda (formaría un grupo identificable)');
 set local role postgres;
-select is((select count(*)::int from privado.respuesta r where r.cuestionario_id in (pg_temp.cid('PAI_T'), pg_temp.cid('PER_T'))), 2,
+select is((select count(*)::int from privado.respuesta r where r.cuestionario_id in (pg_temp.cid('PAI_T'), pg_temp.cid('PER_T'))), 3,
   'los envíos rechazados no dejan nada');
 
 -- Los contadores por minuto se borran a los pocos minutos
@@ -162,7 +176,7 @@ select is((select count(*)::int from privado.envio_control where inicio < now() 
 update privado.ajuste set valor = '0' where clave = 'envios_por_minuto';
 set local role service_role;
 select throws_ok(format($$ select public.recibir_respuesta(pg_temp.envio(%L, '{"valoraciones":[{"pregunta":"centro_ambiente","valor":3}]}')) $$,
-  pg_temp.token('PAI_T', 'Y7 A')), 'P0001', 'Demasiados envíos seguidos: inténtalo en un minuto', 'una ráfaga de envíos se frena');
+  pg_temp.token('PAI_T', 'Y7 A')), 'P0429', 'Hay muchos envíos en este momento. Espera un minuto y vuelve a pulsar Enviar', 'una ráfaga de envíos se frena (y se puede reintentar)');
 set local role postgres;
 update privado.ajuste set valor = '20' where clave = 'envios_por_minuto';
 
@@ -176,7 +190,7 @@ select is(public.formulario(pg_temp.token('PAI_T', 'Y7 B')) ->> 'estado', 'compl
 
 -- Seguimiento sin resultados --------------------------------------------------------------------------------------------
 set local role postgres; select pg_temp.como('direccion'); set local role authenticated;
-select is((public.seguimiento(pg_temp.cid('PAI_T')) ->> 'total')::int, 3, 'seguimiento: respuestas recibidas');
+select is((public.seguimiento(pg_temp.cid('PAI_T')) ->> 'total')::int, 4, 'seguimiento: respuestas recibidas');
 select ok(not (public.seguimiento(pg_temp.cid('PAI_T'))::text ~* '(media|distribucion|valor)'), 'sin ningún resultado');
 select throws_ok($$ select public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') $$,
   'P0002', 'No hay datos para este filtro', 'mientras está abierta, no hay resultados');
@@ -190,11 +204,11 @@ set local role anon;
 select is(public.formulario(pg_temp.token('PAI_T', 'Y7 A')) ->> 'estado', 'cerrada', 'al pasar la fecha, el formulario está cerrado');
 set local role postgres;
 select is((select estado::text from public.cuestionario where id = pg_temp.cid('PAI_T')), 'cerrada', 'y la encuesta pasa a cerrada sola');
-select is((select count(*)::int from privado.respuesta where cuestionario_id = pg_temp.cid('PAI_T')), 3, 'al cerrar se conservan todas las respuestas (reescritas en orden aleatorio)');
+select is((select count(*)::int from privado.respuesta where cuestionario_id = pg_temp.cid('PAI_T')), 4, 'al cerrar se conservan todas las respuestas (reescritas en orden aleatorio)');
 select pg_temp.como('direccion'); set local role authenticated;
 select lives_ok($$ select public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') $$, 'al cerrar, los resultados aparecen');
 select is((public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') -> 'total' ->> 'suprimido')::boolean, true,
-  'y con 3 respuestas salen ocultos por el mínimo de 5');
+  'y con 4 respuestas salen ocultos por el mínimo de 5');
 
 select * from finish();
 rollback;

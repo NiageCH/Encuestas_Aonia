@@ -45,7 +45,7 @@ where n.estado = 'borrador' and n.colectivo = 'alumnos' and n.niveles is null an
 create table privado.ajuste (clave text primary key, valor text not null);
 insert into privado.ajuste values
   ('dificultad_reto', '14'),            -- bits a cero de la prueba de trabajo (unos segundos en un móvil)
-  ('segundos_por_respuesta', '1'),      -- tiempo mínimo: segundos por valoración contestada
+  ('segundos_por_respuesta', '0.5'),    -- tiempo mínimo: segundos por valoración contestada
   ('envios_por_minuto', '20'),          -- por enlace
   ('horas_validez_reto', '6');
 -- Secreto para firmar los retos. Nunca sale de la base de datos.
@@ -367,17 +367,22 @@ begin
   end if;
   if e.tope is not null and e.recibidas >= e.tope then raise exception 'Este enlace ya ha recibido todas sus respuestas' using errcode = 'P0001'; end if;
 
-  -- Envíos automáticos: campo trampa, reto firmado y resuelto, no reutilizado, tiempo mínimo y ventana por minuto
+  -- Envíos automáticos: campo trampa, reto firmado y resuelto, no reutilizado, tiempo mínimo y ventana por minuto.
+  -- Los rechazos que se pueden reintentar usan el código P0429 (el formulario conserva las respuestas y deja volver a
+  -- enviar); como toda la función es una transacción, un rechazo no gasta el reto ni cuenta en la ventana.
   if coalesce(p ->> 'trampa', '') <> '' then raise exception 'Envío no válido' using errcode = 'P0001'; end if;
   v_t := case when v_reto ->> 't' ~ '^\d{1,12}$' then (v_reto ->> 't')::bigint end;
   if v_reto is null or v_t is null or privado.firma_reto(v_t, v_reto ->> 'a') <> v_reto ->> 'f'
-     or now() - to_timestamp(v_t) > make_interval(hours => privado.ajuste('horas_validez_reto')::int)
      or privado.ceros_iniciales(encode(extensions.digest(coalesce(v_reto ->> 'a', '') || ':' || coalesce(v_reto ->> 'n', ''), 'sha256'), 'hex'))
         < privado.ajuste('dificultad_reto')::int then
     raise exception 'Envío no válido' using errcode = 'P0001';
   end if;
+  if now() - to_timestamp(v_t) > make_interval(hours => privado.ajuste('horas_validez_reto')::int) then
+    -- El formulario lleva abierto muchas horas: pide un reto nuevo y vuelve a enviar.
+    raise exception 'Vuelve a pulsar Enviar' using errcode = 'P0429', detail = 'reto_caducado';
+  end if;
   if extract(epoch from now()) - v_t < v_items * privado.ajuste('segundos_por_respuesta')::numeric then
-    raise exception 'Envío no válido' using errcode = 'P0001';
+    raise exception 'Espera unos segundos y vuelve a pulsar Enviar' using errcode = 'P0429', detail = 'rapido';
   end if;
   delete from privado.reto_usado where caduca < current_date;
   delete from privado.envio_control where inicio < now() - interval '5 minutes';
@@ -386,7 +391,9 @@ begin
   if not found then raise exception 'Envío no válido' using errcode = 'P0001'; end if;
   insert into privado.envio_control (enlace_id, periodo, inicio, n) values (e.id, 'minuto', date_trunc('minute', now()), 1)
     on conflict (enlace_id, periodo, inicio) do update set n = privado.envio_control.n + 1 returning n into v_n;
-  if v_n > privado.ajuste('envios_por_minuto')::int then raise exception 'Demasiados envíos seguidos: inténtalo en un minuto' using errcode = 'P0001'; end if;
+  if v_n > privado.ajuste('envios_por_minuto')::int then
+    raise exception 'Hay muchos envíos en este momento. Espera un minuto y vuelve a pulsar Enviar' using errcode = 'P0429', detail = 'rafaga';
+  end if;
 
   -- Clasificación
   if c.colectivo = 'personal' and (coalesce(jsonb_typeof(v_clas -> 'docente'), '') <> 'boolean'

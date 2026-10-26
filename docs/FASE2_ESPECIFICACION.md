@@ -317,7 +317,7 @@ Así, en un aparato del colegio nadie ve las respuestas del alumno anterior ni q
 | Medida | Cómo |
 |---|---|
 | Campo trampa | Campo oculto que una persona no ve ni rellena; si llega con contenido, el envío se descarta en silencio |
-| Tiempo mínimo | El formulario cuenta el tiempo en el navegador; un envío más rápido que un mínimo razonable (por ejemplo, 2 segundos por pregunta contestada) se descarta |
+| Tiempo mínimo | El servidor mide el tiempo desde que se abrió el formulario (hora del reto, que no se guarda): medio segundo por valoración contestada (decisión del 26/10/2026). Si se envía antes, se rechaza sin perder nada: el formulario conserva las respuestas, muestra «Espera unos segundos y vuelve a pulsar Enviar» y se puede reintentar con el mismo reto |
 | Prueba de trabajo ligera | Al cargar, el servidor da un reto; el navegador calcula una solución en uno o dos segundos y la manda con el envío. Encarece los envíos masivos sin molestar a una persona |
 | Límite por enlace y ventana | `privado.envio_control` cuenta envíos por enlace y minuto; por encima del umbral, se rechaza temporalmente. No guarda nada de quien envía |
 | Tope por enlace | §5.4, opción D |
@@ -449,6 +449,8 @@ Hecho también (26/10/2026):
 - **Identificador aleatorio** en las respuestas y sus valoraciones (migración 24, común con la Fase 1). Al cerrar cada encuesta, sus respuestas se reescriben en orden aleatorio en una sola transacción, para que ni el orden físico de las filas ni la transacción que escribió cada una conserven el orden de llegada.
 - **Sin fecha ni hora junto a la respuesta.** El tiempo mínimo se calcula en el momento del envío con la hora del reto (emitido al abrir el formulario) y no se guarda. Los retos usados guardan solo una huella y una caducidad redondeada al día; el recuento por día es del cuestionario entero, nunca por grupo; los contadores de ráfagas por minuto se borran a los cinco minutos.
 - **Hoja de códigos QR** (§5.3): una tarjeta por grupo para imprimir y recortar, o un grupo cada vez a pantalla completa para proyectar; el código se genera en el navegador (`qrcode-generator` 1.4.4), sin peticiones externas.
+
+- **Rechazos que se pueden reintentar** (decisión del 26/10/2026): demasiado rápido, muchos envíos a la vez, reto caducado, sin conexión o error del servidor. El servidor los marca con el código P0429 (la función responde 429) y, como todo el envío es una transacción, el rechazo no gasta el reto ni cuenta en los límites. El formulario conserva las respuestas en pantalla y muestra «Espera unos segundos y vuelve a pulsar Enviar»; si el reto ha caducado, pide uno nuevo. Los rechazos definitivos (enlace no válido, encuesta cerrada, tope alcanzado, datos no válidos) muestran su motivo.
 
 Pendiente:
 - **Aparatos compartidos** (decisión 13): lo que confirme sistemas.

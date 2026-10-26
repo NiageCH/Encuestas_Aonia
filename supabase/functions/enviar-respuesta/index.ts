@@ -38,8 +38,11 @@ Deno.serve(async (req) => {
   const servicio = createClient(URL_SUPABASE, CLAVE_SERVICIO, { auth: { persistSession: false } });
   const { data, error } = await servicio.rpc("recibir_respuesta", { p: datos });
   if (error) {
-    // Los rechazos de la validación (P0001) ya traen un mensaje que se puede mostrar; el resto, genérico.
-    return respuesta(error.code === "P0001" ? 422 : 500, { error: error.code === "P0001" ? error.message : "No se ha podido guardar la respuesta" });
+    // P0429: rechazo que se puede reintentar (demasiado rápido, muchos envíos a la vez o reto caducado); el formulario
+    // conserva las respuestas. P0001: rechazo definitivo con un mensaje que se puede mostrar. El resto, genérico.
+    if (error.code === "P0429") return respuesta(429, { error: error.message, reintentar: true, motivo: error.details });
+    if (error.code === "P0001") return respuesta(422, { error: error.message });
+    return respuesta(500, { error: "No se ha podido guardar la respuesta", reintentar: true });
   }
   return respuesta(200, { estado: data });
 });

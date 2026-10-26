@@ -4,7 +4,7 @@
 // personales se guarda un borrador en ese navegador y se recuerda que ya se ha respondido.
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { enviar, obtener, resolverReto, type Envio, type Formulario as Datos, type PreguntaFormulario, type Reto } from "../data/formulario";
+import { enviar, obtener, RechazoEnvio, resolverReto, type Envio, type Formulario as Datos, type PreguntaFormulario, type Reto } from "../data/formulario";
 import { t } from "../i18n";
 
 type Idioma = "es" | "en";
@@ -68,16 +68,19 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
   const [paso, setPaso] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; reintentar: boolean } | null>(null);
   const trampa = useRef<HTMLInputElement>(null);
   const reto = useRef<Promise<Reto> | null>(null);
   const cancelado = useRef(false);
 
   // La prueba de trabajo se resuelve en segundo plano mientras la persona contesta.
-  useEffect(() => {
+  const empezarReto = (nuevo: Reto) => {
     cancelado.current = false;
-    reto.current = resolverReto(d.reto!, () => cancelado.current);
+    reto.current = resolverReto(nuevo, () => cancelado.current);
     reto.current.catch(() => {});
+  };
+  useEffect(() => {
+    empezarReto(d.reto!);
     return () => { cancelado.current = true; };
   }, [d]);
 
@@ -130,7 +133,7 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
 
   async function mandar() {
     if (d.colectivo === "personal" && (r.clas.docente === undefined || !r.clas.antiguedad)) {
-      setPaso(0); setAviso(f.falta_segmento); return;
+      setPaso(0); setAviso({ texto: f.falta_segmento, reintentar: true }); return;
     }
     setEnviando(true); setAviso(null);
     try {
@@ -141,7 +144,13 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
         if (!compartido) guardado?.setItem(`encuesta-respondida:${token}`, "1");
       } catch { /* nada */ }
     } catch (e) {
-      setAviso((e as Error).message || f.error_envio);
+      // Las respuestas siguen en pantalla en cualquier caso. Si el rechazo no es definitivo, se puede volver a enviar.
+      const x = e instanceof RechazoEnvio ? e : new RechazoEnvio("", true);
+      if (x.retoCaducado) {
+        // El formulario llevaba muchas horas abierto: se pide un reto nuevo para el próximo intento.
+        try { const nuevo = await obtener(token); if (nuevo.reto) empezarReto(nuevo.reto); } catch { /* se reintentará */ }
+      }
+      setAviso(x.reintentar ? { texto: f.reintentar, reintentar: true } : { texto: x.message || f.error_envio, reintentar: false });
     } finally {
       setEnviando(false);
     }
@@ -192,7 +201,7 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
         <BloqueFormulario b={d.bloques![bloqueActual]} d={d} r={r} setR={setR} f={f} txt={txt} visible={visible} />
       )}
 
-      {aviso && <p className="notice en-error" role="alert">{aviso}</p>}
+      {aviso && <p className={`notice${aviso.reintentar ? "" : " en-error"}`} role="alert">{aviso.texto}</p>}
       <div className="en-botonera en-form-navegacion">
         {paso > 0 && <button type="button" className="btn" onClick={() => setPaso(paso - 1)}>← {f.anterior}</button>}
         <button type="submit" className="btn primary" disabled={enviando}>{ultimo ? (enviando ? f.enviando : f.enviar) : `${f.siguiente} →`}</button>

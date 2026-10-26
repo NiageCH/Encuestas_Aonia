@@ -54,15 +54,29 @@ export async function obtener(token: string): Promise<Formulario> {
   return data as Formulario;
 }
 
+/** Un envío rechazado. Si se puede reintentar, el formulario conserva las respuestas y deja volver a pulsar Enviar;
+ *  si el reto ha caducado, hace falta pedir uno nuevo antes. */
+export class RechazoEnvio extends Error {
+  constructor(mensaje: string, readonly reintentar: boolean, readonly retoCaducado = false) {
+    super(mensaje);
+  }
+}
+
+/** Clasifica la respuesta de la función de envío (código HTTP y cuerpo). Sin respuesta (sin conexión): se reintenta. */
+export function clasificarRechazo(estado: number | null, cuerpo: { error?: string; reintentar?: boolean; motivo?: string } | null): RechazoEnvio {
+  if (estado === null) return new RechazoEnvio("", true);
+  if (estado === 429 || cuerpo?.reintentar || estado >= 500) return new RechazoEnvio(cuerpo?.error ?? "", true, cuerpo?.motivo === "reto_caducado");
+  return new RechazoEnvio(cuerpo?.error ?? "", false);
+}
+
 export async function enviar(envio: Envio): Promise<void> {
   const { error } = await supabase.functions.invoke("enviar-respuesta", { body: envio });
-  if (error) {
-    if (error instanceof FunctionsHttpError) {
-      const cuerpo = await error.context.json().catch(() => null);
-      throw new Error(cuerpo?.error ?? "No se ha podido enviar");
-    }
-    throw new Error("No se ha podido enviar");
+  if (!error) return;
+  if (error instanceof FunctionsHttpError) {
+    const cuerpo = await error.context.json().catch(() => null);
+    throw clasificarRechazo(error.context.status, cuerpo);
   }
+  throw clasificarRechazo(null, null);   // sin conexión o la función no responde
 }
 
 /** Bits a cero al principio de un resumen. */
