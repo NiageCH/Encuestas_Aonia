@@ -1,0 +1,431 @@
+# Fase 2 · Gestión y publicación de encuestas
+
+Especificación para construir la gestión de encuestas sobre el modelo de datos de la Fase 1. Estado: **borrador para revisión de Rodrigo**. No se escribe código hasta su visto bueno.
+
+Todo lo de la Fase 1 sigue vigente (`CLAUDE.md` y `docs/ESPECIFICACION.md`): mínimo de 5 con supresión complementaria, sin datos identificativos, respuestas individuales solo dentro de RPC agregadas, nada de datos del colegio en git y textos sin guiones largos como puntuación.
+
+Los ejemplos de este documento son **inventados**: no reproducen preguntas, personas ni cifras del colegio.
+
+---
+
+## 1. Objetivo y principio rector
+
+### 1.1 Objetivo
+
+Que la administración del colegio cree, publique y cierre las encuestas de alumnos, familias y personal desde la propia plataforma, en lugar de Encuesta Fácil, y que:
+
+1. los resultados de 2026/27 aparezcan **en las vistas actuales sin cambiar nada** (Inicio, Alumnos, Familias, Personal, Informes por persona, PDF y exportaciones);
+2. la Fase 3 pueda **comparar años** pregunta a pregunta, porque una pregunta que se mantiene conserva su identificador.
+
+### 1.2 Principio rector: un único modelo
+
+La Fase 2 **no crea un segundo modelo de respuestas**. Las respuestas que llegan por el formulario se guardan en las mismas tablas en las que hoy carga la ETL (`privado.respuesta`, `respuesta_item`, `respuesta_opcion`, `respuesta_etapa`, `respuesta_docente`, `respuesta_tramo`). Las RPC de resultados no saben si una respuesta vino de un fichero de Encuesta Fácil o del formulario, y no tienen por qué saberlo.
+
+Lo que añade la Fase 2 es **el ciclo de vida del cuestionario** (borrador, publicada, cerrada), **el banco de preguntas versionado**, **los enlaces de respuesta** y **el envío anónimo**.
+
+### 1.3 Tablas que se reutilizan tal cual
+
+| Tabla | Uso en la Fase 2 |
+|---|---|
+| `curso`, `colectivo`, `etapa` | Sin cambios. Se da de alta el curso `2026/27`. |
+| `grupo`, `asignatura`, `departamento`, `asignacion_docente`, `persona_responsable`, `cargo` | Sin cambios. Se cargan para 2026/27 antes de publicar (la asignación docente alimenta la lista de profesores del formulario). |
+| `bloque` | Sin cambios. El editor crea los bloques de cada cuestionario. |
+| `pregunta_cuestionario` | Sin cambios de estructura. El editor fija bloque, orden y `por_asignatura`. |
+| `opcion` | Sin cambios. Opciones de «elige hasta 3» y de opción única. |
+| `pregunta_comun` | Sin cambios. Pasa a mantenerse desde el banco de preguntas. |
+| `privado.respuesta` y tablas hijas | Sin cambios de estructura. Las escribe el envío del formulario. |
+| `usuario_perfil`, `registro_actividad`, `permisos.*` | Sin cambios. Se añaden acciones nuevas al registro (§8). |
+
+### 1.4 Lo que se añade
+
+| Cambio | Tipo | Por qué no rompe las RPC actuales |
+|---|---|---|
+| `cuestionario.estado` (`borrador`, `publicada`, `cerrada`) | Columna nueva | La migración marca los cuestionarios existentes (2025/26) como `cerrada` y deja `borrador` como valor por defecto para los nuevos. Las RPC añaden un único filtro: solo calculan sobre cuestionarios `cerrada` (§9). Hoy todos lo son. |
+| `cuestionario.abre_en`, `cuestionario.cierra_en` (fecha y hora) | Columnas nuevas, opcionales | Las RPC no las leen. |
+| `cuestionario.origen_id` | Columna nueva, opcional | Apunta al cuestionario del que se duplicó. Solo informativa. |
+| `cuestionario.idiomas_cargados` | Ya existe | En la Fase 2 se fija al publicar: los idiomas con todos sus textos completos. |
+| Valor `opcion_unica` en el tipo `tipo_pregunta` | Valor nuevo de un tipo enumerado | Añadir un valor no cambia los existentes. Las RPC lo tratan como la selección (porcentaje por opción). |
+| `pregunta.version_actual` | Columna nueva, entero, por defecto 1 | Las RPC siguen leyendo `pregunta.texto_es` y `texto_en`, que siempre contienen la versión actual. |
+| `public.pregunta_version` | Tabla nueva | Histórico de textos. Ninguna RPC actual la lee. |
+| `pregunta_cuestionario.version` | Columna nueva, entero | Fija qué versión del texto se publicó en ese cuestionario. Las RPC no la necesitan. |
+| `pregunta_cuestionario.condicion` | Columna nueva, opcional (jsonb) | Pregunta o bloque que solo se muestra según una respuesta anterior (§3.6). Las RPC no la leen. |
+| `public.enlace_respuesta` | Tabla nueva | Enlaces por colectivo y grupo o etapa. Fuera de las RPC de resultados. |
+| `privado.envio_control` | Tabla nueva, sin relación con las respuestas | Contadores por enlace y ventana de tiempo para frenar abusos (§6.6). No contiene ningún dato de la persona. |
+| `privado.codigo_acceso` | Tabla nueva, solo si se elige la opción C de duplicados (§5.4) | Códigos de un solo uso, sin relación con la respuesta. |
+
+---
+
+## 2. Banco de preguntas reutilizable entre cursos
+
+### 2.1 Identificador estable
+
+La pregunta ya es independiente del curso en la Fase 1: `pregunta.codigo_diccionario` es único y una misma pregunta aparece en varios cuestionarios mediante `pregunta_cuestionario`. La Fase 2 lo formaliza:
+
+- **Una pregunta que se mantiene de un curso a otro conserva su `codigo_diccionario` y su `id`.** Así, la Fase 3 compara la misma pregunta entre años sin tablas de equivalencia.
+- El código se elige al crear la pregunta y no se cambia nunca. Formato: minúsculas, números y guion bajo, con un prefijo de tema (`centro_`, `prof_`, `serv_`...). Ejemplo inventado: `serv_comedor_variedad`.
+
+### 2.2 Versiones del texto
+
+Tabla `public.pregunta_version`:
+
+| Columna | Contenido |
+|---|---|
+| `pregunta_id` | La pregunta |
+| `version` | 1, 2, 3... |
+| `texto_es`, `texto_en` | Textos de esa versión |
+| `motivo` | Por qué cambió (texto breve de la administración) |
+| `creada_en`, `creada_por` | Cuándo y quién |
+
+Reglas:
+
+1. Al cambiar el texto de una pregunta que **ya se ha publicado alguna vez**, no se sobrescribe: se crea una versión nueva y `pregunta.version_actual` sube.
+2. `pregunta.texto_es` y `texto_en` siempre reflejan la versión actual (las vistas no cambian).
+3. Cada `pregunta_cuestionario` guarda la versión que se publicó. El PDF y la Fase 3 pueden mostrar el texto exacto que vio cada curso.
+4. Mientras una pregunta solo está en borradores, su texto se edita libremente sin versionar.
+
+### 2.3 Cambio menor o pregunta nueva
+
+| Cambio | Ejemplo inventado | Qué se hace | Comparable entre años |
+|---|---|---|---|
+| Ortografía, puntuación, tratamiento (tú o usted) | «el comedor» → «El comedor» | Versión nueva | Sí |
+| Mejora de redacción sin cambiar lo que se pregunta | «Me siento a gusto en clase» → «En clase me siento a gusto» | Versión nueva | Sí |
+| Corrección de la traducción al inglés | Solo cambia `texto_en` | Versión nueva | Sí |
+| Cambio de lo que se mide | «La comida es variada» → «La comida es sana» | **Pregunta nueva** con otro código | No |
+| Cambio de escala | De 1 a 4 a de 1 a 6 | **Pregunta nueva** | No (la Fase 3 puede mostrarlas juntas solo con aviso) |
+| Unir dos preguntas en una | Dos preguntas sobre limpieza y orden → una sobre ambas | **Pregunta nueva**; las dos antiguas quedan sin usar | No |
+| Cambio de colectivo destinatario | Pasa de familias a alumnos | Pregunta nueva para el nuevo colectivo | No |
+
+En caso de duda, el editor muestra la advertencia «¿Cambia lo que se pregunta? Si es así, crea una pregunta nueva para no mezclar resultados de distintos años». La decisión final es de la administración.
+
+### 2.4 La escala es propiedad de la pregunta
+
+Como ya hace la Fase 1, `pregunta.tipo`, `escala_min` y `escala_max` pertenecen a la pregunta y no al cuestionario. El trigger `validar_escala_bloque` ya impide mezclar escalas en un bloque. Una pregunta publicada **no puede cambiar de escala**: el editor lo bloquea y ofrece crear una pregunta nueva.
+
+### 2.5 Preguntas comunes entre colectivos
+
+Para que el panel de Inicio compare de verdad, una pregunta común es **una sola pregunta del banco usada en los tres cuestionarios**, con la misma redacción adaptada solo en la persona gramatical si hace falta y la misma escala. El banco marca la pregunta como común y `pregunta_comun` se rellena sola al publicar. Si un colectivo necesita otra redacción que cambie lo que se pregunta, deja de ser común.
+
+---
+
+## 3. Editor de cuestionarios
+
+### 3.1 Datos del cuestionario
+
+| Campo | Valores |
+|---|---|
+| Curso | Por defecto, el siguiente al último con datos |
+| Colectivo | Alumnos, familias o personal |
+| Etapa | Obligatoria en alumnos (un cuestionario por etapa o tramo, como en 2025/26); vacía en familias y personal |
+| Código y título | Ejemplo inventado: `ALU_PRI`, «Alumnos de Primaria» |
+| Idiomas | Español siempre; inglés si se va a ofrecer |
+
+### 3.2 Bloques y orden
+
+- Bloques con nombre en los dos idiomas, orden y la marca «entra en la media» (ya existe en `bloque.entra_en_media`).
+- Preguntas dentro de cada bloque, ordenadas arrastrando o con flechas (con flechas también por teclado).
+- Una pregunta se añade **desde el banco** (buscador por código o texto) o se crea nueva, que pasa al banco.
+
+### 3.3 Tipos de pregunta
+
+| Tipo | Guardado | Notas |
+|---|---|---|
+| Escala de 1 a 6 con NS/NC | `tipo = escala`, `escala_min = 1`, `escala_max = 6`; NS/NC en `respuesta_item.ns_nc` | Tipo por defecto. Etiquetas de los extremos en los dos idiomas. |
+| De 0 a 10 | `tipo = recomendacion`, escala de 0 a 10 | Recomendación. El índice de recomendación lo calculan las RPC actuales. |
+| Opción única | `tipo = opcion_unica` (valor nuevo) con sus `opcion` | Para preguntas de clasificación: docente o no docente, antigüedad, etapas de los hijos. Ver §3.4. |
+| Elige hasta 3 | `tipo = seleccion_multiple` con sus `opcion`; tope configurable (por defecto 3) | «Lo más valorado». |
+| Matriz por asignatura y profesor | `pregunta_cuestionario.por_asignatura = true`; una fila por asignatura del grupo | Las asignaturas salen de la asignación docente del grupo; ver §6.4. El editor permite limitar la matriz a una lista de asignaturas (por ejemplo, en Primaria solo las principales y la tutoría). |
+
+### 3.4 Preguntas de clasificación
+
+Las preguntas que hoy alimentan columnas de `privado.respuesta` (grupo, etapa, docente, antigüedad, tramo) **no se guardan como respuestas**: el editor las ofrece como «datos del enlace o de clasificación» con un destino fijo.
+
+| Dato | De dónde sale en la Fase 2 | Dónde se guarda |
+|---|---|---|
+| Grupo (alumnos) | Del enlace: cada grupo tiene el suyo | `respuesta.grupo_id` |
+| Etapas de los hijos (familias) | Pregunta de opción múltiple fija | `respuesta_etapa` |
+| Docente o no docente, antigüedad (personal) | Preguntas de opción única fijas | `respuesta.docente`, `respuesta.antiguedad` |
+| Tramo de tutoría (personal, Equipo de Individuación) | Opción única, solo si contesta ese bloque | `respuesta_tramo` |
+
+Así los triggers de integridad de la Fase 1 siguen validando cada respuesta y no aparecen dimensiones nuevas sin pasar por el motor de anonimato.
+
+### 3.5 Textos en dos idiomas y control de paridad
+
+- Cada texto visible (título, bloques, preguntas, opciones, etiquetas de escala, avisos) tiene versión en español y en inglés.
+- El editor muestra un **contador de paridad**: «Inglés: 42 de 45 textos». No se puede publicar en inglés con textos vacíos.
+- Si el inglés está incompleto, se puede publicar solo en español (decisión de la administración, con aviso).
+
+### 3.6 Preguntas y bloques condicionados
+
+Para que solo conteste quien puede valorar algo (en 2025/26 hubo servicios con NS/NC por encima del 75 %), una pregunta o un bloque puede mostrarse **solo según una respuesta anterior**:
+
+- **Pregunta de uso que no se guarda.** Ejemplo inventado: «¿Usas el servicio de comedor?» (sí o no). Si contesta sí, ve las preguntas del comedor. La respuesta de uso **no se guarda**: solo decide qué se muestra. Así no aparece ninguna dimensión nueva que haya que proteger.
+- **Condición sobre un dato de clasificación que ya existe.** Ejemplo inventado: una pregunta sobre el Bachillerato solo para familias que marcan esa etapa. No añade dimensiones: la etapa ya se protege con el mínimo de 5 y la complementaria.
+- No se permiten condiciones sobre otras respuestas de valoración (por ejemplo, «si valora el comedor con 1, pregunta por qué»): cruzarían resultados y abrirían la puerta a preguntas abiertas.
+
+El servidor comprueba al guardar el envío que no llegan respuestas a preguntas que no debían mostrarse.
+
+### 3.7 Vista previa
+
+Botón «Vista previa» que abre el formulario tal como lo verá quien responde, en móvil y en escritorio, en los dos idiomas, **sin guardar respuestas** (los envíos de la vista previa no llegan al servidor).
+
+### 3.8 Validaciones
+
+| Momento | Comprobación |
+|---|---|
+| Al guardar | Código único; cada pregunta en un bloque; sin escalas mezcladas en un bloque (trigger existente); opciones con código único |
+| Al publicar | Además: periodo de apertura y cierre válido; al menos un enlace; paridad completa en los idiomas ofrecidos; en alumnos, asignación docente cargada para los grupos con matriz; ninguna pregunta abierta sin decisión aprobada (§6.3); condiciones válidas (§3.6); estimación de duración mostrada |
+
+---
+
+## 4. Estados del cuestionario
+
+```
+borrador ──publicar──▶ publicada ──cerrar──▶ cerrada
+   ▲                       │
+   └──────duplicar─────────┘   (y también desde cerrada)
+```
+
+| Estado | Qué se puede hacer | Qué ven los resultados |
+|---|---|---|
+| Borrador | Editar todo, vista previa, borrar | Nada |
+| Publicada | Ver, seguir la participación, cambiar solo la fecha de cierre (ampliar), cerrar antes de tiempo, duplicar | Nada: solo el recuento de participación (§7) |
+| Cerrada | Ver, duplicar | Resultados en las vistas de la Fase 1 |
+
+Reglas:
+
+1. **Una encuesta publicada no se edita.** Para corregirla se duplica: el duplicado nace en borrador con todas sus preguntas, y la original se cierra o se mantiene. Así las respuestas recibidas siempre corresponden a un único texto.
+2. Pasar a cerrada es automático al llegar `cierra_en` (lo comprueba el envío y una tarea programada) o manual.
+3. Una encuesta cerrada no se reabre. Si hace falta más plazo, se amplía antes de cerrar.
+4. Un borrador sin respuestas puede borrarse. Una encuesta publicada o cerrada nunca se borra desde la aplicación.
+5. **Punto de partida de 2026/27:** los cuestionarios de 2025/26 ya están en la base de datos como cerrados. Se duplican al curso 2026/27 y sobre los borradores se aplican los cambios que apruebe el colegio (propuesta de cuestionarios, `datos_locales/fase2/`). Las preguntas que se mantienen conservan su código.
+
+---
+
+## 5. Publicación
+
+### 5.1 Periodo
+
+Fecha y hora de apertura y de cierre (hora de Madrid). Antes de abrir, el enlace muestra «La encuesta abre el día ...»; después de cerrar, «La encuesta está cerrada. Gracias».
+
+### 5.2 Enlaces por colectivo y grupo o etapa, nunca por persona
+
+Tabla `public.enlace_respuesta`:
+
+| Columna | Contenido |
+|---|---|
+| `id` | Identificador interno |
+| `cuestionario_id` | Cuestionario |
+| `token` | Cadena aleatoria larga (al menos 128 bits) que va en la dirección |
+| `grupo_id` | Solo alumnos: un enlace por grupo |
+| `etapa` | Opcional en familias, si se quiere un enlace por etapa |
+| `tope` | Número máximo de respuestas (§5.4, opción D) |
+| `activo` | Para retirarlo si se difunde donde no debe |
+
+Ejemplos de dirección: `/r/k3Jq...` para alumnos del grupo «Y7 B»; un único enlace para todo el personal; un enlace por etapa para familias si se decide así.
+
+El enlace **identifica un grupo, nunca a una persona**: todas las personas del grupo usan el mismo. No hay ningún enlace personal en ningún caso.
+
+### 5.3 Difusión
+
+La plataforma genera los enlaces y, para alumnos, una hoja con un código QR por grupo para proyectar en clase. No envía correos a las familias ni al personal: el colegio difunde los enlaces por sus canales habituales.
+
+### 5.4 Cómo evitar respuestas duplicadas sin identificar a nadie
+
+Con enlaces compartidos no existe forma de garantizar «una persona, una respuesta» sin identificar a la persona. Las opciones reducen el riesgo de distinta manera:
+
+| Opción | Cómo funciona | Qué evita | Riesgo para el anonimato | Coste |
+|---|---|---|---|---|
+| A. Ninguna medida y depuración estadística | Se acepta todo; al cerrar se revisan patrones (muchas respuestas idénticas seguidas en un grupo) | Casi nada en el momento | Ninguno | Muy bajo |
+| B. Marca en el navegador | Tras enviar, el navegador guarda «ya respondida esta encuesta» y el formulario lo avisa | Repeticiones por despiste | Ninguno: la marca no sale del dispositivo | Muy bajo; se salta con otro navegador o en privado |
+| C. Códigos de un solo uso en papel | Por cada grupo se generan tantos códigos como personas; se imprimen, se recortan y se reparten **al azar** sin anotar quién recibe cuál. El código se marca como usado al enviar, en una tabla **sin relación** con la respuesta | Duplicados de verdad y respuestas de fuera del grupo | Bajo si se cumple el reparto al azar. Riesgo: que alguien anote el reparto. Se mitiga guardando el código solo como huella (resumen criptográfico), sin columna que lo una a la respuesta, insertando en orden aleatorio y borrando la tabla al cerrar | Alto: logística de papel en cada grupo; no sirve bien para familias |
+| D. Tope por enlace | Cada enlace admite como máximo tantas respuestas como personas tiene el grupo (más un margen pequeño, por ejemplo 10 %) | Que un grupo se infle sin límite | Ninguno | Bajo; el tope sale del número de alumnos del grupo |
+| E. Límite por ventana de tiempo sin IP | Contador por enlace en ventanas cortas (por ejemplo, como mucho 20 envíos por minuto por enlace), más una prueba de trabajo ligera en el navegador | Envíos masivos automáticos | Ninguno: no se procesa nada de la persona | Bajo |
+| F. Límite por IP | Limitar envíos por dirección IP | Repeticiones desde el mismo equipo | **Exige procesar la IP**, aunque no se guarde, y la regla 2 la prohíbe. Además, en el colegio todos comparten la misma IP de salida, así que bloquearía a un aula entera | Se descarta |
+
+Sobre la opción F: incluso calcular un resumen de la IP en memoria y olvidarlo al momento es tratamiento de un dato personal, y el beneficio es pobre por la IP compartida del colegio. **Se descarta.**
+
+**Recomendación:** combinar **B + D + E** en los tres colectivos, más **A** como revisión al cerrar. Es lo que mejor equilibra protección y anonimato sin logística añadida. La opción **C** queda como alternativa solo para alumnos si el colegio quiere garantía fuerte y acepta repartir papel en clase (decisión 3 de §11).
+
+---
+
+## 6. Formulario de respuesta
+
+### 6.1 Principios
+
+- **Sin inicio de sesión.** Se entra con el enlace.
+- **Móvil primero**: una columna, botones grandes, escala de 1 a 6 en botones táctiles, barra de progreso por bloques.
+- **Estilo de la intranet** con las reglas de `CLAUDE.md`: bloques A y B de la plantilla, estilos propios con prefijo `en-`, solo los colores de `:root`, sin peticiones externas (ni fuentes, ni scripts, ni imágenes de terceros).
+- **Dos idiomas** con selector visible arriba; por defecto, el idioma del navegador si está disponible. El idioma elegido se guarda en `respuesta.idioma_origen`, como hace la ETL.
+- Accesible: navegable con teclado, etiquetas en cada control, contraste de la intranet.
+
+### 6.2 Lo que nunca se recoge
+
+Ni IP, ni identificadores de dispositivo, ni huellas del navegador, ni sexo, ni nombre, ni correo, ni respuestas abiertas. El servidor no escribe en ningún registro la IP de quien envía: la Edge Function no la lee y los registros de Supabase se revisan para que no la conserven más allá de lo que la plataforma imponga (§10, paso 6).
+
+### 6.3 Respuestas abiertas
+
+No se incluyen. Si el colegio quiere alguna, va como **decisión aparte** (decisión 7 de §11) con estos riesgos:
+
+- el texto puede identificar a quien escribe por su estilo o por lo que cuenta;
+- puede nombrar a terceros;
+- no se puede aplicar el mínimo de 5 a un texto.
+
+Si se aprobara, haría falta: textos que nunca se muestran por grupo pequeño, revisión manual antes de leerlos y borrado de nombres. Recomendación: no incluirlas.
+
+### 6.4 Selección del profesor
+
+Sustituye el nombre escrito a mano de 2025/26:
+
+1. El enlace fija el grupo. El formulario muestra las asignaturas de ese grupo según la asignación docente.
+2. Si una asignatura tiene **un solo docente** en el grupo, no se pregunta nada.
+3. Si tiene **varios** (desdobles, optativas), se pide elegir de una lista cerrada con los docentes de esa asignatura en ese grupo, más la opción «No lo sé».
+4. Lo elegido se guarda en `privado.respuesta_docente` (respuesta, asignatura, docente), como hoy la atribución por nombre. El trigger `validar_respuesta_docente` ya comprueba que el docente da esa asignatura.
+5. «No lo sé» no crea fila: la valoración queda como compartida, igual que en la Fase 1.
+
+La lista solo muestra nombres de docentes del grupo, que los alumnos ya conocen; no añade información nueva.
+
+### 6.5 Guardado parcial
+
+| Opción | Ventaja | Inconveniente |
+|---|---|---|
+| Sin guardado: se envía todo al final | Más simple; nada queda a medias en el servidor | Si se cierra la pestaña, se pierde todo |
+| Borrador **solo en el navegador** (almacenamiento local) y envío único al final | Se puede seguir más tarde en el mismo dispositivo; nada viaja hasta enviar | Si cambia de dispositivo, empieza de nuevo |
+| Envío por bloques al servidor | Se aprovechan las respuestas incompletas | Obliga a un identificador de sesión en el servidor que enlaza los envíos: más superficie de riesgo |
+
+**Recomendación:** borrador en el navegador y envío único. Permite «enviar ahora lo que llevo» en cualquier momento, lo que conserva las respuestas incompletas como hoy (se cargan las preguntas contestadas) sin identificadores en el servidor.
+
+### 6.6 Protección contra envíos automáticos, sin servicios externos
+
+| Medida | Cómo |
+|---|---|
+| Campo trampa | Campo oculto que una persona no ve ni rellena; si llega con contenido, el envío se descarta en silencio |
+| Tiempo mínimo | El formulario cuenta el tiempo en el navegador; un envío más rápido que un mínimo razonable (por ejemplo, 2 segundos por pregunta contestada) se descarta |
+| Prueba de trabajo ligera | Al cargar, el servidor da un reto; el navegador calcula una solución en uno o dos segundos y la manda con el envío. Encarece los envíos masivos sin molestar a una persona |
+| Límite por enlace y ventana | `privado.envio_control` cuenta envíos por enlace y minuto; por encima del umbral, se rechaza temporalmente. No guarda nada de quien envía |
+| Tope por enlace | §5.4, opción D |
+
+Sin CAPTCHA de terceros, para no hacer peticiones externas.
+
+### 6.7 Dónde vive el envío
+
+**Edge Function `enviar-respuesta`** (recomendada) en lugar de abrir una RPC al rol anónimo:
+
+1. Recibe el token del enlace, el idioma, las respuestas, la solución del reto y los campos de control.
+2. Comprueba: enlace activo, cuestionario publicado y dentro del periodo, reto, campo trampa, tiempo mínimo, tope y ventana.
+3. Inserta con la clave de servicio en una sola transacción: `respuesta`, `respuesta_item`, `respuesta_opcion`, `respuesta_etapa`, `respuesta_docente` y `respuesta_tramo`. Los triggers de integridad de la Fase 1 validan todo; si algo falla, no se guarda nada.
+4. Devuelve solo «recibida» o un error genérico. Nunca devuelve el identificador de la respuesta.
+
+El rol anónimo sigue sin poder leer ni escribir nada en la base de datos (regla de la Fase 1). La única función nueva accesible sin sesión es una RPC de solo lectura que, dado un token válido, devuelve la estructura del cuestionario (bloques, preguntas, opciones, asignaturas y docentes del grupo) y nada más.
+
+### 6.8 Fechas de respuesta
+
+La Fase 1 no carga fechas de respuesta. La Fase 2 mantiene la regla: **`privado.respuesta` no guarda fecha ni hora**. Motivo: con grupos pequeños, la hora de envío puede cruzarse con quién estaba conectado en ese momento.
+
+Para el seguimiento de la participación por día (§7) basta con un contador agregado por enlace y día en `privado.envio_control`, que no está unido a ninguna respuesta. Además, las filas se insertan con identificadores que no siguen el orden de llegada dentro de un grupo (se barajan en lotes) para que el orden de los identificadores no revele el orden de envío.
+
+---
+
+## 7. Seguimiento de la participación
+
+Durante el periodo abierto, la administración ve, por cuestionario y por grupo o etapa:
+
+| Dato | Ejemplo inventado |
+|---|---|
+| Respuestas recibidas | Y7 B: 18 de 26 (69 %) |
+| Evolución por día | Gráfico de barras con el total diario del cuestionario |
+| Respuestas incompletas | 3 enviadas sin terminar |
+
+**Sin resultados hasta el cierre**: ni medias, ni distribuciones, ni lo más valorado. Las RPC de resultados ignoran los cuestionarios que no estén cerrados.
+
+### 7.1 ¿Necesita mínimo el recuento?
+
+El número de respuestas de un grupo no revela qué ha contestado nadie, así que no aplica el mínimo de 5 de los resultados. Se propone **mostrar el recuento exacto** por grupo, porque es lo que necesita el colegio para animar a participar.
+
+Precaución: un grupo con 1 respuesta deja saber que **alguien** ha contestado, no qué ha contestado. Al cerrar, los resultados de ese grupo saldrán ocultos por el mínimo de 5 como siempre. Alternativa (decisión 6 de §11): mostrar «menos de 5» por debajo de 5 también en el seguimiento.
+
+El recuento por día se muestra solo a nivel de cuestionario, no por grupo, para no cruzar horas con grupos pequeños.
+
+---
+
+## 8. Permisos y registro de actividad
+
+| Acción | Administrador | Dirección | Coordinación |
+|---|---|---|---|
+| Crear y editar borradores | Sí | No | No |
+| Gestionar el banco de preguntas | Sí | No | No |
+| Publicar, ampliar plazo, cerrar | Sí | No | No |
+| Duplicar | Sí | No | No |
+| Ver cuestionarios y vista previa | Sí | Sí | Solo los de su etapa |
+| Seguimiento de la participación | Sí | Sí | Solo los grupos de su etapa |
+| Ver resultados (tras el cierre) | Como en la Fase 1 | Como en la Fase 1 | Como en la Fase 1 |
+
+Todas las acciones de gestión van por RPC `security definer` que exigen el perfil y el doble factor del administrador (`permisos.exigir`), y dejan su entrada en `registro_actividad`:
+
+| Acción nueva | Detalle registrado |
+|---|---|
+| `cuestionario_creado`, `cuestionario_editado`, `cuestionario_borrado` | Código y curso |
+| `cuestionario_duplicado` | Origen y nuevo |
+| `cuestionario_publicado` | Periodo y número de enlaces |
+| `cuestionario_plazo_ampliado` | Fecha anterior y nueva |
+| `cuestionario_cerrado` | Manual o automático, y número de respuestas |
+| `pregunta_creada`, `pregunta_versionada` | Código y versión |
+| `enlace_retirado` | Grupo o etapa |
+
+Las respuestas recibidas **no** se registran una a una en el registro de actividad.
+
+---
+
+## 9. Enlace con las vistas de la Fase 1 y con la Fase 3
+
+### 9.1 Al cerrar
+
+1. El cuestionario pasa a `cerrada`.
+2. Se actualiza `respuestas_incompletas` (envíos con alguna pregunta sin contestar).
+3. Se rellena `pregunta_comun` desde el banco.
+4. Desde ese momento, las vistas de la Fase 1 muestran el curso 2026/27 con las mismas RPC, el mismo mínimo de 5 y la misma supresión complementaria. No cambia ninguna pantalla.
+
+### 9.2 Cambio necesario en las RPC
+
+Un único cambio: `privado.resolver` (y las funciones que listan cuestionarios) solo consideran cuestionarios en estado `cerrada`. Con un test que lo garantiza (§10, paso 1). El selector de curso, que hoy no existe porque solo hay 2025/26, se añade en la Fase 3; mientras tanto, las vistas muestran el último curso cerrado.
+
+### 9.3 Qué prepara para la Fase 3
+
+- Identificadores estables de pregunta entre cursos y versiones de texto.
+- Marca explícita de «pregunta nueva» cuando cambia lo que se mide.
+- Mismo cálculo y mismas reglas de anonimato en todos los cursos.
+- Grupos, asignaturas y docentes por curso, para comparar por etapa o departamento.
+
+---
+
+## 10. Plan de pasos
+
+| Paso | Contenido | Tests previstos |
+|---|---|---|
+| 1. Migraciones del ciclo de vida | `cuestionario.estado`, periodo y origen; filtro de cerrados en las RPC; valor `opcion_unica` | pgTAP: los 289 tests actuales siguen en verde; un cuestionario en borrador o publicado no aparece en ninguna RPC de resultados ni en las listas; los de 2025/26 quedan como cerrados |
+| 2. Banco de preguntas | `pregunta_version`, `pregunta.version_actual`, `pregunta_cuestionario.version`; RPC del banco | pgTAP: editar una pregunta publicada crea versión; no se puede cambiar la escala de una pregunta publicada; solo el administrador con doble factor escribe |
+| 3. Editor | RPC de gestión (crear, editar, ordenar, duplicar, publicar, cerrar), preguntas condicionadas, matriz limitada a unas asignaturas y pantallas del editor con vista previa | pgTAP: transiciones de estado válidas y prohibidas; una publicada no se edita; validaciones de publicación; una condición solo puede apoyarse en una pregunta de uso o en un dato de clasificación; registro de cada acción. Frontend (vitest): orden de preguntas, contador de paridad, validaciones del formulario del editor |
+| 4. Enlaces y publicación | `enlace_respuesta`, generación de tokens y hoja de QR por grupo | pgTAP: un enlace solo apunta a colectivo y grupo o etapa; tokens únicos y largos; enlace retirado no sirve |
+| 5. Formulario de respuesta | RPC de lectura por token; formulario móvil en dos idiomas; selección de profesor; borrador en el navegador | pgTAP: la RPC por token no devuelve nada fuera del cuestionario; el rol anónimo sigue sin leer ninguna tabla. Frontend: navegación por bloques, idioma, «No lo sé», borrador local |
+| 6. Envío | Edge Function `enviar-respuesta`, reto, campo trampa, tiempo mínimo, tope y ventana; revisión de que nada guarda la IP | Tests de la función: envío válido entra completo; fuera de plazo, enlace retirado, tope superado, campo trampa o reto inválido se rechazan sin guardar nada; un envío con un docente que no da esa asignatura se rechaza entero; un envío con respuestas a preguntas que no debían mostrarse se rechaza; `privado.respuesta` no tiene ninguna columna de fecha, IP ni identificador |
+| 7. Seguimiento | RPC de participación por grupo y por día | pgTAP: no devuelve resultados, solo recuentos; la coordinación solo ve su etapa |
+| 8. Anonimato y abuso, de punta a punta | Encuesta inventada completa en local: publicar, responder con varios grupos (uno con menos de 5), cerrar y ver resultados | pgTAP y script de prueba: el grupo pequeño sale oculto; complementaria aplicada; ráfaga de envíos automáticos frenada; las vistas de la Fase 1 muestran el curso nuevo sin cambios |
+| 9. Revisión y documentación | Manual de la administración para crear y publicar; actualización de README, PROGRESO y especificación | Revisión en móvil, iPad y escritorio |
+
+Todo en local y en la rama `fase2` hasta que Rodrigo autorice subirlo.
+
+---
+
+## 11. Decisiones para Rodrigo
+
+1. **Herramienta para 2026/27.** Opciones: la plataforma propia (esta Fase 2) o seguir un año más con Encuesta Fácil y la ETL. Recomendación: plataforma propia si la Fase 2 está revisada antes de la fecha de apertura; si no, Encuesta Fácil con la ETL actual, que ya funciona.
+2. **Medidas contra duplicados.** Opciones: A a E de §5.4. Recomendación: B + D + E, con A al cerrar.
+3. **Códigos en papel para alumnos.** Opciones: sí (garantía fuerte, logística en cada clase) o no. Recomendación: no, salvo que el colegio lo pida.
+4. **Enlace de familias.** Opciones: un único enlace o uno por etapa. Recomendación: uno único con la pregunta de etapas, porque las familias con hijos en varias etapas contestan una sola vez.
+5. **Guardado parcial.** Opciones: sin guardado, borrador en el navegador o envío por bloques. Recomendación: borrador en el navegador con envío único.
+6. **Recuento del seguimiento.** Opciones: exacto por grupo o «menos de 5» por debajo de 5. Recomendación: exacto, porque no revela respuestas y ayuda a animar la participación.
+7. **Respuestas abiertas.** Opciones: ninguna o alguna con revisión manual. Recomendación: ninguna.
+8. **Quién ve el seguimiento.** Opciones: solo administración; administración y dirección; también la coordinación de su etapa. Recomendación: las tres, cada una con su ámbito.
+9. **Inglés obligatorio.** Opciones: publicar siempre en los dos idiomas o permitir solo español. Recomendación: los dos idiomas en familias y personal; en alumnos, según el programa de cada etapa.
+10. **Cierre automático.** Opciones: cierre a la hora fijada o cierre solo manual. Recomendación: automático a la hora fijada, con posibilidad de ampliar antes.
+11. **Docentes en la matriz.** Opciones: preguntar siempre el docente o solo cuando la asignatura tiene varios en el grupo. Recomendación: solo cuando hay varios.
+12. **Preguntas de uso.** Opciones: pregunta previa de uso que no se guarda o pregunta de uso que sí se guarda como dato de clasificación. Recomendación: no guardarla, para no crear dimensiones nuevas.
