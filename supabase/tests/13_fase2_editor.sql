@@ -2,7 +2,7 @@
 -- versiones y permisos. Las funciones de resultados solo ven cuestionarios cerrados.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(69);
+select plan(70);
 
 create function pg_temp.cid(p_curso text, p_codigo text) returns integer language sql as $$
   select c.id from public.cuestionario c join public.curso cu on cu.id = c.curso_id where cu.nombre = p_curso and c.codigo = p_codigo $$;
@@ -103,7 +103,9 @@ select throws_ok(format($$ select public.admin_pregunta_condicion(%s, (select id
 
 -- Banco de preguntas -----------------------------------------------------------------------------------------------
 select throws_ok($$ select public.admin_pregunta_crear('{"codigo":"serv_x","texto_es":"X","tipo":"escala","escala_min":1,"escala_max":5}') $$,
-  '22023', 'Las escalas nuevas van de 1 a 6 con NS/NC', 'escalas nuevas de 1 a 6');
+  '22023', 'Una escala que no es de 1 a 6 necesita una etiqueta por valor', 'una escala que no es de 1 a 6 necesita sus etiquetas');
+select ok(public.admin_pregunta_crear('{"codigo":"ib_x","texto_es":"Autoevaluación","tipo":"escala","escala_min":1,"escala_max":3,
+                                        "etiquetas":{"es":["Poco","Bastante","Mucho"],"en":["Little","Quite","A lot"]}}') > 0, 'con ellas, se crea');
 select throws_ok($$ select public.admin_pregunta_crear('{"codigo":"rec_x","texto_es":"X","tipo":"recomendacion","escala_min":1,"escala_max":10}') $$,
   '22023', 'La recomendación va de 0 a 10', 'recomendación de 0 a 10');
 select ok(public.admin_pregunta_crear('{"codigo":"rec_familias_2","texto_es":"Recomendaría el colegio","tipo":"recomendacion","escala_min":0,"escala_max":10,

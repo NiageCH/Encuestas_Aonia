@@ -84,7 +84,7 @@ function ListaEncuestas() {
                   <tr key={c.id}>
                     <td><strong>{c.titulo}</strong><br /><small className="en-hint">{c.codigo}{c.origen ? ` · ${t.enc_desde(c.origen)}` : ""}</small></td>
                     <td>{t.panel_colectivo[c.colectivo]}{c.etapa ? ` · ${t.etapas[c.etapa as keyof typeof t.etapas] ?? c.etapa}` : ""}</td>
-                    <td><EstadoChip estado={c.estado} /></td>
+                    <td><EstadoChip estado={c.estado} /> <span className={`en-tipo en-tipo-${c.tipo}`}>{t.enc_tipos_encuesta[c.tipo]}</span></td>
                     <td className="n">{c.preguntas}</td>
                     <td className="n">{c.paridad.en} / {c.paridad.total}</td>
                     <td className="n">{c.respuestas}</td>

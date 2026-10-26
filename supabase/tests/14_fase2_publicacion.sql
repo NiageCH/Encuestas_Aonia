@@ -2,7 +2,7 @@
 -- respuestas con sus protecciones (sin IP ni servicios externos), seguimiento sin resultados y cierre.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(62);
+select plan(63);
 
 set local role postgres;
 -- Prueba de trabajo fácil para los tests (en producción, 14 bits).
@@ -19,6 +19,13 @@ create function pg_temp.reto(p_segundos integer default 600) returns jsonb langu
 declare r jsonb := privado.emitir_reto(extract(epoch from now())::bigint - p_segundos); n integer := 0;
 begin
   while privado.ceros_iniciales(encode(extensions.digest((r ->> 'a') || ':' || n, 'sha256'), 'hex')) < (r ->> 'd')::int loop n := n + 1; end loop;
+  return r || jsonb_build_object('n', n::text);
+end $$;
+-- Reto con un número que NO lo resuelve (con la dificultad baja de los tests, un número cualquiera acierta a veces).
+create function pg_temp.reto_sin_resolver() returns jsonb language plpgsql security definer as $$
+declare r jsonb := privado.emitir_reto(extract(epoch from now())::bigint - 600); n integer := 0;
+begin
+  while privado.ceros_iniciales(encode(extensions.digest((r ->> 'a') || ':' || n, 'sha256'), 'hex')) >= (r ->> 'd')::int loop n := n + 1; end loop;
   return r || jsonb_build_object('n', n::text);
 end $$;
 create function pg_temp.envio(p_token text, p_extra jsonb default '{}') returns jsonb language sql as $$
@@ -63,6 +70,10 @@ select throws_ok(format($$ select public.admin_enlaces(%s) $$, pg_temp.cid('PAI_
 set local role postgres; select pg_temp.como('admin', 'aal2'); set local role authenticated;
 select public.admin_cuestionario_guardar(pg_temp.cid(x), jsonb_build_object('abre_en', now() - interval '1 hour', 'cierra_en', now() + interval '10 days'))
   from unnest(array['PAI_T', 'FAM_T', 'PER_T']) x;
+select ok('Hay escalas distintas de 1 a 6 sin sus etiquetas' = any(public.admin_problemas_publicar(pg_temp.cid('PAI_T'))),
+  'una escala de 1 a 4 sin etiquetas no se publica');
+select public.admin_pregunta_etiquetas((select id from public.pregunta where codigo_diccionario = 'ib_autoeval'),
+  '{"es":["Nada","Poco","Bastante","Mucho"]}');
 select is(public.admin_problemas_publicar(pg_temp.cid('PAI_T')), '{}'::text[], 'con periodo y enlaces, se puede publicar');
 select lives_ok(format($$ select public.admin_cuestionario_publicar(%s) $$, pg_temp.cid('PAI_T')), 'publicar alumnos');
 select lives_ok(format($$ select public.admin_cuestionario_publicar(%s) $$, pg_temp.cid('FAM_T')), 'publicar familias');
@@ -133,7 +144,7 @@ select lives_ok(format($$ select public.recibir_respuesta(jsonb_build_object('to
   pg_temp.token('PAI_T', 'Y7 A')), 'medio segundo por valoración basta (3 valoraciones en 2 segundos)');
 select throws_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', pg_temp.reto() || '{"f":"falsa"}', 'valoraciones', '[{"pregunta":"centro_ambiente","valor":3}]'::jsonb)) $$,
   pg_temp.token('PAI_T', 'Y7 A')), 'P0001', 'Envío no válido', 'reto con firma falsa');
-select throws_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', pg_temp.reto() || '{"n":"no-resuelto-xyz"}', 'valoraciones', '[{"pregunta":"centro_ambiente","valor":3}]'::jsonb)) $$,
+select throws_ok(format($$ select public.recibir_respuesta(jsonb_build_object('token', %L, 'reto', pg_temp.reto_sin_resolver(), 'valoraciones', '[{"pregunta":"centro_ambiente","valor":3}]'::jsonb)) $$,
   pg_temp.token('PAI_T', 'Y7 A')), 'P0001', 'Envío no válido', 'reto sin resolver');
 create temp table reto_fijo as select pg_temp.reto() as r;
 grant select on reto_fijo to service_role;

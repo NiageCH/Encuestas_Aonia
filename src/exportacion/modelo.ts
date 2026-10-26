@@ -15,7 +15,7 @@ export interface Tabla {
   notas?: string[];
 }
 
-export type VistaExportable = "inicio" | "alumnos" | "familias" | "personal";
+export type VistaExportable = "inicio" | "alumnos" | "familias" | "personal" | "otras";
 
 export interface Exportacion {
   vista: VistaExportable;

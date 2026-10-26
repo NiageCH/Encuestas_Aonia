@@ -27,17 +27,19 @@ export function NuevaEncuesta({ lista, cursoPorDefecto, alCerrar }: { lista: Res
   const [ingles, setIngles] = useState(true);
   // Duplicar o plantilla
   const [origen, setOrigen] = useState<number | null>(null);
+  const [tipo, setTipo] = useState<"satisfaccion" | "otra" | "">("otra");
   const plantillas = lista.filter((c) => c.curso === CURSO_PLANTILLAS);
   const candidatas = modo === "plantilla" ? plantillas : lista;
 
   function elegirOrigen(id: number) {
     setOrigen(id);
     const c = lista.find((x) => x.id === id)!;
+    setTipo(c.tipo === "satisfaccion" ? "" : "otra");   // de una de satisfacción, hay que decir qué es la copia
     if (!titulo || lista.some((x) => x.titulo === titulo)) setTitulo(c.titulo);
     if (!codigoTocado) setCodigo(modo === "plantilla" ? c.codigo : `${c.codigo}_COPIA`);
   }
   function cambiarModo(m: Modo) {
-    setModo(m); setOrigen(null); setError(null);
+    setModo(m); setOrigen(null); setError(null); setTipo(m === "cero" ? "otra" : "");
     if (!codigoTocado) setCodigo(m === "cero" ? codigoDesde(titulo) : "");
   }
 
@@ -47,8 +49,8 @@ export function NuevaEncuesta({ lista, cursoPorDefecto, alCerrar }: { lista: Res
     try {
       const id = modo === "cero"
         ? await nuevoCuestionario({ curso: curso.trim(), colectivo, ...(colectivo === "alumnos" ? { etapa, niveles } : {}),
-                                    codigo: codigo.trim(), titulo: titulo.trim(), idiomas: ingles ? ["es", "en"] : ["es"] })
-        : await copiarCuestionario(origen!, curso.trim(), codigo.trim(), titulo.trim(), modo === "plantilla" ? "plantilla" : "duplicado");
+                                    codigo: codigo.trim(), titulo: titulo.trim(), idiomas: ingles ? ["es", "en"] : ["es"], tipo: tipo || "otra" })
+        : await copiarCuestionario(origen!, curso.trim(), codigo.trim(), titulo.trim(), modo === "plantilla" ? "plantilla" : "duplicado", tipo || undefined);
       window.location.hash = aHash({ seccion: "/encuestas", id });
     } catch (x) {
       setError((x as Error).message);
@@ -115,7 +117,15 @@ export function NuevaEncuesta({ lista, cursoPorDefecto, alCerrar }: { lista: Res
           <span><strong>{t.enc_ofrecer_ingles}</strong><small>{t.enc_ofrecer_ingles_d}</small></span></label>
       )}
 
-      <button className="btn primary" type="submit" disabled={enviando || (modo !== "cero" && !origen)}>{t.nueva_crear}</button>
+      {(modo === "cero" || (origen && lista.find((x) => x.id === origen)?.tipo === "satisfaccion")) && (
+        <fieldset className="en-checks"><legend>{modo === "cero" ? t.enc_tipo_encuesta : t.nueva_tipo_copia}</legend>
+          {(["satisfaccion", "otra"] as const).map((x) => (
+            <label key={x} className="en-check"><input type="radio" name="tipo-nueva" checked={tipo === x} onChange={() => setTipo(x)} required />
+              <span><strong>{t.enc_tipos_encuesta[x]}</strong><small>{t.enc_tipos_encuesta_d[x]}</small></span></label>
+          ))}
+        </fieldset>
+      )}
+      <button className="btn primary" type="submit" disabled={enviando || (modo !== "cero" && !origen) || !tipo}>{t.nueva_crear}</button>
     </form>
   );
 }

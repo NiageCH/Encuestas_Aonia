@@ -4,7 +4,7 @@ vi.mock("./cliente", () => ({ supabase: {}, CURSO: "2025/26" }));
 import { codigoDesde, cursoSiguiente, duracionMinutos, mover, type BloqueEditor, type PreguntaEditor } from "./encuestas";
 
 const p = (x: Partial<PreguntaEditor>): PreguntaEditor => ({
-  id: 1, codigo: "x", texto_es: "X", texto_en: null, tipo: "escala", escala_min: 1, escala_max: 6, orden: 1, por_asignatura: false,
+  id: 1, codigo: "x", texto_es: "X", texto_en: null, tipo: "escala", escala_min: 1, escala_max: 6, etiquetas: null, orden: 1, por_asignatura: false,
   por_departamento: false, condicion: null, version: 1, version_actual: 1, publicada: false, anterior: null, cambio: null, opciones: [], ...x,
 });
 const b = (preguntas: PreguntaEditor[]): BloqueEditor => ({ id: 1, codigo: "b", nombre: "B", nombre_en: null, orden: 1, entra_en_media: true, preguntas });

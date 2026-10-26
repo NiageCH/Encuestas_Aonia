@@ -484,7 +484,7 @@ Para probar en local: `bash supabase/scripts/preparar_local.sh` y después `pyth
 12. **Preguntas de uso.** Opciones: pregunta previa de uso que no se guarda o pregunta de uso que sí se guarda como dato de clasificación. Recomendación: no guardarla, para no crear dimensiones nuevas.
 13. **Dispositivos compartidos (alumnos).** Opciones: aparato personal o compartido por colectivo (§6.5). Propuesta: alumnos como compartido, familias y personal como personal. **Pendiente de confirmar con sistemas** cómo acceden los alumnos.
 
-## 12. Resultados de otras encuestas (propuesta, pendiente de visto bueno)
+## 12. Resultados de otras encuestas (aprobada el 26/10/2026 y construida: migración 30)
 
 ### 12.1 Qué pasa hoy con una encuesta que no es una de las 8
 Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de 2025/26:
@@ -513,7 +513,17 @@ Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de
 | 2 | `pregunta.etiquetas` y su edición | Etiquetas obligatorias en escalas que no sean de 1 a 6 |
 | 3 | Vista genérica y exportación | Frontend: filtros de uno en uno, celdas ocultas, CSV; pgTAP: permisos de la coordinación |
 
-### 12.4 Decisiones
-1. Nombre del tipo y de la entrada del menú («Otras encuestas»).
-2. Si la coordinación ve las encuestas de tipo `otra` de su etapa (propuesta: sí, como en la Fase 1).
-3. Si una encuesta `otra` puede tener preguntas comunes con las de satisfacción para el panel de Inicio (propuesta: no; el panel compara solo las de satisfacción).
+### 12.4 Decisiones (26/10/2026)
+1. Entrada del menú «Otras encuestas», visible solo si el usuario puede ver alguna.
+2. La coordinación ve las de alumnos y familias de su etapa (familias, solo con las de su etapa), nunca las de personal.
+3. El panel de Inicio compara solo las encuestas de satisfacción.
+4. **Una sola encuesta de satisfacción publicada por colectivo y curso; en alumnos, por conjunto de niveles.** Publicar una segunda que se solape no se permite y el editor explica por qué. Al duplicar una de satisfacción se elige si la copia es de satisfacción u «otra».
+5. **Informes por profesor y por responsable solo de las encuestas de satisfacción.** En una encuesta «otra», las preguntas por asignatura se ven agregadas: el servidor rechaza repartirlas o filtrarlas por asignatura y por docente.
+
+### 12.5 Construido
+- `cuestionario.tipo`, filtro por cuestionario en los tres colectivos, «otra» sin asignatura ni docente, regla de una de satisfacción por colectivo y curso (`privado.conflicto_satisfaccion`), `pregunta.etiquetas` con escalas de 1 a 2 hasta 1 a 10, y opción única en el cálculo de selecciones.
+- Vista «Otras encuestas»: selector de encuesta, filtros de uno en uno, media por bloque, cada pregunta con su reparto según su escala y sus etiquetas, recomendación, selecciones, mensajes de partes ocultas y exportación CSV y PDF.
+- Editor: tipo de encuesta en los datos y en la lista, pregunta del tipo al duplicar una de satisfacción, escalas de 1 a N con etiquetas.
+- Comprobado: la validación de 2025/26 es idéntica; 459 tests pgTAP (25 en `15_fase2_otras.sql`) y 45 del frontend.
+
+**Caso abierto (alumnos de PAI):** en 2025/26 había tres encuestas de satisfacción que se solapan (asignaturas de Y6 a Y9, competencias de Y6 a Y10 y asignaturas de Y10). Con la regla tal cual, en 2026/27 solo se puede publicar una de las que comparten niveles. Pendiente de decidir: marcar la de competencias como «otra» (sus preguntas de profesorado saldrían de los informes por profesor), aplicar en alumnos la regla solo a conjuntos de niveles iguales, o unificarlas en la propuesta de cuestionarios.

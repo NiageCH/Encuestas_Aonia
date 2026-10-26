@@ -95,7 +95,8 @@ function PreguntaPrevia({ p, txt, f, asignaturas }: {
       const n = Array.from({ length: p.escala_max! - p.escala_min! + 1 }, (_, i) => String(p.escala_min! + i));
       return (
         <div className="en-form-escala">
-          {n.map((v) => <button key={v} type="button" className={`en-form-op${valores[clave] === v ? " on" : ""}`} onClick={() => elegir(clave, v)}>{v}</button>)}
+          {n.map((v, i) => <button key={v} type="button" className={`en-form-op${valores[clave] === v ? " on" : ""}`} onClick={() => elegir(clave, v)}>
+            {p.tipo === "escala" && p.etiquetas && n.length <= 5 ? `${v} · ${(f === t.formulario.en && p.etiquetas.en?.[i]) || p.etiquetas.es[i]}` : v}</button>)}
           {p.tipo === "escala" && <button type="button" className={`en-form-op nsnc${valores[clave] === "ns" ? " on" : ""}`} onClick={() => elegir(clave, "ns")}>{f.nsnc}</button>}
         </div>
       );

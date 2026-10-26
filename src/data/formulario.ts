@@ -15,6 +15,7 @@ export interface PreguntaFormulario {
   tipo: TipoPregunta;
   min: number | null;
   max: number | null;
+  etiquetas: { es: string[]; en?: string[] } | null;
   por_asignatura: boolean;
   por_departamento: boolean;
   condicion: Condicion | null;

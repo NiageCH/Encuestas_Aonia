@@ -350,15 +350,20 @@ function Pregunta({ p, k, r, setR, valor, f, txt }: {
     );
   }
   const n = Array.from({ length: p.max! - p.min! + 1 }, (_, i) => String(p.min! + i));
+  // Etiquetas propias de la escala (en el idioma elegido si las hay): en escalas cortas, en cada botón.
+  const etiquetas = p.etiquetas ? (f === t.formulario.en && p.etiquetas.en?.length ? p.etiquetas.en : p.etiquetas.es) : null;
+  const enBoton = !!etiquetas && n.length <= 5;
   return (
     <div className="en-form-pregunta" role="group" aria-labelledby={id}>
       <p id={id}>{txt(p.texto, p.texto_en)}</p>
-      <div className="en-form-escala">
-        {n.map((v) => <button key={v} type="button" aria-pressed={r.valores[k] === v} className={`en-form-op${r.valores[k] === v ? " on" : ""}`} onClick={() => valor(k, v)}>{v}</button>)}
+      <div className={`en-form-escala${enBoton ? " con-etiquetas" : ""}`}>
+        {n.map((v, i) => <button key={v} type="button" aria-pressed={r.valores[k] === v} className={`en-form-op${r.valores[k] === v ? " on" : ""}`}
+                                 onClick={() => valor(k, v)}>{enBoton ? `${v} · ${etiquetas![i]}` : v}</button>)}
         {p.tipo === "escala" && <button type="button" aria-pressed={r.valores[k] === "ns"} className={`en-form-op nsnc${r.valores[k] === "ns" ? " on" : ""}`} onClick={() => valor(k, "ns")}>{f.nsnc}</button>}
       </div>
       {p.tipo === "recomendacion" && <div className="en-form-extremos"><small>{f.nada_probable}</small><small>{f.muy_probable}</small></div>}
-      {p.tipo === "escala" && p.max === 6 && <div className="en-form-extremos"><small>{f.escala_baja}</small><small>{f.escala_alta}</small></div>}
+      {p.tipo === "escala" && !enBoton && etiquetas && <div className="en-form-extremos"><small>{p.min} · {etiquetas[0]}</small><small>{p.max} · {etiquetas[etiquetas.length - 1]}</small></div>}
+      {p.tipo === "escala" && !etiquetas && p.max === 6 && <div className="en-form-extremos"><small>{f.escala_baja}</small><small>{f.escala_alta}</small></div>}
     </div>
   );
 }

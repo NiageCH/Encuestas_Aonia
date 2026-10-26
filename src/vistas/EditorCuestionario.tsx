@@ -9,7 +9,7 @@ import { VistaPrevia } from "../componentes/VistaPrevia";
 import {
   ampliarPlazo, banco, borrarBloque, borrarCuestionario, cerrarCuestionario, condicionPregunta, crearPregunta, cuestionario as cargar,
   direccionEnlace, duplicarCuestionario, duracionMinutos, enlaces as cargarEnlaces, generarEnlaces, guardarBloque, guardarCuestionario,
-  guardarEnlace, mover, niveles as cargarNiveles, ordenarBloques, ordenarPreguntas, ponerPregunta, problemasPublicar, publicar,
+  guardarEnlace, mover, niveles as cargarNiveles, ordenarBloques, ordenarPreguntas, ponerPregunta, problemasPublicar, publicar, etiquetasPregunta, leerEtiquetas, escribirEtiquetas,
   quitarPregunta, seguimiento as cargarSeguimiento, textosPregunta, type Enlace, type Seguimiento,
   type BloqueEditor, type Cambio, type Condicion, type CuestionarioEditor, type PreguntaBanco, type PreguntaEditor, type TipoPregunta,
 } from "../data/encuestas";
@@ -152,6 +152,7 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
   const [compartido, setCompartido] = useState(c.dispositivo_compartido);
   const [asignaturas, setAsignaturas] = useState((c.asignaturas_matriz ?? []).join("\n"));
   const [ingles, setIngles] = useState(c.idiomas.includes("en"));
+  const [tipo, setTipo] = useState(c.tipo);
   const [niveles, setNiveles] = useState<string[] | null>(null);
   const [disponibles, setDisponibles] = useState<string[]>([]);
   useEffect(() => {
@@ -168,7 +169,7 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
     accion(() => guardarCuestionario(c.id, {
       titulo: titulo.trim(), titulo_en: tituloEn.trim() || null, abre_en: iso(abre), cierra_en: iso(cierra),
       dispositivo_compartido: compartido, asignaturas_matriz: lista.length ? lista : null,
-      idiomas: ingles ? ["en", "es"] : ["es"],
+      idiomas: ingles ? ["en", "es"] : ["es"], tipo,
       ...(c.colectivo === "alumnos" && niveles ? { niveles: niveles.length ? niveles : null } : {}),
     }), t.enc_guardado);
   }
@@ -186,6 +187,12 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
         <input type="checkbox" checked={compartido} onChange={(e) => setCompartido(e.target.checked)} disabled={!editable} />
         <span><strong>{t.enc_compartido}</strong><small>{compartido ? t.enc_compartido_si : t.enc_compartido_no}</small></span>
       </label>
+      <fieldset className="en-checks"><legend>{t.enc_tipo_encuesta}</legend>
+        {(["satisfaccion", "otra"] as const).map((x) => (
+          <label key={x} className="en-check"><input type="radio" name="tipo" checked={tipo === x} disabled={!editable} onChange={() => setTipo(x)} />
+            <span><strong>{t.enc_tipos_encuesta[x]}</strong><small>{t.enc_tipos_encuesta_d[x]}</small></span></label>
+        ))}
+      </fieldset>
       <label className="en-check">
         <input type="checkbox" checked={ingles} onChange={(e) => setIngles(e.target.checked)} disabled={!editable} />
         <span><strong>{t.enc_ofrecer_ingles}</strong><small>{t.enc_ofrecer_ingles_d}</small></span>
@@ -303,19 +310,29 @@ function Pregunta({ c, b, p, j, editable, accion }: { c: CuestionarioEditor; b: 
 }
 
 function EditarTextos({ p, accion, alTerminar }: { p: PreguntaEditor; accion: Accion; alTerminar: () => void }) {
+  const [etiquetas, setEtiquetas] = useState(escribirEtiquetas(p.etiquetas));
   const [es, setEs] = useState(p.texto_es);
   const [en, setEn] = useState(p.texto_en ?? "");
   const [motivo, setMotivo] = useState("");
   async function guardar(e: FormEvent) {
     e.preventDefault();
-    if (await accion(() => textosPregunta(p.id, es.trim(), en.trim() || null, motivo.trim() || undefined), p.publicada ? t.enc_version_nueva : t.enc_guardado)) alTerminar();
+    const ok = await accion(async () => {
+      if (es.trim() !== p.texto_es || (en.trim() || null) !== p.texto_en) await textosPregunta(p.id, es.trim(), en.trim() || null, motivo.trim() || undefined);
+      if (p.tipo === "escala" && etiquetas !== escribirEtiquetas(p.etiquetas)) await etiquetasPregunta(p.id, leerEtiquetas(etiquetas));
+    }, p.publicada ? t.enc_version_nueva : t.enc_guardado);
+    if (ok) alTerminar();
   }
   return (
     <form className="en-form en-form-ancho en-subform" onSubmit={guardar}>
       {p.publicada && <p className="notice" style={{ margin: 0 }}>{t.enc_aviso_version}</p>}
       <label>{t.enc_texto_es}<textarea rows={2} value={es} onChange={(e) => setEs(e.target.value)} required /></label>
       <label>{t.enc_texto_en}<textarea rows={2} value={en} onChange={(e) => setEn(e.target.value)} /></label>
-      {p.publicada && <label>{t.enc_motivo}<input value={motivo} onChange={(e) => setMotivo(e.target.value)} required placeholder={t.enc_motivo_ej} /></label>}
+      {p.publicada && <label>{t.enc_motivo}<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={t.enc_motivo_ej} /></label>}
+      {p.tipo === "escala" && (
+        <label>{t.enc_etiquetas(p.escala_min!, p.escala_max!)}<textarea rows={Math.min(6, p.escala_max! - p.escala_min! + 1)} value={etiquetas}
+          onChange={(e) => setEtiquetas(e.target.value)} placeholder={t.enc_etiquetas_ej} />
+          <small className="en-hint">{p.escala_max === 6 && p.escala_min === 1 ? t.enc_etiquetas_opcionales : t.enc_etiquetas_obligatorias}</small></label>
+      )}
       <span className="en-botonera"><button className="btn primary" type="submit">{t.enc_guardar}</button><button type="button" className="btn" onClick={alTerminar}>{t.enc_cancelar}</button></span>
     </form>
   );
@@ -458,6 +475,8 @@ function PreguntaNuevaForm({ alCrear }: { alCrear: (id: number) => Promise<void>
   const [es, setEs] = useState("");
   const [en, setEn] = useState("");
   const [opciones, setOpciones] = useState("");
+  const [maximo, setMaximo] = useState(6);
+  const [etiquetas, setEtiquetas] = useState("");
   const [anterior, setAnterior] = useState("");
   const [cambio, setCambio] = useState<Cambio>("escala");
   const [error, setError] = useState<string | null>(null);
@@ -472,7 +491,8 @@ function PreguntaNuevaForm({ alCrear }: { alCrear: (id: number) => Promise<void>
     try {
       const idNueva = await crearPregunta({
         codigo: codigo.trim(), tipo, texto_es: es.trim(), ...(en.trim() ? { texto_en: en.trim() } : {}),
-        ...(tipo === "escala" ? { escala_min: 1, escala_max: 6 } : tipo === "recomendacion" ? { escala_min: 0, escala_max: 10 } : { opciones: ops }),
+        ...(tipo === "escala" ? { escala_min: 1, escala_max: maximo, ...(leerEtiquetas(etiquetas) ? { etiquetas: leerEtiquetas(etiquetas)! } : {}) }
+          : tipo === "recomendacion" ? { escala_min: 0, escala_max: 10 } : { opciones: ops }),
         ...(anterior.trim() ? { anterior: anterior.trim(), cambio } : {}),
       });
       await alCrear(idNueva);
@@ -494,6 +514,17 @@ function PreguntaNuevaForm({ alCrear }: { alCrear: (id: number) => Promise<void>
       </div>
       <label>{t.enc_texto_es}<textarea rows={2} value={es} onChange={(e) => setEs(e.target.value)} required /></label>
       <label>{t.enc_texto_en}<textarea rows={2} value={en} onChange={(e) => setEn(e.target.value)} /></label>
+      {tipo === "escala" && (
+        <div className="en-dos">
+          <label>{t.enc_escala_hasta}
+            <span className="en-select"><select value={maximo} onChange={(e) => setMaximo(Number(e.target.value))}>
+              {[2, 3, 4, 5, 6, 7, 10].map((x) => <option key={x} value={x}>{t.enc_de_1_a(x)}</option>)}
+            </select></span>
+          </label>
+          <label>{t.enc_etiquetas(1, maximo)}<textarea rows={Math.min(6, maximo)} value={etiquetas} onChange={(e) => setEtiquetas(e.target.value)}
+            required={maximo !== 6} placeholder={t.enc_etiquetas_ej} /></label>
+        </div>
+      )}
       {(tipo === "opcion_unica" || tipo === "seleccion_multiple") && (
         <label>{t.enc_opciones}<textarea rows={4} value={opciones} onChange={(e) => setOpciones(e.target.value)} required placeholder={t.enc_opciones_ej} /></label>
       )}

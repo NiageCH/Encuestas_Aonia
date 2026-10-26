@@ -281,6 +281,7 @@ npm test                                # frontend: navegación, CSV de exportac
 | `13_fase2_publicacion.sql` | Fase 2: enlaces por grupo, publicación, formulario sin sesión, recepción con sus protecciones (trampa, reto, tiempo mínimo, ráfagas, tope), seguimiento sin resultados y cierre automático |
 | `13_fase2_editor.sql` | Fase 2: estados, duplicado de cursos, editor, banco de preguntas con versiones, condiciones y permisos; los resultados solo ven cuestionarios cerrados |
 | `14_fase2_publicacion.sql` | Fase 2: enlaces por grupo, publicación, formulario sin sesión, recepción con sus protecciones (trampa, reto, tiempo mínimo, ráfagas, tope), seguimiento sin resultados y cierre automático |
+| `15_fase2_otras.sql` | Fase 2: tipo de encuesta; una «otra» no cambia la Fase 1 ni los informes por profesor, se consulta sola y nunca por asignatura ni docente; una de satisfacción por colectivo y curso; etiquetas de escala |
 
 Los datos de `supabase/tests/fixtures/datos_ejemplo.psql` son **inventados** y están diseñados para provocar cada caso.
 

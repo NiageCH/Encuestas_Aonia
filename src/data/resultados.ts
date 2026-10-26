@@ -78,6 +78,9 @@ export async function cuestionarios(colectivo: Colectivo): Promise<Cuestionario[
     .select("codigo, titulo, etapa, respuestas_incompletas, idiomas_cargados, curso!inner(nombre)")
     .eq("colectivo", colectivo)
     .eq("curso.nombre", CURSO)
+    // Las vistas de la Fase 1 solo muestran las encuestas de satisfacción cerradas (las demás, en «Otras encuestas»).
+    .eq("tipo", "satisfaccion")
+    .eq("estado", "cerrada")
     .order("id");
   if (error) throw error;
   return (data ?? []).map(({ codigo, titulo, etapa, respuestas_incompletas, idiomas_cargados }) => ({
@@ -337,4 +340,32 @@ export async function comparacionRecomendacion(colectivo: Colectivo): Promise<Bl
   const { data, error } = await supabase.rpc("comparacion_recomendacion", { p_curso: CURSO, p_colectivo: colectivo });
   if (error) throw error;
   return (data ?? []) as BloqueComparado[];
+}
+
+export interface PreguntaOtra {
+  codigo: string; texto: string; tipo: "escala" | "recomendacion" | "seleccion_multiple" | "opcion_unica";
+  min: number | null; max: number | null; etiquetas: { es: string[]; en?: string[] } | null; por_asignatura: boolean;
+}
+export interface OtraEncuesta {
+  codigo: string; curso: string; titulo: string; colectivo: Colectivo; etapa: string | null;
+  bloques: { codigo: string; nombre: string; entra_en_media: boolean; preguntas: PreguntaOtra[] }[];
+}
+
+/** Encuestas cerradas que no son de satisfacción y que el usuario puede ver («Otras encuestas»). */
+export async function otrasEncuestas(): Promise<OtraEncuesta[]> {
+  const { data, error } = await supabase.rpc("otras_encuestas");
+  if (error) throw error;
+  return (data ?? []) as OtraEncuesta[];
+}
+
+/** Resultados de una encuesta concreta de cualquier curso (vista genérica): mismo motor y mismas reglas. */
+export async function resultadosDe(curso: string, filtro: Filtro, metrica: Metrica, dimensiones: string[] = []): Promise<Resultado> {
+  const { data, error } = await supabase.rpc("resultados", { p_filtro: { ...filtro, curso }, p_metrica: metrica, p_dimensiones: dimensiones });
+  if (error) throw error;
+  return data as Resultado;
+}
+export async function detalleDe(curso: string, filtro: Filtro, bloque: string): Promise<DetallePregunta[]> {
+  const { data, error } = await supabase.rpc("detalle_preguntas", { p_filtro: { ...filtro, curso }, p_bloque: bloque, p_dimensiones: [] });
+  if (error) throw error;
+  return data as DetallePregunta[];
 }

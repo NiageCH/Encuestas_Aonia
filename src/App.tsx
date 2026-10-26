@@ -7,7 +7,7 @@ import { estadoDeError, hayResultados, nivelAcceso, puedeVerResultados, type Est
 import { Marco, type Enlace } from "./componentes/Marco";
 import { tipoEnlace } from "./data/cliente";
 import { alCambiarSesion, mfaAdminObligatorio, miPerfil, salir, sesionActual, type Perfil } from "./data/sesion";
-import { colectivosCargados, type Colectivo } from "./data/resultados";
+import { colectivosCargados, otrasEncuestas, type Colectivo } from "./data/resultados";
 import { t } from "./i18n";
 import { aHash, leerRuta, menu, type Seccion } from "./navegacion";
 import { Acceso } from "./vistas/Acceso";
@@ -16,6 +16,7 @@ import { DobleFactor } from "./vistas/DobleFactor";
 import { Encuestas } from "./vistas/Encuestas";
 import { Familias } from "./vistas/Familias";
 import { Formulario } from "./vistas/Formulario";
+import { OtrasEncuestas } from "./vistas/OtrasEncuestas";
 import { InformesPorPersona } from "./vistas/InformesPorPersona";
 import { NuevaContrasena } from "./vistas/NuevaContrasena";
 import { Panel } from "./vistas/Panel";
@@ -24,7 +25,7 @@ import { Usuarios } from "./vistas/Usuarios";
 
 const TEXTO_MENU: Record<Seccion, string> = {
   "/": t.nav_inicio, "/alumnos": t.nav_alumnos, "/familias": t.nav_familias, "/personal": t.nav_personal,
-  "/informes": t.nav_informes, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
+  "/informes": t.nav_informes, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
 };
 
 export function App() {
@@ -35,6 +36,7 @@ export function App() {
   const [pidiendoClave, setPidiendoClave] = useState(tipoEnlace);
   const [mfaObligatorio, setMfaObligatorio] = useState<boolean | undefined>(undefined);
   const [cargados, setCargados] = useState<EstadoCarga>({ estado: "cargando" });
+  const [hayOtras, setHayOtras] = useState(false);
 
   useEffect(() => {
     const alCambiar = () => { setHash(window.location.hash); document.getElementById("app")?.focus(); };
@@ -58,11 +60,13 @@ export function App() {
   // antes se preguntaba con la sesión todavía sin verificar y la respuesta vacía se quedaba como «no hay resultados».
   const listo = puedeVerResultados(perfil?.rol, perfil?.activo, mfaObligatorio, nivelAcceso(sesion?.access_token));
   useEffect(() => {
-    if (!listo) { setCargados({ estado: "cargando" }); return; }
+    if (!listo) { setCargados({ estado: "cargando" }); setHayOtras(false); return; }
     let vigente = true;
     colectivosCargados()
       .then((c) => vigente && setCargados({ estado: "listo", colectivos: c }))
       .catch((e) => vigente && setCargados(estadoDeError(e)));
+    // «Otras encuestas» solo aparece en el menú si el usuario puede ver alguna.
+    otrasEncuestas().then((l) => vigente && setHayOtras(l.length > 0)).catch(() => vigente && setHayOtras(false));
     return () => { vigente = false; };
   }, [listo, sesion?.user.id]);
 
@@ -101,7 +105,7 @@ export function App() {
   // Ruta y permisos (src/navegacion.ts): direcciones antiguas y lo que ve cada rol.
   const ruta = leerRuta(hash, perfil.rol);
   if (aHash(ruta) !== window.location.hash) window.history.replaceState(null, "", aHash(ruta));
-  const enlaces: Enlace[] = menu(perfil.rol).map((s) => ({ ruta: s, texto: TEXTO_MENU[s] }));
+  const enlaces: Enlace[] = menu(perfil.rol).filter((s) => s !== "/otras" || hayOtras).map((s) => ({ ruta: s, texto: TEXTO_MENU[s] }));
 
   const visibles: Colectivo[] = perfil.rol === "coordinacion" ? ["alumnos", "familias"] : ["alumnos", "familias", "personal"];
   const hay = (...c: Colectivo[]) => hayResultados(cargados, c);
@@ -114,6 +118,7 @@ export function App() {
     : ruta.seccion === "/personal" ? <Personal />
     : ruta.seccion === "/informes" ? <InformesPorPersona perfil={perfil} nivel={ruta.nivel ?? "profesores"} />
     : ruta.seccion === "/encuestas" ? <Encuestas id={ruta.id} />
+    : ruta.seccion === "/otras" ? <OtrasEncuestas perfil={perfil} />
     : <Usuarios perfil={perfil} />;
   return (
     <Marco ruta={ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}>

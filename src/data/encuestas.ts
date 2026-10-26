@@ -7,6 +7,8 @@ import { supabase } from "./cliente";
 export type Estado = "borrador" | "publicada" | "cerrada";
 export type TipoPregunta = "escala" | "recomendacion" | "seleccion_multiple" | "opcion_unica";
 export type Cambio = "escala" | "sentido" | "fusion";
+export type TipoEncuesta = "satisfaccion" | "otra";
+export interface Etiquetas { es: string[]; en?: string[] }
 
 export interface Paridad { total: number; en: number }
 
@@ -18,6 +20,7 @@ export interface ResumenCuestionario {
   codigo: string;
   titulo: string;
   estado: Estado;
+  tipo: TipoEncuesta;
   abre_en: string | null;
   cierra_en: string | null;
   origen: string | null;
@@ -42,6 +45,7 @@ export interface PreguntaEditor {
   tipo: TipoPregunta;
   escala_min: number | null;
   escala_max: number | null;
+  etiquetas: Etiquetas | null;
   orden: number;
   por_asignatura: boolean;
   por_departamento: boolean;
@@ -73,6 +77,7 @@ export interface CuestionarioEditor {
   titulo: string;
   titulo_en: string | null;
   estado: Estado;
+  tipo: TipoEncuesta;
   abre_en: string | null;
   cierra_en: string | null;
   dispositivo_compartido: boolean;
@@ -105,6 +110,7 @@ export interface PreguntaNueva {
   escala_min?: number;
   escala_max?: number;
   opciones?: { codigo: string; texto_es: string; texto_en?: string }[];
+  etiquetas?: Etiquetas;
   anterior?: string;
   cambio?: Cambio;
 }
@@ -126,13 +132,24 @@ export const duplicarCurso = (origen: string, destino: string) => rpc<number>("a
 export const duplicarCuestionario = (id: number, curso: string, codigo: string) =>
   rpc<number>("admin_cuestionario_duplicar", { p_id: id, p_curso: curso, p_codigo: codigo });
 export const guardarCuestionario = (id: number, datos: Partial<Pick<CuestionarioEditor,
-  "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz">> & { niveles?: string[] | null; idiomas?: string[] }) =>
+  "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz" | "tipo">> & { niveles?: string[] | null; idiomas?: string[] }) =>
   rpc<void>("admin_cuestionario_guardar", { p_id: id, p_datos: datos });
 export const borrarCuestionario = (id: number) => rpc<void>("admin_cuestionario_borrar", { p_id: id });
-export interface EncuestaNueva { curso: string; colectivo: "alumnos" | "familias" | "personal"; etapa?: string; niveles?: string[]; codigo: string; titulo: string; idiomas: string[] }
+export interface EncuestaNueva { curso: string; colectivo: "alumnos" | "familias" | "personal"; etapa?: string; niveles?: string[]; codigo: string; titulo: string; idiomas: string[]; tipo: TipoEncuesta }
 export const nuevoCuestionario = (datos: EncuestaNueva) => rpc<number>("admin_cuestionario_nuevo", { p_datos: datos });
-export const copiarCuestionario = (id: number, curso: string, codigo: string, titulo: string, modo: "duplicado" | "plantilla") =>
-  rpc<number>("admin_cuestionario_copiar", { p_id: id, p_curso: curso, p_codigo: codigo, p_titulo: titulo, p_modo: modo });
+export const copiarCuestionario = (id: number, curso: string, codigo: string, titulo: string, modo: "duplicado" | "plantilla", tipo?: TipoEncuesta) =>
+  rpc<number>("admin_cuestionario_copiar", { p_id: id, p_curso: curso, p_codigo: codigo, p_titulo: titulo, p_modo: modo, p_tipo: tipo ?? null });
+export const etiquetasPregunta = (id: number, etiquetas: Etiquetas | null) => rpc<void>("admin_pregunta_etiquetas", { p_id: id, p_etiquetas: etiquetas });
+
+/** Etiquetas escritas una por línea, con el inglés opcional tras «|»: «Poco | Little». */
+export function leerEtiquetas(texto: string): Etiquetas | null {
+  const lineas = texto.split("\n").map((x) => x.trim()).filter(Boolean);
+  if (lineas.length === 0) return null;
+  const es = lineas.map((l) => l.split("|")[0].trim());
+  const en = lineas.map((l) => (l.split("|")[1] ?? "").trim());
+  return en.every(Boolean) ? { es, en } : { es };
+}
+export const escribirEtiquetas = (e: Etiquetas | null) => (e ? e.es.map((x, i) => (e.en?.[i] ? `${x} | ${e.en[i]}` : x)).join("\n") : "");
 
 /** Código a partir del nombre: «Autoevaluación IB» -> «AUTOEVALUACION_IB». */
 export function codigoDesde(nombre: string): string {

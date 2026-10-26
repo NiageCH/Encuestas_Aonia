@@ -222,7 +222,8 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - Comprobado: las migraciones aplicadas desde cero dan el mismo esquema que el local (`supabase db diff`); 2025/26 sigue validando igual.
 - Hecho también (migración 28): enlaces por grupo o colectivo, publicación, formulario sin sesión (`#/r/<enlace>`), Edge Function `enviar-respuesta` con protecciones sin servicios externos ni IP, seguimiento sin resultados y cierre automático. Prueba de punta a punta: `python3 supabase/scripts/probar_formulario_local.py`.
 - Hecho también: hoja de códigos QR por grupo (imprimir y proyectar), respuestas reescritas en orden aleatorio al cerrar, ninguna hora guardada en retos ni recuentos. Rama rebasada sobre `fase1-coordinacion` y migraciones renumeradas (26 a 28). 420 tests pgTAP.
-- Pendiente: revisión en pantalla y aparatos compartidos (sistemas). No se ha tocado la nube ni `main`.
+- Hecho también (migraciones 29 y 30): «Nueva encuesta» (desde cero, duplicando o desde una plantilla), tipo de encuesta (satisfacción u «otra»), una sola de satisfacción por colectivo y curso, informes por persona solo de satisfacción, vista «Otras encuestas» con exportación y etiquetas de escala. Validación de 2025/26 idéntica; 459 tests pgTAP y 45 del frontend.
+- Pendiente: revisión en pantalla, aparatos compartidos (sistemas) y el solape de las encuestas de PAI. No se ha tocado la nube ni `main`.
 
 ## Bloqueos
 
