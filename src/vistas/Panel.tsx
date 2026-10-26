@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useAyuda } from "../componentes/Ayuda";
 import { BarraReparto, lineasOculto, textoReparto } from "../componentes/Graficos";
 import { Exportar } from "../componentes/Exportar";
+import { Participacion } from "../componentes/Participacion";
 import { Migas } from "../componentes/Marco";
 import { Oculto } from "../componentes/Oculto";
 import {
@@ -164,6 +165,7 @@ export function Panel({ perfil }: { perfil: Perfil }) {
       <p className="lead">{coordinacion ? t.panel_lead_coord : t.panel_lead}</p>
 
       <Exportar preparar={preparar} disabled={!rec || !comunes} />
+      <Participacion />
 
       {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
       {!rec && !error && <p className="en-cargando">{t.cargando}</p>}

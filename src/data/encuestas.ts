@@ -126,7 +126,7 @@ export const duplicarCurso = (origen: string, destino: string) => rpc<number>("a
 export const duplicarCuestionario = (id: number, curso: string, codigo: string) =>
   rpc<number>("admin_cuestionario_duplicar", { p_id: id, p_curso: curso, p_codigo: codigo });
 export const guardarCuestionario = (id: number, datos: Partial<Pick<CuestionarioEditor,
-  "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz">>) =>
+  "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz">> & { niveles?: string[] | null; idiomas?: string[] }) =>
   rpc<void>("admin_cuestionario_guardar", { p_id: id, p_datos: datos });
 export const borrarCuestionario = (id: number) => rpc<void>("admin_cuestionario_borrar", { p_id: id });
 
@@ -149,6 +149,30 @@ export const textosPregunta = (id: number, textoEs: string, textoEn: string | nu
 export const textoEnOpcion = (opcion: number, textoEn: string) => rpc<void>("admin_opcion_texto_en", { p_opcion: opcion, p_texto_en: textoEn });
 
 export const problemasPublicar = (id: number) => rpc<string[]>("admin_problemas_publicar", { p_id: id });
+export const publicar = (id: number) => rpc<void>("admin_cuestionario_publicar", { p_id: id });
+export const ampliarPlazo = (id: number, cierraEn: string) => rpc<void>("admin_cuestionario_ampliar", { p_id: id, p_cierra_en: cierraEn });
+
+export interface Enlace { id: number; token: string; grupo: string | null; etapa: string | null; tope: number | null; recibidas: number; activo: boolean }
+export const enlaces = (id: number) => rpc<Enlace[]>("admin_enlaces", { p_cuestionario: id });
+export const generarEnlaces = (id: number) => rpc<number>("admin_enlaces_generar", { p_cuestionario: id });
+export const guardarEnlace = (enlace: number, tope: number | null, activo: boolean) =>
+  rpc<void>("admin_enlace_guardar", { p_enlace: enlace, p_tope: tope, p_activo: activo });
+export const niveles = (id: number) => rpc<{ niveles: string[] | null; disponibles: string[] }>("admin_niveles", { p_cuestionario: id });
+
+export interface Seguimiento {
+  estado: Estado;
+  cierra_en: string | null;
+  total: number;
+  enlaces: { grupo: string | null; recibidas: number; tope: number | null; activo: boolean }[];
+  por_dia: { dia: string; n: number }[];
+}
+export const seguimiento = (id: number) => rpc<Seguimiento>("seguimiento", { p_cuestionario: id });
+/** Encuestas abiertas que puede seguir cada rol (administración y dirección, todas; coordinación, las de su etapa). */
+export const seguimientoLista = () =>
+  rpc<{ id: number; curso: string; codigo: string; titulo: string; estado: Estado; cierra_en: string | null }[]>("seguimiento_lista");
+
+/** Dirección pública de un enlace de respuesta. */
+export const direccionEnlace = (token: string) => `${window.location.origin}${window.location.pathname}#/r/${token}`;
 export const cerrarCuestionario = (id: number) => rpc<void>("admin_cuestionario_cerrar", { p_id: id });
 
 /** El curso siguiente a uno dado: 2025/26 -> 2026/27. */

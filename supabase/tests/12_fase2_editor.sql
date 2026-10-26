@@ -9,7 +9,8 @@ create function pg_temp.cid(p_curso text, p_codigo text) returns integer languag
 grant execute on function pg_temp.cid(text, text) to authenticated;
 
 -- Lo que ya existe ---------------------------------------------------------------------------------------------
-select is((select count(*)::int from public.cuestionario where estado <> 'cerrada'), 0, 'los cuestionarios cargados quedan cerrados');
+select is((select count(*)::int from public.cuestionario c join public.curso cu on cu.id = c.curso_id where cu.nombre = '2000/01' and c.estado <> 'cerrada'), 0,
+  'los cuestionarios cargados quedan cerrados');
 select ok((select dispositivo_compartido from public.cuestionario where codigo = 'PAI_T')
           and not (select dispositivo_compartido from public.cuestionario where codigo = 'FAM_T'),
           'aparato compartido por defecto en alumnos y no en familias');
@@ -139,6 +140,7 @@ select ok('Falta el periodo de apertura y cierre' = any(public.admin_problemas_p
 select throws_ok(format($$ select public.admin_cuestionario_publicar(%s) $$, pg_temp.cid('2001/02', 'PER_T')), 'P0001', null, 'publicar comprueba lo que falta');
 select lives_ok(format($$ select public.admin_cuestionario_guardar(%s, jsonb_build_object('abre_en', now() + interval '1 day', 'cierra_en', now() + interval '15 days')) $$,
   pg_temp.cid('2001/02', 'PER_T')), 'fijar el periodo');
+select public.admin_enlaces_generar(pg_temp.cid('2001/02', 'PER_T'));
 select lives_ok(format($$ select public.admin_cuestionario_publicar(%s) $$, pg_temp.cid('2001/02', 'PER_T')), 'publicar');
 select throws_ok(format($$ select public.admin_bloque_guardar(%s, '{"codigo":"otro","nombre":"Otro"}') $$, pg_temp.cid('2001/02', 'PER_T')),
   'P0001', 'Una encuesta publicada o cerrada no se edita: duplícala', 'una encuesta publicada no se edita');

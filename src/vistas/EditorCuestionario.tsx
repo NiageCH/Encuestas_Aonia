@@ -6,9 +6,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Migas } from "../componentes/Marco";
 import { VistaPrevia } from "../componentes/VistaPrevia";
 import {
-  banco, borrarBloque, borrarCuestionario, cerrarCuestionario, condicionPregunta, crearPregunta, cuestionario as cargar,
-  duplicarCuestionario, duracionMinutos, guardarBloque, guardarCuestionario, mover, ordenarBloques, ordenarPreguntas,
-  ponerPregunta, problemasPublicar, quitarPregunta, textosPregunta,
+  ampliarPlazo, banco, borrarBloque, borrarCuestionario, cerrarCuestionario, condicionPregunta, crearPregunta, cuestionario as cargar,
+  direccionEnlace, duplicarCuestionario, duracionMinutos, enlaces as cargarEnlaces, generarEnlaces, guardarBloque, guardarCuestionario,
+  guardarEnlace, mover, niveles as cargarNiveles, ordenarBloques, ordenarPreguntas, ponerPregunta, problemasPublicar, publicar,
+  quitarPregunta, seguimiento as cargarSeguimiento, textosPregunta, type Enlace, type Seguimiento,
   type BloqueEditor, type Cambio, type Condicion, type CuestionarioEditor, type PreguntaBanco, type PreguntaEditor, type TipoPregunta,
 } from "../data/encuestas";
 import { t } from "../i18n";
@@ -77,6 +78,8 @@ export function EditorCuestionario({ id }: { id: number }) {
       {!editable && <p className="notice">{t.enc_solo_lectura}</p>}
 
       <DatosGenerales c={c} editable={editable} accion={accion} />
+      <Enlaces c={c} accion={accion} />
+      {c.estado !== "borrador" && <SeguimientoPanel c={c} accion={accion} />}
 
       <h2 className="section-title">{t.enc_bloques}</h2>
       <p className="sec-lead">{editable ? t.enc_bloques_lead : t.enc_bloques_lead_lectura}</p>
@@ -111,7 +114,8 @@ function Acciones({ c, problemas, accion, abrirPrevia }: { c: CuestionarioEditor
         <button type="button" className="btn primary" onClick={abrirPrevia}>👁️ {t.enc_vista_previa}</button>
         <button type="button" className="btn" onClick={() => setDuplicando(!duplicando)}>{t.enc_duplicar}</button>
         {c.estado === "borrador" && (
-          <button type="button" className="btn" disabled title={t.enc_publicar_pronto}>{t.enc_publicar}</button>
+          <button type="button" className="btn primary" disabled={problemas.length > 0}
+                  onClick={() => accion(() => publicar(c.id), t.enc_publicada)}>{t.enc_publicar}</button>
         )}
         {c.estado === "publicada" && (
           <button type="button" className="btn" onClick={() => accion(() => cerrarCuestionario(c.id), t.enc_cerrada)}>{t.enc_cerrar}</button>
@@ -122,7 +126,7 @@ function Acciones({ c, problemas, accion, abrirPrevia }: { c: CuestionarioEditor
               <button type="button" className="btn" onClick={() => setBorrando(false)}>{t.enc_cancelar}</button></span>
           : <button type="button" className="btn" onClick={() => setBorrando(true)}>{t.enc_borrar}</button>)}
       </div>
-      {c.estado === "borrador" && <p className="en-hint">{t.enc_publicar_pronto}</p>}
+      {c.estado === "borrador" && problemas.length === 0 && <p className="en-hint">{t.enc_publicar_listo}</p>}
       {c.estado === "borrador" && problemas.length > 0 && (
         <div className="en-problemas"><strong>{t.enc_para_publicar}</strong><ul>{problemas.map((p) => <li key={p}>{p}</li>)}</ul></div>
       )}
@@ -146,6 +150,13 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
   const [cierra, setCierra] = useState(aLocal(c.cierra_en));
   const [compartido, setCompartido] = useState(c.dispositivo_compartido);
   const [asignaturas, setAsignaturas] = useState((c.asignaturas_matriz ?? []).join("\n"));
+  const [ingles, setIngles] = useState(c.idiomas.includes("en"));
+  const [niveles, setNiveles] = useState<string[] | null>(null);
+  const [disponibles, setDisponibles] = useState<string[]>([]);
+  useEffect(() => {
+    if (c.colectivo !== "alumnos") return;
+    cargarNiveles(c.id).then((x) => { setNiveles(x.niveles ?? []); setDisponibles([...new Set([...(x.disponibles ?? []), ...(x.niveles ?? [])])].sort()); }).catch(() => {});
+  }, [c.id]);
   const hayMatriz = c.bloques.some((b) => b.preguntas.some((p) => p.por_asignatura));
 
   function guardar(e: FormEvent) {
@@ -156,6 +167,8 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
     accion(() => guardarCuestionario(c.id, {
       titulo: titulo.trim(), titulo_en: tituloEn.trim() || null, abre_en: iso(abre), cierra_en: iso(cierra),
       dispositivo_compartido: compartido, asignaturas_matriz: lista.length ? lista : null,
+      idiomas: ingles ? ["en", "es"] : ["es"],
+      ...(c.colectivo === "alumnos" && niveles ? { niveles: niveles.length ? niveles : null } : {}),
     }), t.enc_guardado);
   }
 
@@ -172,6 +185,20 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
         <input type="checkbox" checked={compartido} onChange={(e) => setCompartido(e.target.checked)} disabled={!editable} />
         <span><strong>{t.enc_compartido}</strong><small>{compartido ? t.enc_compartido_si : t.enc_compartido_no}</small></span>
       </label>
+      <label className="en-check">
+        <input type="checkbox" checked={ingles} onChange={(e) => setIngles(e.target.checked)} disabled={!editable} />
+        <span><strong>{t.enc_ofrecer_ingles}</strong><small>{t.enc_ofrecer_ingles_d}</small></span>
+      </label>
+      {c.colectivo === "alumnos" && niveles && (
+        <fieldset className="en-checks"><legend>{t.enc_niveles}</legend>
+          {disponibles.length === 0 && <small className="en-hint">{t.enc_niveles_sin_grupos}</small>}
+          {disponibles.map((n) => (
+            <label key={n} className="en-check"><input type="checkbox" checked={niveles.includes(n)} disabled={!editable}
+              onChange={(e) => setNiveles(e.target.checked ? [...niveles, n].sort() : niveles.filter((x) => x !== n))} /><span>{n}</span></label>
+          ))}
+          <small className="en-hint">{t.enc_niveles_d}</small>
+        </fieldset>
+      )}
       {hayMatriz && (
         <label>{t.enc_matriz}
           <textarea rows={4} value={asignaturas} onChange={(e) => setAsignaturas(e.target.value)} disabled={!editable} placeholder={t.enc_matriz_todas} />
@@ -482,5 +509,92 @@ function PreguntaNuevaForm({ alCrear }: { alCrear: (id: number) => Promise<void>
       <small className="en-hint">{t.enc_nueva_nota}</small>
       <button className="btn primary" type="submit">{t.enc_crear_anadir}</button>
     </form>
+  );
+}
+
+function Enlaces({ c, accion }: { c: CuestionarioEditor; accion: Accion }) {
+  const [lista, setLista] = useState<Enlace[] | null>(null);
+  const [copiado, setCopiado] = useState<number | null>(null);
+  const recargar = () => cargarEnlaces(c.id).then(setLista).catch(() => setLista([]));
+  useEffect(() => { recargar(); }, [c.id, c.estado]);
+  const hacer = async (fn: () => Promise<unknown>, ok?: string) => { if (await accion(fn, ok)) await recargar(); };
+  async function copiar(e: Enlace) {
+    try { await navigator.clipboard.writeText(direccionEnlace(e.token)); setCopiado(e.id); } catch { setCopiado(null); }
+  }
+  return (
+    <section className="card en-enlaces">
+      <h3 style={{ marginTop: 0 }}>{t.enc_enlaces}</h3>
+      <p className="en-hint">{c.colectivo === "alumnos" ? t.enc_enlaces_lead_alumnos : t.enc_enlaces_lead_unico}</p>
+      {c.estado !== "cerrada" && (
+        <button type="button" className="btn" onClick={() => hacer(() => generarEnlaces(c.id), t.enc_enlaces_generados)}>{t.enc_generar_enlaces}</button>
+      )}
+      {lista && lista.length > 0 && (
+        <div className="tbl-wrap" style={{ marginTop: ".7rem" }}>
+          <table className="doc-table">
+            <thead><tr><th>{c.colectivo === "alumnos" ? t.enc_col_grupo : t.enc_col_enlace}</th><th>{t.enc_col_direccion}</th><th>{t.enc_col_tope}</th><th>{t.enc_col_respuestas}</th><th>{t.enc_col_activo}</th></tr></thead>
+            <tbody>
+              {lista.map((e) => (
+                <tr key={e.id}>
+                  <td>{e.grupo ?? t.enc_enlace_unico}</td>
+                  <td><button type="button" className="btn" onClick={() => copiar(e)}>{copiado === e.id ? t.enc_copiado : t.enc_copiar}</button>
+                      <small className="en-hint en-direccion"> {direccionEnlace(e.token)}</small></td>
+                  <td><Tope e={e} hacer={hacer} /></td>
+                  <td className="n">{e.recibidas}</td>
+                  <td><label className="en-check"><input type="checkbox" checked={e.activo} disabled={c.estado === "cerrada"}
+                        onChange={(x) => hacer(() => guardarEnlace(e.id, e.tope, x.target.checked), x.target.checked ? t.enc_enlace_activado : t.enc_enlace_retirado)} /><span /></label></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="en-hint">{t.enc_enlaces_nota}</p>
+    </section>
+  );
+}
+
+function Tope({ e, hacer }: { e: Enlace; hacer: (fn: () => Promise<unknown>, ok?: string) => Promise<void> }) {
+  const [v, setV] = useState(e.tope ? String(e.tope) : "");
+  const cambiado = v !== (e.tope ? String(e.tope) : "");
+  return (
+    <span className="en-tope">
+      <input type="number" min={1} value={v} onChange={(x) => setV(x.target.value)} placeholder={t.enc_sin_tope} aria-label={t.enc_col_tope} />
+      {cambiado && <button type="button" className="btn" onClick={() => hacer(() => guardarEnlace(e.id, v ? Number(v) : null, e.activo), t.enc_guardado)}>{t.enc_guardar}</button>}
+    </span>
+  );
+}
+
+function SeguimientoPanel({ c, accion }: { c: CuestionarioEditor; accion: Accion }) {
+  const [s, setS] = useState<Seguimiento | null>(null);
+  const [nueva, setNueva] = useState("");
+  useEffect(() => { cargarSeguimiento(c.id).then(setS).catch(() => setS(null)); }, [c.id, c.estado]);
+  if (!s) return null;
+  const max = Math.max(1, ...s.por_dia.map((d) => d.n));
+  return (
+    <section className="card en-seguimiento">
+      <h3 style={{ marginTop: 0 }}>{t.enc_seguimiento}</h3>
+      <p className="en-hint">{c.estado === "publicada" ? t.enc_seguimiento_lead : t.enc_seguimiento_cerrada}</p>
+      <p><strong>{t.enc_total_recibidas(s.total)}</strong>{s.cierra_en ? ` · ${t.enc_cierra_el(new Date(s.cierra_en).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }))}` : ""}</p>
+      <ul className="en-seg-lista">
+        {s.enlaces.map((e, i) => (
+          <li key={i}><span>{e.grupo ?? t.enc_enlace_unico}</span><b>{e.recibidas}{e.tope ? ` / ${e.tope}` : ""}</b>{!e.activo && <small className="en-hint"> ({t.enc_retirado})</small>}</li>
+        ))}
+      </ul>
+      {s.por_dia.length > 0 && (
+        <div className="en-seg-dias" aria-label={t.enc_por_dia}>
+          {s.por_dia.map((d) => (
+            <div key={d.dia} className="en-seg-dia" title={`${d.dia}: ${d.n}`}>
+              <span className="b" style={{ height: `${(d.n / max) * 100}%` }} /><small>{d.dia.slice(5)}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      {c.estado === "publicada" && (
+        <form className="en-form en-form-linea" onSubmit={(e) => { e.preventDefault(); if (nueva) accion(() => ampliarPlazo(c.id, new Date(nueva).toISOString()), t.enc_plazo_ampliado); }}>
+          <label>{t.enc_ampliar}<input type="datetime-local" value={nueva} onChange={(e) => setNueva(e.target.value)} /></label>
+          <button type="submit" className="btn">{t.enc_ampliar_boton}</button>
+        </form>
+      )}
+    </section>
   );
 }

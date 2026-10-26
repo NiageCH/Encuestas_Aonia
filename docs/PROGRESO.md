@@ -220,7 +220,8 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - Propuesta de cuestionarios 2026/27 para el Colegio en `datos_locales/fase2/` (Excel, resumen y Word para presentar).
 - Hecho: migraciones 24 y 25 (estados, banco de preguntas con versiones, editor, duplicado de cursos; las funciones de resultados solo ven cuestionarios cerrados), pantalla «Encuestas» para administradores con editor y vista previa. Duplicados en local los 8 cuestionarios de 2025/26 en 2026/27.
 - Comprobado: las migraciones aplicadas desde cero dan el mismo esquema que el local (`supabase db diff`); 2025/26 sigue validando igual.
-- Pendiente: publicación con enlaces, formulario, envío, seguimiento. No se ha tocado la nube ni `main`.
+- Hecho también (migración 26): enlaces por grupo o colectivo, publicación, formulario sin sesión (`#/r/<enlace>`), Edge Function `enviar-respuesta` con protecciones sin servicios externos ni IP, seguimiento sin resultados y cierre automático. Prueba de punta a punta: `python3 supabase/scripts/probar_formulario_local.py`.
+- Pendiente: revisión en pantalla, hoja de QR, orden de los identificadores (decisión) y aparatos compartidos (sistemas). No se ha tocado la nube ni `main`.
 
 ## Bloqueos
 

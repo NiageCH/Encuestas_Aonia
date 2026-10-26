@@ -15,6 +15,7 @@ import { Alumnos } from "./vistas/Alumnos";
 import { DobleFactor } from "./vistas/DobleFactor";
 import { Encuestas } from "./vistas/Encuestas";
 import { Familias } from "./vistas/Familias";
+import { Formulario } from "./vistas/Formulario";
 import { InformesPorPersona } from "./vistas/InformesPorPersona";
 import { NuevaContrasena } from "./vistas/NuevaContrasena";
 import { Panel } from "./vistas/Panel";
@@ -64,6 +65,12 @@ export function App() {
       .catch((e) => vigente && setCargados(estadoDeError(e)));
     return () => { vigente = false; };
   }, [listo, sesion?.user.id]);
+
+  // Formulario de respuesta (Fase 2): se entra con el enlace del grupo, sin sesión.
+  const enlace = /^#\/r\/([A-Za-z0-9_-]{16,})$/.exec(hash);
+  if (enlace) {
+    return <Marco ruta="" enlaces={[]} publico><Formulario token={enlace[1]} /></Marco>;
+  }
 
   if (sesion === undefined || (sesion && (perfil === undefined || mfaObligatorio === undefined))) {
     return <Marco ruta="" enlaces={[]}><div className="page"><p className="en-cargando">{t.cargando}</p></div></Marco>;

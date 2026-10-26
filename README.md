@@ -278,6 +278,7 @@ npm test                                # frontend: navegación, CSV de exportac
 | `12_coordinacion_e_ids.sql` | Identificador aleatorio de las respuestas; referencia del colegio en Familias para la coordinación sin poder repartirla ni pedir otra etapa |
 | `13_estado_vacio.sql` | «¿Hay resultados cargados?»: lista vacía solo si de verdad no hay; error (no «sin datos») para un administrador sin doble factor, un usuario desactivado o sin perfil |
 | `12_fase2_editor.sql` | Fase 2: estados, duplicado de cursos, editor, banco de preguntas con versiones, condiciones y permisos; los resultados solo ven cuestionarios cerrados |
+| `13_fase2_publicacion.sql` | Fase 2: enlaces por grupo, publicación, formulario sin sesión, recepción con sus protecciones (trampa, reto, tiempo mínimo, ráfagas, tope), seguimiento sin resultados y cierre automático |
 
 Los datos de `supabase/tests/fixtures/datos_ejemplo.psql` son **inventados** y están diseñados para provocar cada caso.
 
@@ -322,6 +323,7 @@ docker restart supabase_rest_encuestas-cis-sfp supabase_edge_runtime_encuestas-c
 
 ```sh
 python3 supabase/scripts/probar_invitacion_local.py
+python3 supabase/scripts/probar_formulario_local.py   # Fase 2: formulario y envío de punta a punta
 ```
 
 Copia completa de la nube y prueba de restauración en una base local aparte (antes de cualquier cambio que toque datos de la nube):

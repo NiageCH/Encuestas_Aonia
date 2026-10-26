@@ -430,6 +430,10 @@ enabled = true
 # configuración de arriba. El SMTP (Brevo) no se declara en ningún sitio: se configura solo en el
 # panel de Supabase y la clave nunca va al repositorio. El límite de correos por hora también se
 # gestiona en el panel.
+# Envío del formulario de respuesta: quien responde no tiene sesión (Fase 2). La función valida todo en el servidor.
+[functions.enviar-respuesta]
+verify_jwt = false
+
 [remotes.pruebas]
 project_id = "osxjfmnhcyybgffanlqo"
 

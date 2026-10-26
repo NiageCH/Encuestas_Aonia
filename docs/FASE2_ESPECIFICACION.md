@@ -437,29 +437,19 @@ Todo en local y en la rama `fase2` hasta que Rodrigo autorice subirlo.
 |---|---|
 | 1. Ciclo de vida | Hecho (migraciones 24 y 25): estados, periodo, origen, aparato compartido, `opcion_unica`; las funciones de resultados (`resolver`, `celdas`, `clases`, `listar_profesores`, `recuento_idiomas`) solo ven cuestionarios cerrados |
 | 2. Banco de preguntas | Hecho: versiones de texto con histórico, versión 1 automática para toda pregunta nueva (también de la ETL), enlace con la pregunta anterior y tipo de cambio (`escala`, `sentido`, `fusion`) |
-| 3. Editor | Hecho: lista por curso, duplicado de un curso entero y de un cuestionario, datos generales, bloques y preguntas con orden, textos en dos idiomas con contador, condiciones, banco con búsqueda y alta, cierre y borrado, y vista previa en móvil y escritorio. «Publicar» queda desactivado hasta el paso 4 (comprueba ya lo que falta) |
-| 4 a 9 | Pendientes: enlaces y publicación, formulario, envío, seguimiento, prueba de punta a punta y revisión |
+| 3. Editor | Hecho: lista por curso, duplicado de un curso entero y de un cuestionario, datos generales (con niveles e idiomas), bloques y preguntas con orden, textos en dos idiomas con contador, condiciones, banco con búsqueda y alta, vista previa |
+| 4. Enlaces y publicación | Hecho (migración 26): un enlace por grupo de los niveles del cuestionario o uno único, con tope y retirada; publicar comprueba periodo, preguntas, inglés, enlaces y asignación docente; ampliar plazo; cierre manual y automático al pasar la fecha (con respuestas incompletas al cerrar) |
+| 5. Formulario | Hecho: `#/r/<enlace>` sin sesión, un bloque por pantalla, dos idiomas, clasificación (etapas, docente, antigüedad, tramo), asignaturas del grupo con el docente elegido de la lista si hay varios, departamento en las reuniones, preguntas de uso, borrador según el aparato (§6.5), «Enviar ahora lo que llevo» y «Empezar de nuevo» |
+| 6. Envío | Hecho: Edge Function `enviar-respuesta` y `recibir_respuesta` (solo la clave de servicio): campo trampa, reto firmado con prueba de trabajo, reto de un solo uso, tiempo mínimo medido en el servidor, límite por enlace y minuto, tope; todo o nada |
+| 7. Seguimiento | Hecho: recuento exacto por enlace y total por día del cuestionario, sin resultados; administración y dirección todo, coordinación los de alumnos de su etapa; tarjeta «Encuestas abiertas» en Inicio |
+| 8. Punta a punta | Hecho en tests (`13_fase2_publicacion.sql`) y con `supabase/scripts/probar_formulario_local.py` (formulario sin sesión, reto resuelto como en el navegador, envío por la función, reto repetido rechazado) |
+| 9. Revisión | Pendiente: revisión en pantalla (móvil, iPad y escritorio), manual de la administración |
+
+Pendientes y decisiones abiertas:
+- **Orden de los identificadores.** Las respuestas se guardan con un identificador correlativo. Ninguna función lo expone, pero quien administre la base de datos podría ver el orden de llegada dentro de un grupo. Propuesta: asignar el identificador al azar o barajar al cerrar. Pendiente de decidir.
+- **Aparatos compartidos** (decisión 13): pendiente de lo que confirme sistemas.
+- **Hoja de códigos QR por grupo** (§5.3): pendiente; mientras tanto, el editor copia la dirección de cada enlace.
 
 En local ya están duplicados los 8 cuestionarios de 2025/26 en 2026/27, como borradores. Los cambios de la propuesta de cuestionarios esperan a la decisión del Colegio.
 
-Tests: 349 pgTAP (60 nuevos en `12_fase2_editor.sql`) y 28 del frontend.
-
----
-
-## 11. Decisiones para Rodrigo
-
-**26/10/2026:** Rodrigo acepta las recomendaciones de la 1 a la 12, con el ajuste de los dispositivos compartidos en la 2 (duplicados) y la 5 (guardado parcial). Queda pendiente la 13.
-
-1. **Herramienta para 2026/27.** Opciones: la plataforma propia (esta Fase 2) o seguir un año más con Encuesta Fácil y la ETL. Recomendación: plataforma propia si la Fase 2 está revisada antes de la fecha de apertura; si no, Encuesta Fácil con la ETL actual, que ya funciona.
-2. **Medidas contra duplicados.** Opciones: A a E de §5.4. Recomendación: B + D + E, con A al cerrar.
-3. **Códigos en papel para alumnos.** Opciones: sí (garantía fuerte, logística en cada clase) o no. Recomendación: no, salvo que el colegio lo pida.
-4. **Enlace de familias.** Opciones: un único enlace o uno por etapa. Recomendación: uno único con la pregunta de etapas, porque las familias con hijos en varias etapas contestan una sola vez.
-5. **Guardado parcial.** Opciones: sin guardado, borrador en el navegador o envío por bloques. Recomendación: borrador en el navegador con envío único.
-6. **Recuento del seguimiento.** Opciones: exacto por grupo o «menos de 5» por debajo de 5. Recomendación: exacto, porque no revela respuestas y ayuda a animar la participación.
-7. **Respuestas abiertas.** Opciones: ninguna o alguna con revisión manual. Recomendación: ninguna.
-8. **Quién ve el seguimiento.** Opciones: solo administración; administración y dirección; también la coordinación de su etapa. Recomendación: las tres, cada una con su ámbito.
-9. **Inglés obligatorio.** Opciones: publicar siempre en los dos idiomas o permitir solo español. Recomendación: los dos idiomas en familias y personal; en alumnos, según el programa de cada etapa.
-10. **Cierre automático.** Opciones: cierre a la hora fijada o cierre solo manual. Recomendación: automático a la hora fijada, con posibilidad de ampliar antes.
-11. **Docentes en la matriz.** Opciones: preguntar siempre el docente o solo cuando la asignatura tiene varios en el grupo. Recomendación: solo cuando hay varios.
-12. **Preguntas de uso.** Opciones: pregunta previa de uso que no se guarda o pregunta de uso que sí se guarda como dato de clasificación. Recomendación: no guardarla, para no crear dimensiones nuevas.
-13. **Dispositivos compartidos (alumnos).** Opciones: aparato personal o compartido por colectivo (§6.5). Propuesta: alumnos como compartido, familias y personal como personal. **Pendiente de confirmar con sistemas** cómo acceden los alumnos.
+Tests: 403 pgTAP (60 en `12_fase2_editor.sql` y 54 en `13_fase2_publicacion.sql`) y 31 del frontend.

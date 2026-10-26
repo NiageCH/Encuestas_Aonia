@@ -350,3 +350,28 @@ h1 .en-estado { font-size: .9rem; margin-left: .4rem; }
 .en-form-opciones { display: grid; gap: .35rem; }
 .en-form-extremos { display: flex; justify-content: space-between; color: var(--muted); margin-top: .2rem; }
 @media (max-width: 900px) { .en-dos { grid-template-columns: 1fr; } .en-pregunta-fila { flex-wrap: wrap; } }
+/* Formulario de respuesta (sin sesión) */
+.en-respuesta { max-width: 760px; }
+.en-formulario-real { background: #fff; border-radius: 16px; padding: 1.1rem; box-shadow: 0 1px 2px rgba(26, 44, 74, .06); }
+.en-form-cabecera { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
+.en-form-cabecera h1 { margin: 0; font-size: 1.5rem; }
+.en-progreso { height: 6px; background: var(--soft); border-radius: 999px; overflow: hidden; margin-top: .6rem; }
+.en-progreso span { display: block; height: 100%; background: var(--brand); }
+.en-trampa { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.en-form-navegacion { margin-top: 1.2rem; position: sticky; bottom: 0; background: #fff; padding: .6rem 0; }
+.en-form-asignatura { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .4rem; }
+.en-form-asignatura h3 { margin: .3rem 0; color: var(--navy); font-size: 1.05rem; }
+.en-gracias { text-align: center; display: grid; gap: .6rem; justify-items: center; padding: 2rem 1rem; }
+@media (max-width: 600px) { .en-form-op { min-width: 2.7rem; min-height: 2.7rem; } .en-formulario-real { padding: .8rem; } }
+/* Enlaces y seguimiento en el editor */
+.en-enlaces, .en-seguimiento { margin: .9rem 0; }
+.en-direccion { word-break: break-all; }
+.en-tope { display: inline-flex; gap: .3rem; align-items: center; }
+.en-tope input { width: 6rem; font: inherit; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 8px; }
+.en-seg-lista { list-style: none; margin: .4rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .3rem .9rem; }
+.en-seg-lista li { display: flex; justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--line); padding: .25rem 0; }
+.en-seg-dias { display: flex; gap: .3rem; align-items: flex-end; height: 90px; margin: .6rem 0; }
+.en-seg-dia { flex: 1; max-width: 36px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .2rem; }
+.en-seg-dia .b { width: 100%; background: var(--brand); border-radius: 4px 4px 0 0; min-height: 2px; }
+.en-seg-dia small { font-size: .7rem; color: var(--muted); }
+.en-participacion { margin: 1rem 0; }

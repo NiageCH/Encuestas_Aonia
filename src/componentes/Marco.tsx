@@ -18,14 +18,16 @@ interface Props {
   enlaces: Enlace[];
   usuario?: { nombre: string; onSalir: () => void };
   aviso?: string | null;
+  /** Formulario de respuesta (sin sesión): sin la franja de resultados en validación. */
+  publico?: boolean;
   children: ReactNode;
 }
 
-export function Marco({ ruta, enlaces, usuario, aviso, children }: Props) {
+export function Marco({ ruta, enlaces, usuario, aviso, publico, children }: Props) {
   const [menu, setMenu] = useState(false);
   return (
     <>
-      {AVISO_VALIDACION && <p className="en-aviso-validacion" role="note">⚠️ {t.aviso_validacion}</p>}
+      {AVISO_VALIDACION && !publico && <p className="en-aviso-validacion" role="note">⚠️ {t.aviso_validacion}</p>}
       <a className="skip" href="#app">{t.skip}</a>
       <header className="topbar">
         <a className="brand" href="#/">
