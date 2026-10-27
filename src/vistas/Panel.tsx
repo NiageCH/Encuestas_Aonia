@@ -20,9 +20,10 @@ import {
 } from "../exportacion/modelo";
 import * as f from "../formato";
 import { t } from "../i18n";
-import { CabeceraCurso } from "../componentes/SelectorCurso";
+import { CabeceraCurso, useCampanaEnPlataforma } from "../componentes/SelectorCurso";
 import { curso } from "../data/cliente";
 import { useColectivosCargados } from "../componentes/SinResultados";
+import { aHash } from "../navegacion";
 
 // Series de la paleta (src/paleta.ts), en orden: alumnos, familias y personal.
 const CLASE: Record<Colectivo, string> = { alumnos: "en-serie-1", familias: "en-serie-2", personal: "en-serie-3" };
@@ -33,6 +34,7 @@ interface Comun { pregunta: PreguntaComun; valores: Partial<Record<Colectivo, Fi
 
 export function Panel({ perfil }: { perfil: Perfil }) {
   const coordinacion = perfil.rol === "coordinacion";
+  const conCampana = useCampanaEnPlataforma();
   // Solo los colectivos con encuestas cerradas en el curso: con una aún abierta, no se piden sus resultados.
   const cargados = useColectivosCargados();
   const colectivos = (coordinacion ? ["alumnos", "familias"] as Colectivo[] : ["alumnos", "familias", "personal"] as Colectivo[])
@@ -171,6 +173,8 @@ export function Panel({ perfil }: { perfil: Perfil }) {
       <CabeceraCurso />
       <h1>📊 {t.nav_panel}</h1>
       <p className="lead">{coordinacion ? t.panel_lead_coord : t.panel_lead(curso())}</p>
+      {/* Enlace fijo a la participación de la campaña del curso elegido, también después del cierre (en solo lectura). */}
+      {conCampana && <p className="en-enlace-campana"><a href={aHash({ seccion: "/campana", curso: curso() })}>🗓️ {t.cam_enlace_inicio(curso())} →</a></p>}
 
       <Exportar preparar={preparar} disabled={!rec || !comunes} />
       <Participacion />

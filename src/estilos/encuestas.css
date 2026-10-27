@@ -561,3 +561,8 @@ summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decorat
 @media (max-width: 760px) {
   .en-tabla-dsc td[data-etiqueta]::before { content: attr(data-etiqueta) ": "; font-weight: 600; color: var(--muted); font-size: .8rem; }
 }
+/* Mismas etiquetas para todo el bloque (escalas distintas de 1 a 6) */
+.en-etiquetas-bloque { margin-top: .8rem; border: 1px solid var(--line); border-left: 4px solid var(--en-neutro); border-radius: 8px; padding: .5rem .8rem; background: var(--en-neutro-suave); }
+.en-etiquetas-bloque summary { cursor: pointer; font-weight: 700; color: var(--en-texto); }
+.en-etiquetas-bloque form { margin-top: .5rem; }
+.en-enlace-campana { margin: -.4rem 0 1rem; font-weight: 600; }

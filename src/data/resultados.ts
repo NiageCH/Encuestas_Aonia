@@ -100,6 +100,8 @@ export interface CursoConResultados {
   curso: string;
   cerradas: number;
   abiertas: number;
+  /** La campaña se hizo en la plataforma (tiene enlaces de respuesta): hay página «Campaña». */
+  campana: boolean;
 }
 
 /** Cursos con alguna encuesta de satisfacción cerrada que ve el perfil, del más antiguo al más reciente. */

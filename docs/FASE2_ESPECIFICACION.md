@@ -582,4 +582,14 @@ En `#/campana/2026-27`, con el botón «Campaña» de cada curso en Encuestas y 
 - **Acciones en bloque** (solo administración), sobre las encuestas marcadas y con confirmación que dice a cuáles afecta y a cuáles no, y por qué: mismo periodo (solo borradores, todas o ninguna), generar enlaces (los de los borradores) y publicar las que estén listas (las demás, con su motivo). Llaman a las mismas funciones que el editor y dejan una entrada del registro por encuesta. Cerrar no se hace en bloque.
 - Las materias de Alexia sin decidir no se guardan (solo existen en la vista previa), así que no salen como aviso: la asignación no se aplica mientras queden.
 - Tests: `supabase/tests/22_fase2_campana.sql` y `src/periodos.test.ts`.
+- **Enlace fijo para Dirección (28/10/2026, migración 41):** Inicio enlaza a «Participación de la campaña» del curso elegido también después del cierre, en solo lectura, cuando su campaña se hizo en la plataforma (tiene enlaces de respuesta; 2025/26 vino de Encuesta Fácil y no lo lleva). La página tiene «← Inicio» para quien no es administración.
+- **Guía:** el primer paso recuerda sacar el listado de Alexia al empezar el curso, no antes (uno de final de curso trae grupos con muy poco alumnado o sin él); lo repiten el paso «Asignación docente» y el aviso de grupos con poco alumnado.
 - **Segundo simulacro de campaña (27/10/2026):** informe en `datos_locales/informes/simulacro_campana_2026-27_v2.md` y capturas en `datos_locales/capturas_campana/`.
+
+## 18. Mismas etiquetas para todo el bloque (aprobada el 27/10/2026 y construida: migración 40)
+
+- En el editor (pestaña Contenido), cada bloque con preguntas de escala distinta de 1 a 6 tiene «Mismas etiquetas para todo el bloque (N preguntas de 1 a 3)»: una etiqueta por línea, el inglés detrás de «|», y «Poner a las N preguntas». Se abre solo si alguna aún no tiene etiquetas.
+- `admin_bloque_etiquetas`: solo administración y solo en borradores; las pone a las preguntas de escala del bloque con ese número de valores y escala distinta de 1 a 6 (las de 1 a 6 usan las de acuerdo). Como las etiquetas son de presentación, no crean versión nueva de la pregunta. Una entrada del registro con el bloque y cuántas preguntas.
+- Resuelve el paso pesado del simulacro: las 30 preguntas de la autoevaluación del IB de Y12, en una sola acción.
+- Tests: `supabase/tests/24_fase2_etiquetas_bloque.sql`.
+- Para probar o enseñar una campaña en local: `python3 supabase/scripts/simular_respuestas_local.py [--rapido]` (respuestas inventadas por el camino del navegador; con `--rapido`, en segundos).

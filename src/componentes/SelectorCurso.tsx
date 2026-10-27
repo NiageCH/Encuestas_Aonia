@@ -19,6 +19,11 @@ export function ProveedorCurso({ valor, children }: { valor: Curso; children: Re
 }
 
 export const useCurso = () => useContext(Contexto).curso;
+/** ¿La campaña del curso elegido se hizo en la plataforma? (Si no, no hay página «Campaña».) */
+export function useCampanaEnPlataforma(): boolean {
+  const { curso, cursos } = useContext(Contexto);
+  return !!cursos.find((c) => c.curso === curso)?.campana;
+}
 
 /** «Encuestas de satisfacción · 2026/27», con el selector si hay varios cursos, y el aviso si faltan encuestas por cerrar. */
 export function CabeceraCurso() {

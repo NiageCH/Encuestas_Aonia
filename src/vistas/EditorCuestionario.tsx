@@ -9,7 +9,7 @@ import { VistaPrevia } from "../componentes/VistaPrevia";
 import {
   ampliarPlazo, banco, borrarBloque, borrarCuestionario, cerrarCuestionario, coberturaGrupos, condicionPregunta, confirmarGrupos, crearPregunta, cuestionario as cargar,
   direccionEnlace, duplicarCuestionario, duracionMinutos, enlaces as cargarEnlaces, generarEnlaces, guardarBloque, guardarCuestionario,
-  guardarEnlace, mover, niveles as cargarNiveles, ordenarBloques, ordenarPreguntas, ponerPregunta, problemasPublicar, publicar, etiquetasPregunta, leerEtiquetas, escribirEtiquetas,
+  guardarEnlace, mover, niveles as cargarNiveles, ordenarBloques, ordenarPreguntas, ponerPregunta, problemasPublicar, publicar, etiquetasPregunta, etiquetasBloque, leerEtiquetas, escribirEtiquetas,
   quitarPregunta, seguimiento as cargarSeguimiento, textosPregunta, type Enlace, type GrupoCobertura, type NivelesGrupos, type Seguimiento,
   type BloqueEditor, type Cambio, type Condicion, type CuestionarioEditor, type PreguntaBanco, type PreguntaEditor, type TipoPregunta,
 } from "../data/encuestas";
@@ -436,7 +436,48 @@ function Bloque({ c, b, i, editable, accion }: { c: CuestionarioEditor; b: Bloqu
         {b.preguntas.map((p, j) => <Pregunta key={p.id} c={c} b={b} p={p} j={j} editable={editable} accion={accion} />)}
       </ol>
       {b.preguntas.length === 0 && <p className="en-hint">{t.enc_bloque_vacio}</p>}
+      {editable && escalasDelBloque(b).map(([min, max, preguntas]) => (
+        <EtiquetasBloque key={`${min}-${max}`} c={c} b={b} min={min} max={max} preguntas={preguntas} accion={accion} />
+      ))}
     </section>
+  );
+}
+
+/** Escalas distintas de 1 a 6 de las preguntas del bloque: [mínimo, máximo, preguntas]. */
+function escalasDelBloque(b: BloqueEditor): [number, number, PreguntaEditor[]][] {
+  const grupos = new Map<string, PreguntaEditor[]>();
+  for (const p of b.preguntas) {
+    if (p.tipo !== "escala" || (p.escala_min === 1 && p.escala_max === 6)) continue;
+    const k = `${p.escala_min}|${p.escala_max}`;
+    grupos.set(k, [...(grupos.get(k) ?? []), p]);
+  }
+  return [...grupos].map(([k, ps]) => { const [a, z] = k.split("|").map(Number); return [a, z, ps]; });
+}
+
+/** Mismas etiquetas para todas las preguntas del bloque con una escala distinta de 1 a 6 (por ejemplo, la autoevaluación
+ *  del IB, de 1 a 3). Parte de las de la primera pregunta que ya las tenga. */
+function EtiquetasBloque({ c, b, min, max, preguntas, accion }: {
+  c: CuestionarioEditor; b: BloqueEditor; min: number; max: number; preguntas: PreguntaEditor[]; accion: Accion;
+}) {
+  const [texto, setTexto] = useState(escribirEtiquetas(preguntas.find((p) => p.etiquetas)?.etiquetas ?? null));
+  const valores = max - min + 1;
+  const leidas = leerEtiquetas(texto);
+  const sin = preguntas.filter((p) => (p.etiquetas?.es.length ?? 0) !== valores).length;
+  return (
+    <details className="en-etiquetas-bloque" open={sin > 0}>
+      <summary>{t.enc_etiquetas_bloque(preguntas.length, min, max)}</summary>
+      <form className="en-form en-form-ancho" onSubmit={(e) => {
+        e.preventDefault();
+        if (leidas) accion(() => etiquetasBloque(c.id, b.id, leidas), t.enc_etiquetas_bloque_hecho(preguntas.length));
+      }}>
+        <p className="en-hint" style={{ margin: 0 }}>{t.enc_etiquetas_bloque_d(sin)}</p>
+        <label>{t.enc_etiquetas(min, max)}
+          <textarea rows={valores + 1} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={t.enc_etiquetas_ej} />
+        </label>
+        <small className="en-hint">{t.enc_etiquetas_obligatorias} {t.enc_etiquetas_bloque_cuenta(leidas?.es.length ?? 0, valores)}</small>
+        <span><button type="submit" className="btn primary" disabled={leidas?.es.length !== valores}>{t.enc_etiquetas_bloque_poner(preguntas.length)}</button></span>
+      </form>
+    </details>
   );
 }
 

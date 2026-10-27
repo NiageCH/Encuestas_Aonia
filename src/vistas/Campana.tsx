@@ -38,7 +38,7 @@ export function Campana({ curso, perfil }: { curso: string; perfil: Perfil }) {
   return (
     <div className="page">
       <Migas actual={t.cam_titulo} />
-      <p className="eyebrow">{admin && <><a href={aHash({ seccion: "/encuestas" })}>← {t.nav_encuestas}</a> · </>}{t.enc_curso(curso)}</p>
+      <p className="eyebrow">{admin ? <a href={aHash({ seccion: "/encuestas" })}>← {t.nav_encuestas}</a> : <a href={aHash({ seccion: "/", cursoVista: curso })}>← {t.cam_volver_inicio}</a>} · {t.enc_curso(curso)}</p>
       <h1>🗓️ {t.cam_titulo_curso(curso)}</h1>
       <p className="lead">{admin ? t.cam_lead : t.cam_lead_lectura}</p>
       {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}

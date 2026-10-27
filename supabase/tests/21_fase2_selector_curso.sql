@@ -1,7 +1,7 @@
 -- Selector de curso: cursos con alguna encuesta de satisfacción cerrada que ve cada perfil, con las cerradas y las abiertas.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(9);
+select plan(10);
 
 set local role postgres;
 insert into public.curso (nombre) values ('2001/02'), ('2002/03'), ('2003/04'), ('2004/05');
@@ -22,12 +22,17 @@ select pg_temp.como('direccion'); set local role authenticated;
 select is(pg_temp.cursos(),
   '2000/01, 2001/02, 2004/05', 'dirección: los cursos con alguna encuesta de satisfacción cerrada, del más antiguo al más reciente');
 select is((select e from jsonb_array_elements(public.cursos_con_resultados()) e where e ->> 'curso' = '2001/02'),
-  '{"curso": "2001/02", "cerradas": 1, "abiertas": 1}'::jsonb, 'con las cerradas y las que siguen abiertas');
+  '{"curso": "2001/02", "cerradas": 1, "abiertas": 1, "campana": false}'::jsonb, 'con las cerradas y las que siguen abiertas');
 select ok(not exists (select 1 from jsonb_array_elements(public.cursos_con_resultados()) e where e ->> 'curso' in ('2002/03', '2003/04')),
   'no aparece un curso solo con borradores ni uno con solo «otras encuestas» cerradas');
 set local role postgres;
 select is((select estado::text from public.cuestionario where codigo = 'PER_V'), 'cerrada', 'una encuesta con el plazo vencido se cierra al pedir la lista');
 
+insert into public.enlace_respuesta (cuestionario_id, token) select id, 'token-de-prueba-0123456789abcdef' from public.cuestionario where codigo = 'PAI_N';
+select pg_temp.como('direccion'); set local role authenticated;
+select is((select (e ->> 'campana')::boolean from jsonb_array_elements(public.cursos_con_resultados()) e where e ->> 'curso' = '2001/02'), true,
+  'un curso con enlaces de respuesta tuvo su campaña en la plataforma (hay página «Campaña»)');
+set local role postgres;
 select pg_temp.como('coord_pai'); set local role authenticated;
 select is(pg_temp.cursos(),
   '2000/01, 2001/02', 'la coordinación de PAI ve el curso con su etapa cerrada');

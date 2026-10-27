@@ -140,6 +140,9 @@ export const nuevoCuestionario = (datos: EncuestaNueva) => rpc<number>("admin_cu
 export const copiarCuestionario = (id: number, curso: string, codigo: string, titulo: string, modo: "duplicado" | "plantilla", tipo?: TipoEncuesta) =>
   rpc<number>("admin_cuestionario_copiar", { p_id: id, p_curso: curso, p_codigo: codigo, p_titulo: titulo, p_modo: modo, p_tipo: tipo ?? null });
 export const etiquetasPregunta = (id: number, etiquetas: Etiquetas | null) => rpc<void>("admin_pregunta_etiquetas", { p_id: id, p_etiquetas: etiquetas });
+/** Las mismas etiquetas a todas las preguntas del bloque con una escala de ese número de valores distinta de 1 a 6. */
+export const etiquetasBloque = (cuestionarioId: number, bloque: number, etiquetas: Etiquetas) =>
+  rpc<number>("admin_bloque_etiquetas", { p_cuestionario: cuestionarioId, p_bloque: bloque, p_etiquetas: etiquetas });
 
 /** Etiquetas escritas una por línea, con el inglés opcional tras «|»: «Poco | Little». */
 export function leerEtiquetas(texto: string): Etiquetas | null {
