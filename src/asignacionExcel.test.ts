@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectarFormato, ErrorFormato, leerAlexia, leerPlantilla, nombrePropuesto, partirNombre } from "./asignacionExcel";
+import { COLUMNAS_PLANTILLA, detectarFormato, ErrorFormato, leerAlexia, leerPlantilla, nombrePropuesto, partirNombre } from "./asignacionExcel";
 
 describe("asignación docente desde Excel", () => {
   it("reconoce el formato por sus hojas", () => {
@@ -56,5 +56,13 @@ describe("nombre propuesto para una asignatura nueva", () => {
   it("sin el sufijo de nivel y con mayúscula inicial", () => {
     expect(nombrePropuesto("Programación-Y7")).toBe("Programación");
     expect(nombrePropuesto("aprendizaje  interdisciplinario - Y10")).toBe("Aprendizaje interdisciplinario");
+  });
+});
+
+describe("hoja de alumnado de la plantilla", () => {
+  it("lee la hoja «Alumnado» y también la antigua «Alumnos»", () => {
+    const base = { "Asignación": [COLUMNAS_PLANTILLA, ["2025/26", "Y7 A", "Matemáticas", "García", "Ana", "ana@x.com", "Matemáticas"]] };
+    expect(leerPlantilla({ ...base, "Alumnado": [["Grupo", "Alumnado"], ["Y7 A", 22]] }).alumnos).toEqual([{ fila: 2, grupo: "Y7 A", alumnos: "22" }]);
+    expect(leerPlantilla({ ...base, "Alumnos": [["Grupo", "Alumnos"], ["Y7 A", 21]] }).alumnos).toEqual([{ fila: 2, grupo: "Y7 A", alumnos: "21" }]);
   });
 });

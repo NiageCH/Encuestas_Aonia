@@ -83,13 +83,14 @@ export function leerPlantilla(hojas: Record<string, Hoja>): EntradaAsignacion {
       departamento: d.Departamento || texto(f[6]),
     });
   });
-  return { formato: "plantilla", filas, alumnos: leerAlumnos(hojas["Alumnos"], "Grupo", "Alumnos"), situaciones };
+  // Hoja «Alumnado» (desde la revisión de lenguaje); las plantillas descargadas antes la llaman «Alumnos».
+  return { formato: "plantilla", filas, alumnos: leerAlumnos(hojas["Alumnado"] ?? hojas["Alumnos"], "Grupo", ["Alumnado", "Alumnos"]), situaciones };
 }
 
-function leerAlumnos(hoja: Hoja | undefined, colGrupo: string, colAlumnos: string) {
+function leerAlumnos(hoja: Hoja | undefined, colGrupo: string, colAlumnos: string[]) {
   if (!hoja?.length) return [];
   const cab = hoja[0].map(texto);
-  const ig = cab.indexOf(colGrupo), ia = cab.indexOf(colAlumnos);
+  const ig = cab.indexOf(colGrupo), ia = cab.findIndex((c) => colAlumnos.includes(c));
   if (ig < 0 || ia < 0) return [];
   return hoja.slice(1).map((f, i) => ({ fila: i + 2, grupo: texto(f[ig]), alumnos: texto(f[ia]) }))
     .filter((x) => x.grupo !== "" && x.alumnos !== "" && /^Y\d{1,2}/i.test(x.grupo));
@@ -121,7 +122,7 @@ export function leerAlexia(hojas: Record<string, Hoja>): EntradaAsignacion {
       }
     }
   }
-  return { formato: "alexia", filas, alumnos: leerAlumnos(hojas["Tutores"], "Grupo", "Alumnos"), situaciones };
+  return { formato: "alexia", filas, alumnos: leerAlumnos(hojas["Tutores"], "Grupo", ["Alumnos"]), situaciones };
 }
 
 function sinAcentos(s: string): string {

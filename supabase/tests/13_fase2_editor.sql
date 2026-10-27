@@ -21,13 +21,13 @@ select is((select count(*)::int from public.pregunta_version), (select count(*):
 set local role anon;
 select throws_ok($$ select public.admin_encuestas() $$, '42501', null, 'anon no entra en el editor');
 set local role postgres; select pg_temp.como('direccion'); set local role authenticated;
-select throws_ok($$ select public.admin_encuestas() $$, '42501', 'Solo para administradores', 'dirección no entra en el editor');
-select throws_ok($$ select public.admin_duplicar_curso('2000/01', '2001/02') $$, '42501', 'Solo para administradores', 'ni duplica cursos');
+select throws_ok($$ select public.admin_encuestas() $$, '42501', 'Solo para administración', 'dirección no entra en el editor');
+select throws_ok($$ select public.admin_duplicar_curso('2000/01', '2001/02') $$, '42501', 'Solo para administración', 'ni duplica cursos');
 select is((select count(*)::int from public.pregunta_version), 0, 'dirección no lee el histórico de textos');
 set local role postgres; select pg_temp.como('admin', 'aal1'); set local role authenticated;
-select throws_ok($$ select public.admin_encuestas() $$, '42501', 'Doble factor obligatorio para administradores', 'el administrador necesita el doble factor');
+select throws_ok($$ select public.admin_encuestas() $$, '42501', 'Doble factor obligatorio para las cuentas de administración', 'el administrador necesita el doble factor');
 set local role postgres; select pg_temp.como('coord_pai'); set local role authenticated;
-select throws_ok($$ select public.admin_cuestionario(1) $$, '42501', 'Solo para administradores', 'coordinación no entra en el editor');
+select throws_ok($$ select public.admin_cuestionario(1) $$, '42501', 'Solo para administración', 'coordinación no entra en el editor');
 
 -- Duplicar 2000/01 en 2001/02 ---------------------------------------------------------------------------------------
 set local role postgres; select pg_temp.como('admin', 'aal2'); set local role authenticated;
@@ -77,7 +77,7 @@ select ok(public.admin_bloque_guardar(pg_temp.cid('2001/02', 'FAM_T'), '{"codigo
 select is((select orden::int from public.bloque where cuestionario_id = pg_temp.cid('2001/02', 'FAM_T') and codigo = 'servicios'), 4, 'al final');
 select throws_ok(format($$ select public.admin_pregunta_poner(%s, (select id from public.bloque where cuestionario_id = %1$s and codigo = 'servicios'),
                           (select id from public.pregunta where codigo_diccionario = 'centro_ambiente'), true) $$, pg_temp.cid('2001/02', 'FAM_T')),
-  '22023', 'Las preguntas por asignatura solo existen en alumnos', 'por asignatura solo en alumnos');
+  '22023', 'Las preguntas por asignatura solo existen en las encuestas del alumnado', 'por asignatura solo en alumnos');
 select lives_ok(format($$ select public.admin_pregunta_poner(%s, (select id from public.bloque where cuestionario_id = %1$s and codigo = 'servicios'),
                           (select id from public.pregunta where codigo_diccionario = 'centro_ambiente')) $$, pg_temp.cid('2001/02', 'FAM_T')),
   'mover una pregunta a otro bloque');
@@ -138,7 +138,7 @@ select is((select texto_es from public.pregunta_version where pregunta_id = (sel
 
 -- Nueva encuesta: desde cero, duplicando o desde una plantilla ------------------------------------------------------
 select throws_ok($$ select public.admin_cuestionario_nuevo('{"curso":"2003/04","colectivo":"alumnos","codigo":"IB_AUTO","titulo":"Autoevaluación"}') $$,
-  '22023', 'Una encuesta de alumnos necesita su etapa', 'alumnos exige la etapa');
+  '22023', 'Una encuesta del alumnado necesita su etapa', 'alumnos exige la etapa');
 select throws_ok($$ select public.admin_cuestionario_nuevo('{"curso":"2003/05","colectivo":"familias","codigo":"FAM_X","titulo":"X"}') $$,
   '22023', 'Curso no válido (formato 2026/27)', 'el curso tiene que ser de un año al siguiente');
 select throws_ok($$ select public.admin_cuestionario_nuevo('{"curso":"2003/04","colectivo":"familias","codigo":"mal código","titulo":"X"}') $$,

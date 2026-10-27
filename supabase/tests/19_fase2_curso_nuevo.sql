@@ -12,8 +12,8 @@ grant execute on function pg_temp.curso(text) to authenticated;
 
 -- Permisos
 select pg_temp.como('direccion'); set local role authenticated;
-select throws_ok($$ select public.admin_asignatura_crear('2000/01', 'Física') $$, '42501', 'Solo para administradores', 'dirección no crea asignaturas');
-select throws_ok($$ select public.admin_responsables_estado('2000/01') $$, '42501', 'Solo para administradores', 'ni ve los responsables');
+select throws_ok($$ select public.admin_asignatura_crear('2000/01', 'Física') $$, '42501', 'Solo para administración', 'dirección no crea asignaturas');
+select throws_ok($$ select public.admin_responsables_estado('2000/01') $$, '42501', 'Solo para administración', 'ni ve los responsables');
 
 -- Duplicar a un curso nuevo
 set local role postgres; select pg_temp.como('admin', 'aal2'); set local role authenticated;
@@ -81,7 +81,7 @@ select is(public.admin_asignatura_borrar('2000/01', 'Programación') -> 'corresp
 select is(public.admin_departamento_crear('2001/02', 'Filosofía', false) ->> 'departamento', 'Filosofía', 'crear un departamento');
 select lives_ok($$ select public.admin_departamento_retirar('2001/02', 'Filosofía') $$, 'retirar uno sin uso');
 select throws_ok($$ select public.admin_departamento_retirar('2001/02', 'Ciencias') $$, 'P0001',
-  'El departamento «Ciencias» tiene jefe en el curso: quítalo antes en Responsables del curso', 'con jefe no se retira');
+  'El departamento «Ciencias» tiene jefatura en el curso: quítala antes en Responsables del curso', 'con jefe no se retira');
 select throws_ok($$ select public.admin_departamento_retirar('2000/01', 'Letras') $$, 'P0001', 'El departamento «Letras» tiene respuestas: no se puede retirar', 'con respuestas tampoco');
 
 -- Responsables del curso

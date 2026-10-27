@@ -64,7 +64,7 @@ select ok((select bool_and(length(token) >= 32) from tok), 'tokens largos (más 
 select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'enlace_respuesta'
            and column_name ~ '(correo|persona|nombre|usuario)'), 0, 'un enlace nunca apunta a una persona');
 select pg_temp.como('direccion'); set local role authenticated;
-select throws_ok(format($$ select public.admin_enlaces(%s) $$, pg_temp.cid('PAI_T')), '42501', 'Solo para administradores', 'dirección no gestiona enlaces');
+select throws_ok(format($$ select public.admin_enlaces(%s) $$, pg_temp.cid('PAI_T')), '42501', 'Solo para administración', 'dirección no gestiona enlaces');
 
 -- Publicar ------------------------------------------------------------------------------------------------------------
 set local role postgres; select pg_temp.como('admin', 'aal2'); set local role authenticated;

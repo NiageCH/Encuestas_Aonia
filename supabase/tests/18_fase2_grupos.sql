@@ -20,8 +20,8 @@ grant execute on function pg_temp.f(integer, text, text, text) to authenticated;
 
 -- Permisos
 select pg_temp.como('direccion'); set local role authenticated;
-select throws_ok($$ select public.admin_grupo_crear('2000/01', 'Y7 F') $$, '42501', 'Solo para administradores', 'dirección no crea grupos');
-select throws_ok($$ select public.admin_cobertura_grupos('2000/01') $$, '42501', 'Solo para administradores', 'ni ve la cobertura de grupos');
+select throws_ok($$ select public.admin_grupo_crear('2000/01', 'Y7 F') $$, '42501', 'Solo para administración', 'dirección no crea grupos');
+select throws_ok($$ select public.admin_cobertura_grupos('2000/01') $$, '42501', 'Solo para administración', 'ni ve la cobertura de grupos');
 
 -- Por defecto, todos los grupos de los niveles
 set local role postgres; select pg_temp.como('admin', 'aal2'); set local role authenticated;
@@ -112,7 +112,7 @@ select is((select grupos from public.cuestionario where id = pg_temp.id('PAI_T')
 -- Asignación: un grupo que no se puede crear es un error en la plantilla; Alexia sigue los grupos de cada encuesta
 select is((select v -> 'errores' -> 0 ->> 'motivo' from (select public.admin_asignacion_previa('2000/01', jsonb_build_object('formato', 'plantilla',
   'filas', jsonb_build_array(pg_temp.f(2, 'Y1 A', 'Matemáticas', 'docente.uno@ejemplo.test')))) as v) x),
-  'El grupo «Y1 A» no existe en el curso y no es de ningún nivel con encuesta de alumnos', 'grupo de un nivel sin encuesta: error');
+  'El grupo «Y1 A» no existe en el curso y no es de ningún nivel con encuesta del alumnado', 'grupo de un nivel sin encuesta: error');
 create temp table p5 as select public.admin_asignacion_previa('2000/01', jsonb_build_object('formato', 'alexia', 'filas', jsonb_build_array(
   jsonb_build_object('fila', 2, 'grupo', 'Y7-A', 'materia', 'Matemáticas-Y7', 'apellidos', 'Uno', 'nombre', 'Docente', 'correo', 'docente.uno@ejemplo.test'),
   jsonb_build_object('fila', 3, 'grupo', 'Y7-B.Comp', 'materia', 'Matemáticas-Y7', 'apellidos', 'Uno', 'nombre', 'Docente', 'correo', 'docente.uno@ejemplo.test')),

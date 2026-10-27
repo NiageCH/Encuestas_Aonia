@@ -16,9 +16,9 @@ grant execute on function pg_temp.f(integer, text, text, text, text, text, text)
 
 -- Permisos
 select pg_temp.como('direccion'); set local role authenticated;
-select throws_ok($$ select public.admin_asignacion_previa('2000/01', '{"filas": []}') $$, '42501', 'Solo para administradores', 'dirección no ve la asignación');
+select throws_ok($$ select public.admin_asignacion_previa('2000/01', '{"filas": []}') $$, '42501', 'Solo para administración', 'dirección no ve la asignación');
 set local role postgres; select pg_temp.como('admin', 'aal1'); set local role authenticated;
-select throws_ok($$ select public.admin_asignacion_estado('2000/01') $$, '42501', 'Doble factor obligatorio para administradores', 'un administrador sin doble factor tampoco');
+select throws_ok($$ select public.admin_asignacion_estado('2000/01') $$, '42501', 'Doble factor obligatorio para las cuentas de administración', 'un administrador sin doble factor tampoco');
 set local role postgres; select pg_temp.como('admin', 'aal2'); set local role authenticated;
 select throws_ok($$ select public.niage_asignacion_aplicar('2000/01', '{"filas": []}', 'x') $$, '42501', null, 'la vía de Niage no está abierta a los usuarios');
 

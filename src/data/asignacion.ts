@@ -3,6 +3,7 @@
 // El Excel se lee aquí, en el navegador (exceljs, cargada solo en esta pantalla); el fichero no se sube.
 
 import { supabase } from "./cliente";
+import { t } from "../i18n";
 import { COLUMNAS_PLANTILLA, detectarFormato, leerAlexia, leerPlantilla, type EntradaAsignacion, type Hoja } from "../asignacionExcel";
 import type { GrupoCobertura } from "./encuestas";
 
@@ -103,14 +104,7 @@ export async function descargarPlantilla(estado: EstadoAsignacion): Promise<void
     h.views = [{ state: "frozen", ySplit: 1 }];
   };
   const ins = libro.addWorksheet("Instrucciones");
-  [
-    [`Asignación de profesores por grupo y asignatura · curso ${estado.curso}`],
-    [],
-    ["1. En «Asignación», una fila por profesor, grupo y asignatura de la encuesta. Si dos profesores comparten una asignatura en un grupo, una fila para cada uno."],
-    ["2. El profesor se identifica por su correo. El departamento, de la lista de la hoja «Listas»."],
-    ["3. En «Alumnos», el número de alumnos de cada grupo: fija el tope de respuestas de su enlace (un 10 % más, mínimo 2)."],
-    ["4. Súbela en Encuestas > Asignación docente. Antes de aplicar nada verás qué cambia y los errores fila a fila."],
-  ].forEach((f) => ins.addRow(f));
+  [[t.asg_pl_titulo(estado.curso)], [], ...t.asg_pl_pasos.map((p) => [p])].forEach((f) => ins.addRow(f));
   ins.getColumn(1).width = 120;
   ins.getRow(1).font = { bold: true, size: 13 };
 
@@ -119,8 +113,8 @@ export async function descargarPlantilla(estado: EstadoAsignacion): Promise<void
   datos.filas.forEach((f) => asig.addRow(f));
   cabecera(asig, [10, 10, 50, 26, 22, 34, 30]);
 
-  const alu = libro.addWorksheet("Alumnos");
-  alu.addRow(["Grupo", "Alumnos"]);
+  const alu = libro.addWorksheet(t.asg_pl_hoja_alumnado);
+  alu.addRow(["Grupo", t.asg_pl_hoja_alumnado]);
   datos.alumnos.forEach((f) => alu.addRow(f));
   cabecera(alu, [12, 10]);
 

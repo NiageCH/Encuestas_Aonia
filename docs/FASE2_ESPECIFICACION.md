@@ -2,9 +2,9 @@
 
 Especificación para construir la gestión de encuestas sobre el modelo de datos de la Fase 1. Estado: **aprobada por Rodrigo el 26/10/2026**, con los ajustes incorporados (dispositivos compartidos, cambio de escala marcado y decisiones del §11). Se construye en la rama `fase2`, en local: primero banco de preguntas, editor, estados, duplicado de 2025/26 y vista previa; la publicación y el formulario, después.
 
-Todo lo de la Fase 1 sigue vigente (`CLAUDE.md` y `docs/ESPECIFICACION.md`): mínimo de 5 con supresión complementaria, sin datos identificativos, respuestas individuales solo dentro de RPC agregadas, nada de datos del colegio en git y textos sin guiones largos como puntuación.
+Todo lo de la Fase 1 sigue vigente (`CLAUDE.md` y `docs/ESPECIFICACION.md`): mínimo de 5 con supresión complementaria, sin datos identificativos, respuestas individuales solo dentro de RPC agregadas, nada de datos del Colegio en git y textos sin guiones largos como puntuación.
 
-Los ejemplos de este documento son **inventados**: no reproducen preguntas, personas ni cifras del colegio.
+Los ejemplos de este documento son **inventados**: no reproducen preguntas, personas ni cifras del Colegio.
 
 ---
 
@@ -12,9 +12,9 @@ Los ejemplos de este documento son **inventados**: no reproducen preguntas, pers
 
 ### 1.1 Objetivo
 
-Que la administración del colegio cree, publique y cierre las encuestas de alumnos, familias y personal desde la propia plataforma, en lugar de Encuesta Fácil, y que:
+Que la administración del Colegio cree, publique y cierre las encuestas del alumnado, familias y personal desde la propia plataforma, en lugar de Encuesta Fácil, y que:
 
-1. los resultados de 2026/27 aparezcan **en las vistas actuales sin cambiar nada** (Inicio, Alumnos, Familias, Personal, Informes por persona, PDF y exportaciones);
+1. los resultados de 2026/27 aparezcan **en las vistas actuales sin cambiar nada** (Inicio, Alumnado, Familias, Personal, Informes por persona, PDF y exportaciones);
 2. la Fase 3 pueda **comparar años** pregunta a pregunta, porque una pregunta que se mantiene conserva su identificador.
 
 ### 1.2 Principio rector: un único modelo
@@ -43,7 +43,7 @@ Lo que añade la Fase 2 es **el ciclo de vida del cuestionario** (borrador, publ
 | `cuestionario.estado` (`borrador`, `publicada`, `cerrada`) | Columna nueva | El valor por defecto es `cerrada`, de modo que los cuestionarios de 2025/26 y los que cargue la ETL quedan cerrados sin tocar la carga ni los datos de prueba; el editor crea siempre en `borrador`. Las RPC añaden un único filtro: solo calculan sobre cuestionarios `cerrada` (§9). Hoy todos lo son. |
 | `cuestionario.abre_en`, `cuestionario.cierra_en` (fecha y hora) | Columnas nuevas, opcionales | Las RPC no las leen. |
 | `cuestionario.origen_id` | Columna nueva, opcional | Apunta al cuestionario del que se duplicó. Solo informativa. |
-| `cuestionario.dispositivo_compartido` | Columna nueva, booleana; por defecto sí en alumnos y no en familias y personal | Comportamiento del formulario en aparatos compartidos (§6.5). Las RPC no la leen. |
+| `cuestionario.dispositivo_compartido` | Columna nueva, booleana; por defecto sí en el alumnado y no en familias y personal | Comportamiento del formulario en aparatos compartidos (§6.5). Las RPC no la leen. |
 | `cuestionario.titulo_en`, `bloque.nombre_en`, `opcion.texto_en` | Columnas nuevas, opcionales | Textos en inglés. Las vistas siguen leyendo los textos en español. |
 | `pregunta.anterior_id`, `pregunta.cambio_respecto_anterior` (`escala`, `sentido`, `fusion`) | Columnas nuevas, opcionales | Enlazan una pregunta nueva con la que sustituye (§2.3). Las RPC no las leen; las usará la Fase 3. |
 | `cuestionario.idiomas_cargados` | Ya existe | En la Fase 2 se fija al publicar: los idiomas con todos sus textos completos. |
@@ -96,7 +96,7 @@ Reglas:
 | Cambio de lo que se mide | «La comida es variada» → «La comida es sana» | **Pregunta nueva** con otro código | No |
 | Cambio de escala | De 1 a 10 a de 0 a 10 en la recomendación | **Pregunta nueva** enlazada con la anterior y marcada como cambio de escala | Con nota: la Fase 3 las muestra juntas con el aviso «La escala cambió en 2026/27» |
 | Unir dos preguntas en una | Dos preguntas sobre limpieza y orden → una sobre ambas | **Pregunta nueva** enlazada con una de las antiguas y marcada como fusión | No (la Fase 3 puede enseñar la anterior como referencia, con aviso) |
-| Cambio de colectivo destinatario | Pasa de familias a alumnos | Pregunta nueva para el nuevo colectivo | No |
+| Cambio de colectivo destinatario | Pasa de familias al alumnado | Pregunta nueva para el nuevo colectivo | No |
 
 Cuando una pregunta nueva sustituye a otra, se guarda el enlace (`pregunta.anterior_id`) y el tipo de cambio (`escala`, `sentido` o `fusion`). Así la Fase 3 sabe qué series puede unir y con qué nota, sin tablas de equivalencia aparte.
 
@@ -119,9 +119,9 @@ Para que el panel de Inicio compare de verdad, una pregunta común es **una sola
 | Campo | Valores |
 |---|---|
 | Curso | Por defecto, el siguiente al último con datos |
-| Colectivo | Alumnos, familias o personal |
-| Etapa | Obligatoria en alumnos (un cuestionario por etapa o tramo, como en 2025/26); vacía en familias y personal |
-| Código y título | Ejemplo inventado: `ALU_PRI`, «Alumnos de Primaria» |
+| Colectivo | Alumnado, familias o personal |
+| Etapa | Obligatoria en el alumnado (un cuestionario por etapa o tramo, como en 2025/26); vacía en familias y personal |
+| Código y título | Ejemplo inventado: `ALU_PRI`, «Alumnado de Primaria» |
 | Idiomas | Español siempre; inglés si se va a ofrecer |
 
 ### 3.2 Bloques y orden
@@ -146,7 +146,7 @@ Las preguntas que hoy alimentan columnas de `privado.respuesta` (grupo, etapa, d
 
 | Dato | De dónde sale en la Fase 2 | Dónde se guarda |
 |---|---|---|
-| Grupo (alumnos) | Del enlace: cada grupo tiene el suyo | `respuesta.grupo_id` |
+| Grupo (alumnado) | Del enlace: cada grupo tiene el suyo | `respuesta.grupo_id` |
 | Etapas de los hijos (familias) | Pregunta de opción múltiple fija | `respuesta_etapa` |
 | Docente o no docente, antigüedad (personal) | Preguntas de opción única fijas | `respuesta.docente`, `respuesta.antiguedad` |
 | Tramo de tutoría (personal, Equipo de Individuación) | Opción única, solo si contesta ese bloque | `respuesta_tramo` |
@@ -178,7 +178,7 @@ Botón «Vista previa» que abre el formulario tal como lo verá quien responde,
 | Momento | Comprobación |
 |---|---|
 | Al guardar | Código único; cada pregunta en un bloque; sin escalas mezcladas en un bloque (trigger existente); opciones con código único |
-| Al publicar | Además: periodo de apertura y cierre válido; al menos un enlace; paridad completa en los idiomas ofrecidos; en alumnos, asignación docente cargada para los grupos con matriz; ninguna pregunta abierta sin decisión aprobada (§6.3); condiciones válidas (§3.6); estimación de duración mostrada |
+| Al publicar | Además: periodo de apertura y cierre válido; al menos un enlace; paridad completa en los idiomas ofrecidos; en el alumnado, asignación docente cargada para los grupos con matriz; ninguna pregunta abierta sin decisión aprobada (§6.3); condiciones válidas (§3.6); estimación de duración mostrada |
 
 ---
 
@@ -202,7 +202,7 @@ Reglas:
 2. Pasar a cerrada es automático al llegar `cierra_en` (lo comprueba el envío y una tarea programada) o manual.
 3. Una encuesta cerrada no se reabre. Si hace falta más plazo, se amplía antes de cerrar.
 4. Un borrador sin respuestas puede borrarse. Una encuesta publicada o cerrada nunca se borra desde la aplicación.
-5. **Punto de partida de 2026/27:** los cuestionarios de 2025/26 ya están en la base de datos como cerrados. Se duplican al curso 2026/27 y sobre los borradores se aplican los cambios que apruebe el colegio (propuesta de cuestionarios, `datos_locales/fase2/`). Las preguntas que se mantienen conservan su código.
+5. **Punto de partida de 2026/27:** los cuestionarios de 2025/26 ya están en la base de datos como cerrados. Se duplican al curso 2026/27 y sobre los borradores se aplican los cambios que apruebe el Colegio (propuesta de cuestionarios, `datos_locales/fase2/`). Las preguntas que se mantienen conservan su código.
 
 ---
 
@@ -232,7 +232,7 @@ El enlace **identifica un grupo, nunca a una persona**: todas las personas del g
 
 ### 5.3 Difusión
 
-La plataforma genera los enlaces y, para alumnos, una hoja con un código QR por grupo para proyectar en clase. No envía correos a las familias ni al personal: el colegio difunde los enlaces por sus canales habituales.
+La plataforma genera los enlaces y, para el alumnado, una hoja con un código QR por grupo para proyectar en clase. No envía correos a las familias ni al personal: el Colegio difunde los enlaces por sus canales habituales.
 
 ### 5.4 Cómo evitar respuestas duplicadas sin identificar a nadie
 
@@ -243,15 +243,15 @@ Con enlaces compartidos no existe forma de garantizar «una persona, una respues
 | A. Ninguna medida y depuración estadística | Se acepta todo; al cerrar se revisan patrones (muchas respuestas idénticas seguidas en un grupo) | Casi nada en el momento | Ninguno | Muy bajo |
 | B. Marca en el navegador | Tras enviar, el navegador guarda «ya respondida esta encuesta» y el formulario lo avisa | Repeticiones por despiste | Ninguno: la marca no sale del dispositivo | Muy bajo; se salta con otro navegador o en privado |
 | C. Códigos de un solo uso en papel | Por cada grupo se generan tantos códigos como personas; se imprimen, se recortan y se reparten **al azar** sin anotar quién recibe cuál. El código se marca como usado al enviar, en una tabla **sin relación** con la respuesta | Duplicados de verdad y respuestas de fuera del grupo | Bajo si se cumple el reparto al azar. Riesgo: que alguien anote el reparto. Se mitiga guardando el código solo como huella (resumen criptográfico), sin columna que lo una a la respuesta, insertando en orden aleatorio y borrando la tabla al cerrar | Alto: logística de papel en cada grupo; no sirve bien para familias |
-| D. Tope por enlace | Cada enlace admite como máximo tantas respuestas como personas tiene el grupo (más un margen pequeño, por ejemplo 10 %) | Que un grupo se infle sin límite | Ninguno | Bajo; el tope sale del número de alumnos del grupo |
+| D. Tope por enlace | Cada enlace admite como máximo tantas respuestas como personas tiene el grupo (más un margen pequeño, por ejemplo 10 %) | Que un grupo se infle sin límite | Ninguno | Bajo; el tope sale del alumnado del grupo |
 | E. Límite por ventana de tiempo sin IP | Contador por enlace en ventanas cortas (por ejemplo, como mucho 20 envíos por minuto por enlace), más una prueba de trabajo ligera en el navegador | Envíos masivos automáticos | Ninguno: no se procesa nada de la persona | Bajo |
-| F. Límite por IP | Limitar envíos por dirección IP | Repeticiones desde el mismo equipo | **Exige procesar la IP**, aunque no se guarde, y la regla 2 la prohíbe. Además, en el colegio todos comparten la misma IP de salida, así que bloquearía a un aula entera | Se descarta |
+| F. Límite por IP | Limitar envíos por dirección IP | Repeticiones desde el mismo equipo | **Exige procesar la IP**, aunque no se guarde, y la regla 2 la prohíbe. Además, en el Colegio todos comparten la misma IP de salida, así que bloquearía a un aula entera | Se descarta |
 
-Sobre la opción F: incluso calcular un resumen de la IP en memoria y olvidarlo al momento es tratamiento de un dato personal, y el beneficio es pobre por la IP compartida del colegio. **Se descarta.**
+Sobre la opción F: incluso calcular un resumen de la IP en memoria y olvidarlo al momento es tratamiento de un dato personal, y el beneficio es pobre por la IP compartida del Colegio. **Se descarta.**
 
-**Decisión (26/10/2026):** **B + D + E**, más **A** como revisión al cerrar, con un ajuste para los dispositivos compartidos: en los cuestionarios con `dispositivo_compartido` (por defecto, alumnos) **no hay marca B**, porque en un aparato del colegio bloquearía al alumno siguiente. Allí protegen D y E. Pendiente de confirmar con sistemas cómo acceden los alumnos.
+**Decisión (26/10/2026):** **B + D + E**, más **A** como revisión al cerrar, con un ajuste para los dispositivos compartidos: en los cuestionarios con `dispositivo_compartido` (por defecto, alumnos) **no hay marca B**, porque en un aparato del Colegio bloquearía al alumno siguiente. Allí protegen D y E. Pendiente de confirmar con sistemas cómo accede el alumnado.
 
-**Recomendación original:** combinar **B + D + E** en los tres colectivos, más **A** como revisión al cerrar. Es lo que mejor equilibra protección y anonimato sin logística añadida. La opción **C** queda como alternativa solo para alumnos si el colegio quiere garantía fuerte y acepta repartir papel en clase (decisión 3 de §11).
+**Recomendación original:** combinar **B + D + E** en los tres colectivos, más **A** como revisión al cerrar. Es lo que mejor equilibra protección y anonimato sin logística añadida. La opción **C** queda como alternativa solo para el alumnado si el Colegio quiere garantía fuerte y acepta repartir papel en clase (decisión 3 de §11).
 
 ---
 
@@ -271,7 +271,7 @@ Ni IP, ni identificadores de dispositivo, ni huellas del navegador, ni sexo, ni 
 
 ### 6.3 Respuestas abiertas
 
-No se incluyen. Si el colegio quiere alguna, va como **decisión aparte** (decisión 7 de §11) con estos riesgos:
+No se incluyen. Si el Colegio quiere alguna, va como **decisión aparte** (decisión 7 de §11) con estos riesgos:
 
 - el texto puede identificar a quien escribe por su estilo o por lo que cuenta;
 - puede nombrar a terceros;
@@ -289,7 +289,7 @@ Sustituye el nombre escrito a mano de 2025/26:
 4. Lo elegido se guarda en `privado.respuesta_docente` (respuesta, asignatura, docente), como hoy la atribución por nombre. El trigger `validar_respuesta_docente` ya comprueba que el docente da esa asignatura.
 5. «No lo sé» no crea fila: la valoración queda como compartida, igual que en la Fase 1.
 
-La lista solo muestra nombres de docentes del grupo, que los alumnos ya conocen; no añade información nueva.
+La lista solo muestra nombres de docentes del grupo, que el alumnado ya conoce; no añade información nueva.
 
 ### 6.5 Guardado parcial
 
@@ -303,14 +303,14 @@ La lista solo muestra nombres de docentes del grupo, que los alumnos ya conocen;
 
 **Decisión (26/10/2026), configurable por cuestionario con `dispositivo_compartido`:**
 
-| | Aparato personal (familias y personal) | Aparato compartido (alumnos, por defecto) |
+| | Aparato personal (familias y personal) | Aparato compartido (alumnado, por defecto) |
 |---|---|---|
 | Marca «ya respondida» | Sí | No |
 | Borrador | En el almacenamiento del navegador, para seguir otro día | Solo mientras la pestaña está abierta (almacenamiento de la sesión); se borra al enviar y al cerrar la pestaña |
 | Tras enviar | «Gracias» | «Gracias» y botón **«Empezar de nuevo»**, que vacía el formulario para el siguiente alumno |
 | Al cargar | Ofrece seguir el borrador | Empieza siempre vacío |
 
-Así, en un aparato del colegio nadie ve las respuestas del alumno anterior ni queda bloqueado por una marca. Se confirma con sistemas.
+Así, en un aparato del Colegio nadie ve las respuestas del alumno anterior ni queda bloqueado por una marca. Se confirma con sistemas.
 
 ### 6.6 Protección contra envíos automáticos, sin servicios externos
 
@@ -353,11 +353,11 @@ Durante el periodo abierto, la administración ve, por cuestionario y por grupo 
 | Evolución por día | Gráfico de barras con el total diario del cuestionario |
 | Respuestas incompletas | 3 enviadas sin terminar |
 
-**Sin resultados hasta el cierre**: ni medias, ni distribuciones, ni lo más valorado. Las RPC de resultados ignoran los cuestionarios que no estén cerrados.
+**Sin resultados hasta el cierre**: ni medias, ni distribuciones, ni aspectos más destacados. Las RPC de resultados ignoran los cuestionarios que no estén cerrados.
 
 ### 7.1 ¿Necesita mínimo el recuento?
 
-El número de respuestas de un grupo no revela qué ha contestado nadie, así que no aplica el mínimo de 5 de los resultados. Se propone **mostrar el recuento exacto** por grupo, porque es lo que necesita el colegio para animar a participar.
+El número de respuestas de un grupo no revela qué ha contestado nadie, así que no aplica el mínimo de 5 de los resultados. Se propone **mostrar el recuento exacto** por grupo, porque es lo que necesita el Colegio para animar a participar.
 
 Precaución: un grupo con 1 respuesta deja saber que **alguien** ha contestado, no qué ha contestado. Al cerrar, los resultados de ese grupo saldrán ocultos por el mínimo de 5 como siempre. Alternativa (decisión 6 de §11): mostrar «menos de 5» por debajo de 5 también en el seguimiento.
 
@@ -367,7 +367,7 @@ El recuento por día se muestra solo a nivel de cuestionario, no por grupo, para
 
 ## 8. Permisos y registro de actividad
 
-| Acción | Administrador | Dirección | Coordinación |
+| Acción | Administración | Dirección | Coordinación |
 |---|---|---|---|
 | Crear y editar borradores | Sí | No | No |
 | Gestionar el banco de preguntas | Sí | No | No |
@@ -377,7 +377,7 @@ El recuento por día se muestra solo a nivel de cuestionario, no por grupo, para
 | Seguimiento de la participación | Sí | Sí | Solo los grupos de su etapa |
 | Ver resultados (tras el cierre) | Como en la Fase 1 | Como en la Fase 1 | Como en la Fase 1 |
 
-Todas las acciones de gestión van por RPC `security definer` que exigen el perfil y el doble factor del administrador (`permisos.exigir`), y dejan su entrada en `registro_actividad`:
+Todas las acciones de gestión van por RPC `security definer` que exigen el perfil y el doble factor de la cuenta de administración (`permisos.exigir`), y dejan su entrada en `registro_actividad`:
 
 | Acción nueva | Detalle registrado |
 |---|---|
@@ -423,7 +423,7 @@ Un único cambio: `privado.resolver` (y las funciones que listan cuestionarios) 
 | 2. Banco de preguntas | `pregunta_version`, `pregunta.version_actual`, `pregunta_cuestionario.version`; RPC del banco | pgTAP: editar una pregunta publicada crea versión; no se puede cambiar la escala de una pregunta publicada; solo el administrador con doble factor escribe |
 | 3. Editor | RPC de gestión (crear, editar, ordenar, duplicar, publicar, cerrar), preguntas condicionadas, matriz limitada a unas asignaturas y pantallas del editor con vista previa | pgTAP: transiciones de estado válidas y prohibidas; una publicada no se edita; validaciones de publicación; una condición solo puede apoyarse en una pregunta de uso o en un dato de clasificación; registro de cada acción. Frontend (vitest): orden de preguntas, contador de paridad, validaciones del formulario del editor |
 | 4. Enlaces y publicación | `enlace_respuesta`, generación de tokens y hoja de QR por grupo | pgTAP: un enlace solo apunta a colectivo y grupo o etapa; tokens únicos y largos; enlace retirado no sirve |
-| 5. Formulario de respuesta | RPC de lectura por token; formulario móvil en dos idiomas; selección de profesor; borrador en el navegador | pgTAP: la RPC por token no devuelve nada fuera del cuestionario; el rol anónimo sigue sin leer ninguna tabla. Frontend: navegación por bloques, idioma, «No lo sé», borrador local |
+| 5. Formulario de respuesta | RPC de lectura por token; formulario móvil en dos idiomas; selección de docente; borrador en el navegador | pgTAP: la RPC por token no devuelve nada fuera del cuestionario; el rol anónimo sigue sin leer ninguna tabla. Frontend: navegación por bloques, idioma, «No lo sé», borrador local |
 | 6. Envío | Edge Function `enviar-respuesta`, reto, campo trampa, tiempo mínimo, tope y ventana; revisión de que nada guarda la IP | Tests de la función: envío válido entra completo; fuera de plazo, enlace retirado, tope superado, campo trampa o reto inválido se rechazan sin guardar nada; un envío con un docente que no da esa asignatura se rechaza entero; un envío con respuestas a preguntas que no debían mostrarse se rechaza; `privado.respuesta` no tiene ninguna columna de fecha, IP ni identificador |
 | 7. Seguimiento | RPC de participación por grupo y por día | pgTAP: no devuelve resultados, solo recuentos; la coordinación solo ve su etapa |
 | 8. Anonimato y abuso, de punta a punta | Encuesta inventada completa en local: publicar, responder con varios grupos (uno con menos de 5), cerrar y ver resultados | pgTAP y script de prueba: el grupo pequeño sale oculto; complementaria aplicada; ráfaga de envíos automáticos frenada; las vistas de la Fase 1 muestran el curso nuevo sin cambios |
@@ -441,7 +441,7 @@ Todo en local y en la rama `fase2` hasta que Rodrigo autorice subirlo.
 | 4. Enlaces y publicación | Hecho (migración 28): un enlace por grupo de los niveles del cuestionario o uno único, con tope y retirada; publicar comprueba periodo, preguntas, inglés, enlaces y asignación docente; ampliar plazo; cierre manual y automático al pasar la fecha (con respuestas incompletas al cerrar) |
 | 5. Formulario | Hecho: `#/r/<enlace>` sin sesión, un bloque por pantalla, dos idiomas, clasificación (etapas, docente, antigüedad, tramo), asignaturas del grupo con el docente elegido de la lista si hay varios, departamento en las reuniones, preguntas de uso, borrador según el aparato (§6.5), «Enviar ahora lo que llevo» y «Empezar de nuevo» |
 | 6. Envío | Hecho: Edge Function `enviar-respuesta` y `recibir_respuesta` (solo la clave de servicio): campo trampa, reto firmado con prueba de trabajo, reto de un solo uso, tiempo mínimo medido en el servidor, límite por enlace y minuto, tope; todo o nada |
-| 7. Seguimiento | Hecho: recuento exacto por enlace y total por día del cuestionario, sin resultados; administración y dirección todo, coordinación los de alumnos de su etapa; tarjeta «Encuestas abiertas» en Inicio |
+| 7. Seguimiento | Hecho: recuento exacto por enlace y total por día del cuestionario, sin resultados; administración y dirección todo, coordinación las del alumnado de su etapa; tarjeta «Encuestas abiertas» en Inicio |
 | 8. Punta a punta | Hecho en tests (`14_fase2_publicacion.sql`) y con `supabase/scripts/probar_formulario_local.py` (formulario sin sesión, reto resuelto como en el navegador, envío por la función, reto repetido rechazado) |
 | 9. Revisión | Pendiente: revisión en pantalla (móvil, iPad y escritorio), manual de la administración |
 
@@ -452,7 +452,7 @@ Hecho también (26/10/2026):
 
 - **Rechazos que se pueden reintentar** (decisión del 26/10/2026): demasiado rápido, muchos envíos a la vez, reto caducado, sin conexión o error del servidor. El servidor los marca con el código P0429 (la función responde 429) y, como todo el envío es una transacción, el rechazo no gasta el reto ni cuenta en los límites. El formulario conserva las respuestas en pantalla y muestra «Espera unos segundos y vuelve a pulsar Enviar»; si el reto ha caducado, pide uno nuevo. Los rechazos definitivos (enlace no válido, encuesta cerrada, tope alcanzado, datos no válidos) muestran su motivo.
 
-- **Nueva encuesta** (migración 29): desde cero (nombre, curso, colectivo, etapa y niveles si es de alumnos, idiomas), duplicando una existente de cualquier curso o desde una plantilla de 2025/26. El curso de destino se crea si no existe.
+- **Nueva encuesta** (migración 29): desde cero (nombre, curso, colectivo, etapa y niveles si es del alumnado, idiomas), duplicando una existente de cualquier curso o desde una plantilla de 2025/26. El curso de destino se crea si no existe.
 
 Pendiente:
 - **Aparatos compartidos** (decisión 13): lo que confirme sistemas.
@@ -472,25 +472,25 @@ Para probar en local: `bash supabase/scripts/preparar_local.sh` y después `pyth
 
 1. **Herramienta para 2026/27.** Opciones: la plataforma propia (esta Fase 2) o seguir un año más con Encuesta Fácil y la ETL. Recomendación: plataforma propia si la Fase 2 está revisada antes de la fecha de apertura; si no, Encuesta Fácil con la ETL actual, que ya funciona.
 2. **Medidas contra duplicados.** Opciones: A a E de §5.4. Recomendación: B + D + E, con A al cerrar.
-3. **Códigos en papel para alumnos.** Opciones: sí (garantía fuerte, logística en cada clase) o no. Recomendación: no, salvo que el colegio lo pida.
+3. **Códigos en papel para el alumnado.** Opciones: sí (garantía fuerte, logística en cada clase) o no. Recomendación: no, salvo que el Colegio lo pida.
 4. **Enlace de familias.** Opciones: un único enlace o uno por etapa. Recomendación: uno único con la pregunta de etapas, porque las familias con hijos en varias etapas contestan una sola vez.
 5. **Guardado parcial.** Opciones: sin guardado, borrador en el navegador o envío por bloques. Recomendación: borrador en el navegador con envío único.
 6. **Recuento del seguimiento.** Opciones: exacto por grupo o «menos de 5» por debajo de 5. Recomendación: exacto, porque no revela respuestas y ayuda a animar la participación.
 7. **Respuestas abiertas.** Opciones: ninguna o alguna con revisión manual. Recomendación: ninguna.
 8. **Quién ve el seguimiento.** Opciones: solo administración; administración y dirección; también la coordinación de su etapa. Recomendación: las tres, cada una con su ámbito.
-9. **Inglés obligatorio.** Opciones: publicar siempre en los dos idiomas o permitir solo español. Recomendación: los dos idiomas en familias y personal; en alumnos, según el programa de cada etapa.
+9. **Inglés obligatorio.** Opciones: publicar siempre en los dos idiomas o permitir solo español. Recomendación: los dos idiomas en familias y personal; en el alumnado, según el programa de cada etapa.
 10. **Cierre automático.** Opciones: cierre a la hora fijada o cierre solo manual. Recomendación: automático a la hora fijada, con posibilidad de ampliar antes.
 11. **Docentes en la matriz.** Opciones: preguntar siempre el docente o solo cuando la asignatura tiene varios en el grupo. Recomendación: solo cuando hay varios.
 12. **Preguntas de uso.** Opciones: pregunta previa de uso que no se guarda o pregunta de uso que sí se guarda como dato de clasificación. Recomendación: no guardarla, para no crear dimensiones nuevas.
-13. **Dispositivos compartidos (alumnos).** Opciones: aparato personal o compartido por colectivo (§6.5). Propuesta: alumnos como compartido, familias y personal como personal. **Pendiente de confirmar con sistemas** cómo acceden los alumnos.
+13. **Dispositivos compartidos (alumnado).** Opciones: aparato personal o compartido por colectivo (§6.5). Propuesta: alumnado como compartido, familias y personal como personal. **Pendiente de confirmar con sistemas** cómo accede el alumnado.
 
 ## 12. Resultados de otras encuestas (aprobada el 26/10/2026 y construida: migración 30)
 
 ### 12.1 Qué pasa hoy con una encuesta que no es una de las 8
 Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de 2025/26:
 - **Familias y personal** juntan todos los cuestionarios cerrados del colectivo en el curso: el servidor no admite filtrar por cuestionario. Una segunda encuesta de familias (por ejemplo, de comedor) se mezclaría con la de satisfacción y contaría dos veces a quien contestara las dos.
-- **Alumnos** sí separa por cuestionario, y una encuesta nueva aparecería en su selector. Pero la vista pide bloques concretos (satisfacción general, profesorado, recomendación); si no existen, hoy salen como «menos de 5», lo que confunde.
-- Una autoevaluación del IB aparte (alumnos de Y12, escala de 1 a 3) aparecería en Alumnos con los indicadores vacíos y sin poder ver sus preguntas.
+- **Alumnado** sí separa por cuestionario, y una encuesta nueva aparecería en su selector. Pero la vista pide bloques concretos (satisfacción general, profesorado, recomendación); si no existen, hoy salen como «menos de 5», lo que confunde.
+- Una autoevaluación del IB aparte (alumnado de Y12, escala de 1 a 3) aparecería en Alumnado con los indicadores vacíos y sin poder ver sus preguntas.
 
 ### 12.2 Propuesta
 1. **Tipo de encuesta.** Nueva marca `cuestionario.tipo`: `satisfaccion` (las de las vistas de la Fase 1: las 8 actuales y sus duplicados) u `otra` (todas las demás). El editor la pide al crear desde cero (por defecto `otra`); duplicar y plantilla la heredan.
@@ -500,11 +500,11 @@ Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de
    - Por bloque: media, personas y valoraciones.
    - Por pregunta: distribución, media y NS/NC, con las etiquetas de su escala (escalas distintas de 1 a 6, como la de 1 a 3 del IB, con sus propias etiquetas).
    - Recomendación con su reparto y «elige hasta 3» con sus porcentajes.
-   - Filtros de uno en uno, según el colectivo: grupo y etapa en alumnos, etapa en familias, docente o antigüedad en personal.
+   - Filtros de uno en uno, según el colectivo: grupo y etapa en el alumnado, etapa en familias, docente o antigüedad en personal.
    - Celdas ocultas con «menos de 5» u «oculto» y su mensaje, como en la Fase 1.
    - Exportación CSV y PDF con el modelo de la Fase 1 (cabecera, filtros, fecha, franja de validación) y registro de actividad.
 4. **Etiquetas de escala** en la pregunta (`pregunta.etiquetas`, en español e inglés), que el editor pide para escalas que no sean de 1 a 6. Las usan el formulario, la vista y los PDF.
-5. **Permisos.** Administración y dirección ven todas. La coordinación, las de alumnos y familias de su etapa, como en la Fase 1. Personal, nunca la coordinación.
+5. **Permisos.** Administración y dirección ven todas. La coordinación, las del alumnado y las familias de su etapa, como en la Fase 1. Personal, nunca la coordinación.
 
 ### 12.3 Plan y tests
 | Paso | Contenido | Tests |
@@ -514,11 +514,11 @@ Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de
 | 3 | Vista genérica y exportación | Frontend: filtros de uno en uno, celdas ocultas, CSV; pgTAP: permisos de la coordinación |
 
 ### 12.4 Decisiones (26/10/2026)
-1. Entrada del menú «Otras encuestas», visible solo si el usuario puede ver alguna.
-2. La coordinación ve las de alumnos y familias de su etapa (familias, solo con las de su etapa), nunca las de personal.
+1. Entrada del menú «Otras encuestas», visible solo si la cuenta puede ver alguna.
+2. La coordinación ve las del alumnado y las familias de su etapa (familias, solo con las de su etapa), nunca las de personal.
 3. El panel de Inicio compara solo las encuestas de satisfacción.
-4. **Una sola encuesta de satisfacción publicada por colectivo y curso; en alumnos, por conjunto de niveles.** En alumnos solo se impide otra de satisfacción con exactamente los mismos niveles de la misma etapa (sin niveles equivale a toda la etapa); conjuntos que se solapan sin ser iguales sí se pueden publicar. El editor explica por qué cuando no se permite. Al duplicar una de satisfacción se elige si la copia es de satisfacción u «otra».
-5. **Informes por profesor y por responsable solo de las encuestas de satisfacción.** En una encuesta «otra», las preguntas por asignatura se ven agregadas: el servidor rechaza repartirlas o filtrarlas por asignatura y por docente.
+4. **Una sola encuesta de satisfacción publicada por colectivo y curso; en el alumnado, por conjunto de niveles.** En el alumnado solo se impide otra de satisfacción con exactamente los mismos niveles de la misma etapa (sin niveles equivale a toda la etapa); conjuntos que se solapan sin ser iguales sí se pueden publicar. El editor explica por qué cuando no se permite. Al duplicar una de satisfacción se elige si la copia es de satisfacción u «otra».
+5. **Informes por profesor/a y por responsable solo de las encuestas de satisfacción.** En una encuesta «otra», las preguntas por asignatura se ven agregadas: el servidor rechaza repartirlas o filtrarlas por asignatura y por docente.
 
 ### 12.5 Construido
 - `cuestionario.tipo`, filtro por cuestionario en los tres colectivos, «otra» sin asignatura ni docente, regla de una de satisfacción por colectivo y curso (`privado.conflicto_satisfaccion`), `pregunta.etiquetas` con escalas de 1 a 2 hasta 1 a 10, y opción única en el cálculo de selecciones.
@@ -526,39 +526,39 @@ Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de
 - Editor: tipo de encuesta en los datos y en la lista, pregunta del tipo al duplicar una de satisfacción, escalas de 1 a N con etiquetas.
 - Comprobado: la validación de 2025/26 es idéntica; 459 tests pgTAP (25 en `15_fase2_otras.sql`) y 45 del frontend.
 
-**Alumnos de PAI (decidido el 26/10/2026, opción 2):** en 2025/26 había tres encuestas de satisfacción que se solapan (asignaturas de Y6 a Y9, competencias de Y6 a Y10 y asignaturas de Y10). La regla de alumnos se aplica solo a conjuntos de niveles iguales (migración 31), así que las tres se pueden volver a publicar. Corrección (27/10/2026): no se solapan para ningún alumno, porque cada grupo contesta una sola (los grupos del programa de competencias, «.Comp» en Alexia, la de competencias; el resto, la de asignaturas). La propuesta recomienda mantener una por programa, con las mismas preguntas comunes y de profesorado.
+**Alumnado de PAI (decidido el 26/10/2026, opción 2):** en 2025/26 había tres encuestas de satisfacción que se solapan (asignaturas de Y6 a Y9, competencias de Y6 a Y10 y asignaturas de Y10). La regla del alumnado se aplica solo a conjuntos de niveles iguales (migración 31), así que las tres se pueden volver a publicar. Corrección (27/10/2026): no se solapan para ningún alumno, porque cada grupo contesta una sola (los grupos del programa de competencias, «.Comp» en Alexia, la de competencias; el resto, la de asignaturas). La propuesta recomienda mantener una por programa, con las mismas preguntas comunes y de profesorado.
 
 ## 13. Asignación docente (aprobada el 27/10/2026 y construida: migración 32)
 
 Pantalla por curso en Encuestas (botón «Asignación docente 2026/27», `#/asignacion/2026-27`), solo administración.
 
-- **Entrada:** la plantilla del curso (se descarga rellena con lo que hay, con listas de grupos, asignaturas y departamentos, y hoja «Alumnos») o el listado de Alexia (hojas «Detalle docente», «Docentes» y «Tutores»). El Excel se lee en el navegador; el fichero no se sube ni se guarda. El formato de Alexia se validará con el libro de 2026/27 (pendiente de que el colegio confirme si es la exportación tal cual).
-- **Correspondencia de Alexia:** materia de Alexia a pregunta de cada encuesta, por código de cuestionario (`correspondencia_materia`, copiada de 2025/26). Cada materia va a las preguntas de **todas** las encuestas de alumnos del grupo. Las materias nuevas se deciden en la vista previa («va a la pregunta…» o «no se pregunta») y la elección se guarda.
-- **Vista previa (no escribe nada):** docentes nuevos, que dejan de tener clases o cambian (nombre, departamento, situación), docentes sin departamento (se eligen ahí), grupos y asignaturas sin docente, codocencias, materias, alumnos por grupo que cambian, y errores fila a fila. Los errores, las materias sin decidir y los docentes sin departamento bloquean «Aplicar»; codocencias y materias «no se pregunta» solo informan.
+- **Entrada:** la plantilla del curso (se descarga rellena con lo que hay, con listas de grupos, asignaturas y departamentos, y hoja «Alumnado») o el listado de Alexia (hojas «Detalle docente», «Docentes» y «Tutores»). El Excel se lee en el navegador; el fichero no se sube ni se guarda. El formato de Alexia se validará con el libro de 2026/27 (pendiente de que el Colegio confirme si es la exportación tal cual).
+- **Correspondencia de Alexia:** materia de Alexia a pregunta de cada encuesta, por código de cuestionario (`correspondencia_materia`, copiada de 2025/26). Cada materia va a las preguntas de **todas** las encuestas del alumnado del grupo. Las materias nuevas se deciden en la vista previa («va a la pregunta…» o «no se pregunta») y la elección se guarda.
+- **Vista previa (no escribe nada):** docentes nuevos, que dejan de tener clases o cambian (nombre, departamento, situación), docentes sin departamento (se eligen ahí), grupos y asignaturas sin docente, codocencias, materias, grupos en los que cambia el alumnado, y errores fila a fila. Los errores, las materias sin decidir y los docentes sin departamento bloquean «Aplicar»; codocencias y materias «no se pregunta» solo informan.
 - **Aplicar:** sustituye toda la asignación del curso en una operación y queda en el registro (formato y recuentos; no el nombre del fichero). Con alguna encuesta del curso publicada o cerrada, la web no aplica: solo Niage con `etl/cargar_asignaciones.py --aplicar --motivo "…"`, que usa la misma comprobación del servidor y deja el motivo en el registro.
 - **Departamento por curso** (`docente_curso`): los informes de 2025/26 siguen leyendo el de la ficha de la persona, que solo se actualiza cuando apunta al mismo curso. Pendiente: que los informes de 2026/27 lean el departamento por curso.
-- **Alumnos por grupo** (`grupo.alumnos`): tope de cada enlace = alumnos más un 10 %, mínimo 2. Se editan en la misma pantalla o llegan con el fichero; al cambiar, se recalculan los topes de los enlaces de encuestas en borrador, y los enlaces nuevos nacen con su tope. La vista previa avisa de grupos con 0 alumnos o con menos de la mitad que antes.
+- **Alumnado por grupo** (`grupo.alumnos`): tope de cada enlace = alumnos más un 10 %, mínimo 2. Se editan en la misma pantalla o llegan con el fichero; al cambiar, se recalculan los topes de los enlaces de encuestas en borrador, y los enlaces nuevos nacen con su tope. La vista previa avisa de grupos con 0 alumnos o con menos de la mitad que antes.
 - **Prueba con el listado real de 2025/26 (27/10/2026):** la vía nueva carga la misma asignación que la antigua (799 filas, misma huella). Al subir el listado de Alexia salen 1.114: 315 más, porque la pantalla lleva cada materia a todas las encuestas del **nivel** del grupo, y en PAI cada grupo contesta una sola (competencias los grupos «.Comp»). Impacto en 2025/26: ninguno (las 315 caen en clases sin valoraciones; informe en `datos_locales/informes/impacto_correspondencia_2526.*`).
-- **Departamento por curso en los informes** (migración 33): la lista de profesores, la media de alumnos por departamento y la situación del informe del profesor leen el departamento y la situación del curso (`docente_curso`, con la ficha como respaldo cuando es del mismo curso). En 2025/26 dan lo mismo (comprobado con los 97 profesores).
+- **Departamento por curso en los informes** (migración 33): la lista de profesores, la media de alumnos por departamento y la situación del informe del profesor/a leen el departamento y la situación del curso (`docente_curso`, con la ficha como respaldo cuando es del mismo curso). En 2025/26 dan lo mismo (comprobado con los 97 profesores).
 - **Grupos concretos:** ver §14 (migración 34). Con las encuestas de PAI dirigidas por grupos, el listado de Alexia de 2025/26 da exactamente la asignación de 2025/26.
 
-## 14. Grupos en las encuestas de alumnos y grupos del curso (aprobada el 27/10/2026 y construida: migración 34)
+## 14. Grupos en las encuestas del alumnado y grupos del curso (aprobada el 27/10/2026 y construida: migración 34)
 
-- **Elección:** cada encuesta de alumnos elige niveles y, en Contenido, «Todos los grupos de estos niveles» (por defecto) o «Solo algunos grupos». La lista se guarda por nombre (`cuestionario.grupos`), así que se puede proponer antes de que los grupos existan; un grupo de la lista que no existe en el curso bloquea la publicación. Solo se cambia en borrador.
+- **Elección:** cada encuesta del alumnado elige niveles y, en Contenido, «Todos los grupos de estos niveles» (por defecto) o «Solo algunos grupos». La lista se guarda por nombre (`cuestionario.grupos`), así que se puede proponer antes de que los grupos existan; un grupo de la lista que no existe en el curso bloquea la publicación. Solo se cambia en borrador.
 - **Lo que sigue a la elección** (`privado.en_cuestionario`): un enlace por grupo elegido (al quitar un grupo se retira su enlace, que en borrador no tiene respuestas) y la asignación docente (cada materia va solo a las preguntas de las encuestas en las que entra el grupo; también «no se pregunta», grupos sin profesor y topes). Resultados e informes, sin cambios.
 - **Al duplicar:** la copia propone los grupos que contestaron la original si no fueron todos los de sus niveles (en 2025/26, cada programa de PAI); si contestaron todos, «todos». Solo se mira qué grupos contestaron. Los grupos propuestos quedan **sin confirmar** y bloquean la publicación hasta pulsar «Confirmar grupos» (guardar otra lista también los confirma). Queda en el registro.
-- **Avisos que no bloquean:** un grupo en dos encuestas de satisfacción de alumnos o en ninguna (solo grupos de niveles que alguna encuesta incluye). Se ven en lo que falta para publicar y en Publicación, en una línea por curso en la lista de encuestas (solo cursos con encuestas de alumnos en borrador) y en «Grupos del curso» de Asignación docente.
+- **Avisos que no bloquean:** un grupo en dos encuestas de satisfacción del alumnado o en ninguna (solo grupos de niveles que alguna encuesta incluye). Se ven en lo que falta para publicar y en Publicación, en una línea por curso en la lista de encuestas (solo cursos con encuestas del alumnado en borrador) y en «Grupos del curso» de Asignación docente.
 - **Solape:** bloquea solo una segunda encuesta de satisfacción con exactamente los mismos grupos; si ninguna de las dos tiene lista, como antes (mismos niveles).
-- **Grupos del curso:** los que no existen y son de un nivel con encuesta de alumnos salen como «Grupos nuevos» en la vista previa de la asignación (plantilla o Alexia) y se crean al pulsar «Aplicar», nunca antes; queda en el registro. En la plantilla, un grupo que no se puede crear es un error; en Alexia esas filas se ignoran. A mano, en «Grupos del curso»: crear (nivel y letra, con alumnos opcionales) y retirar (se van su asignación y sus enlaces, y sale de las listas de grupos de las encuestas). Un grupo con respuestas nunca se retira, y con encuestas del curso publicadas o cerradas los grupos no se cambian.
+- **Grupos del curso:** los que no existen y son de un nivel con encuesta del alumnado salen como «Grupos nuevos» en la vista previa de la asignación (plantilla o Alexia) y se crean al pulsar «Aplicar», nunca antes; queda en el registro. En la plantilla, un grupo que no se puede crear es un error; en Alexia esas filas se ignoran. A mano, en «Grupos del curso»: crear (nivel y letra, con alumnado opcional) y retirar (se van su asignación y sus enlaces, y sale de las listas de grupos de las encuestas). Un grupo con respuestas nunca se retira, y con encuestas del curso publicadas o cerradas los grupos no se cambian.
 - **Prueba con 2025/26 (27/10/2026):** 2026/27 sin grupos (`preparar_prueba_fase2.py --sin-grupos`); al subir el listado de Alexia de 2025/26 salen 35 grupos nuevos y 799 asignaciones de 97 profesores, idénticas fila a fila a las de 2025/26. Las tres encuestas de PAI, con los grupos propuestos y confirmados, dan 8, 8 y 3 enlaces, sin avisos. Capturas en `datos_locales/capturas_grupos/`.
 - Asignaturas, departamentos y responsables de un curso nuevo: §15 (migración 35).
 
 ## 15. Curso nuevo: asignaturas, departamentos y responsables (aprobada el 27/10/2026 y construida: migración 35)
 
-- **Al duplicar a otro curso** (`privado.duplicar`): se copian las asignaturas que usa cada encuesta (respuestas, correspondencia de Alexia de su código, lista de la matriz y asignación de sus grupos), con la del curso anterior de la que vienen (`asignatura_origen`, para comparar entre cursos aunque cambie el nombre). Si el curso aún no los tiene, también los departamentos (con su correspondencia con la encuesta de personal) y los responsables (jefes de departamento y Equipo de Individuación). Duplicar 2025/26 da 62 asignaturas, 13 departamentos y 13 responsables.
+- **Al duplicar a otro curso** (`privado.duplicar`): se copian las asignaturas que usa cada encuesta (respuestas, correspondencia de Alexia de su código, lista de la matriz y asignación de sus grupos), con la del curso anterior de la que vienen (`asignatura_origen`, para comparar entre cursos aunque cambie el nombre). Si el curso aún no los tiene, también los departamentos (con su correspondencia con la encuesta de personal) y los responsables (jefaturas de departamento y Equipo de Individuación). Duplicar 2025/26 da 62 asignaturas, 13 departamentos y 13 responsables.
 - **Materia nueva de Alexia** en la vista previa: a una asignatura existente, a «Asignatura nueva…» (nombre propuesto sin el sufijo de nivel; se crea al aplicar, nunca antes; si ya hay una igual, se usa esa) o a «no se pregunta». La elección se guarda en la correspondencia. En la plantilla, una asignatura que no existe sigue siendo un error.
-- **Asignaturas del curso** (Asignación docente): crear, renombrar (si el nombre ya es otra asignatura, se unen: asignaciones, origen y correspondencias) y borrar (se van sus asignaciones; sus materias de Alexia vuelven a «sin decidir»). Con respuestas no se renombran ni se borran. Los nombres compuestos de 2025/26 se copian tal cual; la propuesta de nombres para el colegio está en `datos_locales/fase2/` (hoja «Nombres de asignaturas»).
-- **Departamentos del curso:** crear (oficial o no) y retirar; no se retira uno con respuestas, profesores o jefe.
+- **Asignaturas del curso** (Asignación docente): crear, renombrar (si el nombre ya es otra asignatura, se unen: asignaciones, origen y correspondencias) y borrar (se van sus asignaciones; sus materias de Alexia vuelven a «sin decidir»). Con respuestas no se renombran ni se borran. Los nombres compuestos de 2025/26 se copian tal cual; la propuesta de nombres para el Colegio está en `datos_locales/fase2/` (hoja «Nombres de asignaturas»).
+- **Departamentos del curso:** crear (oficial o no) y retirar; no se retira uno con respuestas, docentes o jefatura.
 - **Responsables del curso** (`#/responsables/2026-27`): un responsable por departamento oficial y por tramo del Equipo de Individuación; elegir entre los profesores del curso y quien ya tenga cargo, u otra persona (se crea con su nombre). «Revisar los cambios» muestra qué cambia, quién es nuevo y qué queda sin responsable; «Aplicar» sustituye los del curso y queda en el registro.
 - Todo solo con administración y bloqueado con encuestas del curso publicadas o cerradas.
 - **Simulacro de campaña completo en local (27/10/2026):** informe en `datos_locales/informes/simulacro_campana_2026-27.md` y capturas en `datos_locales/capturas_simulacro/`. Lo más importante: las vistas y los informes tienen el curso fijo en 2025/26 (`src/data/cliente.ts`).

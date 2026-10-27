@@ -54,11 +54,14 @@ def leer(ruta: Path) -> dict[str, dict]:
                 if r.get("Situación", "").lower() in ("alta", "baja"):
                     situaciones[correo] = r["Situación"].lower()
     alumnos = []
-    if "Alumnos" in libro.sheetnames:
-        al = list(libro["Alumnos"].iter_rows(values_only=True))
+    # Hoja «Alumnado» (desde la revisión de lenguaje); las plantillas anteriores la llaman «Alumnos».
+    hoja_al = next((h for h in ("Alumnado", "Alumnos") if h in libro.sheetnames), None)
+    if hoja_al:
+        al = list(libro[hoja_al].iter_rows(values_only=True))
         ca = [texto(c) for c in al[0]]
-        if "Grupo" in ca and "Alumnos" in ca:
-            ig, ia = ca.index("Grupo"), ca.index("Alumnos")
+        col = next((c for c in ("Alumnado", "Alumnos") if c in ca), None)
+        if "Grupo" in ca and col:
+            ig, ia = ca.index("Grupo"), ca.index(col)
             alumnos = [{"fila": n, "grupo": texto(f[ig]), "alumnos": texto(f[ia])}
                        for n, f in enumerate(al[1:], start=2) if texto(f[ig]) and texto(f[ia])]
     por_curso: dict[str, dict] = {}
