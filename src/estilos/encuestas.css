@@ -480,3 +480,4 @@ h1 .en-estado-enc { font-size: .9rem; margin-left: .4rem; }
 .en-rsp-tabla td:first-child { width: 34%; }
 .en-rsp-otra { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
 .en-rsp-otra input { font: inherit; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 7px; flex: 1 1 9rem; }
+.en-cerrar-confirmar { margin-top: .8rem; padding: .8rem 1rem; border-left: 4px solid var(--en-negativo); background: var(--en-negativo-suave); border-radius: 6px; display: grid; gap: .6rem; }

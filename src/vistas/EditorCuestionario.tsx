@@ -211,6 +211,8 @@ function Publicacion({ c, problemas, avisos, accion, ir }: {
   const editable = c.estado === "borrador";
   const [abre, setAbre] = useState(aLocal(c.abre_en));
   const [cierra, setCierra] = useState(aLocal(c.cierra_en));
+  const [cerrando, setCerrando] = useState(false);
+  const [nueva, setNueva] = useState("");
   const iso = (v: string) => (v ? new Date(v).toISOString() : null);   // escrita en hora de Madrid
   return (
     <>
@@ -241,8 +243,22 @@ function Publicacion({ c, problemas, avisos, accion, ir }: {
             <div className="en-botonera">
               <a className="btn" href={aHash({ seccion: "/encuestas", id: c.id, pestana: "enlaces" })}>{t.enc_compartir}</a>
               <a className="btn" href={aHash({ seccion: "/encuestas", id: c.id, pestana: "seguimiento" })}>{t.enc_participacion}</a>
-              <button type="button" className="btn" onClick={() => accion(() => cerrarCuestionario(c.id), t.enc_cerrada)}>{t.enc_cerrar}</button>
+              {!cerrando && <button type="button" className="btn" onClick={() => setCerrando(true)}>{t.enc_cerrar}</button>}
             </div>
+            {cerrando && (
+              <div className="en-cerrar-confirmar" role="alertdialog" aria-label={t.enc_cerrar}>
+                <p className="en-confirmar" style={{ margin: 0 }}>{t.enc_cerrar_seguro(c.respuestas)}</p>
+                <div className="en-botonera">
+                  <button type="button" className="btn" onClick={async () => { if (await accion(() => cerrarCuestionario(c.id), t.enc_cerrada)) setCerrando(false); }}>{t.enc_si_cerrar}</button>
+                  <button type="button" className="btn" onClick={() => setCerrando(false)}>{t.enc_cancelar}</button>
+                </div>
+                <form className="en-form en-form-linea" onSubmit={async (e) => { e.preventDefault(); if (nueva && await accion(() => ampliarPlazo(c.id, new Date(nueva).toISOString()), t.enc_plazo_ampliado)) setCerrando(false); }}>
+                  <p className="en-hint" style={{ margin: 0, flexBasis: "100%" }}>{t.enc_cerrar_o_ampliar}{c.cierra_en ? ` ${t.enc_cierre_actual(new Date(c.cierra_en).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }))}` : ""}</p>
+                  <label>{t.enc_ampliar}<input type="datetime-local" value={nueva} onChange={(e) => setNueva(e.target.value)} /></label>
+                  <button type="submit" className="btn primary" disabled={!nueva}>{t.enc_ampliar_boton}</button>
+                </form>
+              </div>
+            )}
           </>
         )}
         {c.estado === "cerrada" && <p className="en-hint">{t.enc_publicacion_cerrada}</p>}
