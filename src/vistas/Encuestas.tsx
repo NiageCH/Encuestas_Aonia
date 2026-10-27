@@ -72,7 +72,10 @@ function ListaEncuestas() {
 
       {cursos.map((curso) => (
         <section key={curso}>
-          <h2 className="section-title">{t.enc_curso(curso)}</h2>
+          <div className="en-curso-cab">
+            <h2 className="section-title">{t.enc_curso(curso)}</h2>
+            <a className="btn" href={aHash({ seccion: "/asignacion", curso })}>🧑‍🏫 {t.asg_boton(curso)}</a>
+          </div>
           <div className="tbl-wrap">
             <table className="doc-table en-tabla-enc">
               <thead>

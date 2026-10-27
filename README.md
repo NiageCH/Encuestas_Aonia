@@ -248,8 +248,9 @@ Asignación de profesores y responsables (orden de carga: encuestas, conversión
 .venv/bin/python etl/convertir_alexia_2526.py                         # listado de Alexia + revisión del colegio → plantilla (datos_locales/)
 .venv/bin/python etl/cargar_responsables.py                           # jefes de departamento y del Equipo de Individuación (datos_locales/)
 .venv/bin/python etl/crear_plantilla_asignacion.py                    # plantilla para el colegio (etl/plantillas/)
-.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx --ensayo         # valida y lista lo que no casa
-.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx                  # carga (sustituye las del curso)
+.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx                  # vista previa e informe (no cambia nada)
+.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx --aplicar        # aplica si no hay errores (sustituye las del curso)
+.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx --aplicar --motivo "…"   # con encuestas publicadas o cerradas (solo Niage)
 .venv/bin/python etl/ejemplo_asignaciones.py                          # docentes inventados para probar (datos_locales/)
 ```
 - Para cargar en otra base de datos: `DATABASE_URL` en `.env` y `--remoto`. Una `DATABASE_URL` en el entorno tiene prioridad sobre `.env` (por ejemplo, la local: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres`).

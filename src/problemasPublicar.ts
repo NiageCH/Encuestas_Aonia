@@ -1,10 +1,11 @@
 // Lo que falta para publicar una encuesta (lo dice el servidor, privado.problemas_publicar) y dónde se arregla en el
-// editor: la pestaña y el apartado al que lleva el enlace del aviso. Si no tiene pantalla, una nota con qué hacer.
+// editor: la pestaña y el apartado al que lleva el enlace del aviso, o la pantalla de asignación docente del curso.
 
 import type { Pestana } from "./navegacion";
 
 export interface Destino { pestana: Pestana; ancla: string }
 export interface Problema { texto: string; destino: Destino | null; nota?: "asignacion" }
+// La asignación docente tiene su propia pantalla, por curso (#/asignacion/<curso>): el editor enlaza allí.
 
 const REGLAS: [RegExp, Destino | "asignacion"][] = [
   [/periodo|fecha de cierre/i, { pestana: "publicacion", ancla: "en-periodo" }],

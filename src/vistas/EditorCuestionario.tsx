@@ -89,7 +89,7 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
       {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
 
       <Acciones c={c} accion={accion} abrirPrevia={() => setPrevia(true)} />
-      {c.estado === "borrador" && problemas.length > 0 && <Faltan problemas={problemas} ir={ir} />}
+      {c.estado === "borrador" && problemas.length > 0 && <Faltan problemas={problemas} ir={ir} curso={c.curso} />}
       {!editable && <p className="notice en-alerta">{t.enc_solo_lectura}</p>}
 
       <nav className="en-pestanas en-noprint" id="en-pestanas" aria-label={t.enc_pestanas_aria}>
@@ -162,7 +162,7 @@ function Acciones({ c, accion, abrirPrevia }: { c: CuestionarioEditor; accion: A
 }
 
 /** Arriba de la encuesta: lo que falta para publicar, cada cosa con un enlace a donde se completa. */
-function Faltan({ problemas, ir, compacto }: { problemas: string[]; ir: (d: Destino) => void; compacto?: boolean }) {
+function Faltan({ problemas, ir, compacto, curso }: { problemas: string[]; ir: (d: Destino) => void; compacto?: boolean; curso: string }) {
   return (
     <div className="en-problemas" role="status">
       <strong>{t.enc_para_publicar}</strong>
@@ -171,7 +171,7 @@ function Faltan({ problemas, ir, compacto }: { problemas: string[]; ir: (d: Dest
           <li key={p.texto}>
             {p.texto}
             {p.destino && <> · <button type="button" className="en-enlace" onClick={() => ir(p.destino!)}>{t.enc_ir_a(t.enc_pestanas[p.destino.pestana])}</button></>}
-            {p.nota === "asignacion" && <small className="en-hint" style={{ display: "block", margin: 0 }}>{t.enc_nota_asignacion}</small>}
+            {p.nota === "asignacion" && <> · <a href={aHash({ seccion: "/asignacion", curso })}>{t.enc_ir_a(t.asg_titulo)}</a><small className="en-hint" style={{ display: "block", margin: 0 }}>{t.enc_nota_asignacion}</small></>}
           </li>
         ))}
       </ul>
@@ -203,7 +203,7 @@ function Publicacion({ c, problemas, accion, ir }: { c: CuestionarioEditor; prob
         {c.estado === "borrador" && (
           <>
             <p className="en-hint">{t.enc_publicacion_lead}</p>
-            {problemas.length > 0 ? <Faltan problemas={problemas} ir={ir} compacto /> : <p className="notice en-alerta en-alerta-pos">{t.enc_publicar_listo}</p>}
+            {problemas.length > 0 ? <Faltan problemas={problemas} ir={ir} compacto curso={c.curso} /> : <p className="notice en-alerta en-alerta-pos">{t.enc_publicar_listo}</p>}
             <button type="button" className="btn primary" disabled={problemas.length > 0}
                     onClick={() => accion(() => publicar(c.id), t.enc_publicada)}>{t.enc_publicar}</button>
           </>

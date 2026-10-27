@@ -420,3 +420,25 @@ h1 .en-estado-enc { font-size: .9rem; margin-left: .4rem; }
 .en-publicar .en-problemas { justify-self: stretch; }
 .en-problemas .en-enlace { font-weight: 700; }
 .en-tabla-enc .en-acciones-fila .btn { white-space: nowrap; }
+/* Asignación docente */
+.en-curso-cab { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: baseline; justify-content: space-between; }
+.en-asg-paso, .en-asg-previa { margin-top: 1rem; }
+.en-subir { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; cursor: pointer; }
+.en-subir input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.en-subir:focus-within .btn { outline: 2px solid var(--sky); outline-offset: 2px; }
+.en-asg-resumen { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: .4rem 0 .9rem; font-size: .92rem; }
+.en-asg-apartado { border: 1px solid var(--line); border-radius: 10px; padding: .55rem .8rem; margin: .5rem 0; }
+.en-asg-apartado summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+.en-asg-apartado.neg { border-left: 4px solid var(--en-negativo); background: var(--en-negativo-suave); }
+.en-asg-apartado.info { border-left: 4px solid var(--en-neutro); }
+.en-asg-apartado > div { margin-top: .5rem; }
+.en-asg-vacio { margin: .35rem 0; color: var(--muted); font-size: .9rem; }
+.en-asg-lista { margin: 0; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: .9rem; }
+.en-asg-aplicar { margin-top: 1rem; }
+.en-asg-etapa h3 { margin: .8rem 0 .4rem; font-size: 1rem; }
+.en-asg-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .5rem; margin-bottom: .6rem; }
+.en-asg-grupo { display: grid; gap: .15rem; border: 1px solid var(--line); border-radius: 10px; padding: .45rem .55rem; font-weight: 700; font-size: .88rem; color: var(--navy); }
+.en-asg-grupo input { font: inherit; font-weight: 600; width: 100%; box-sizing: border-box; padding: .3rem .45rem; border: 1px solid var(--line); border-radius: 7px; }
+.en-asg-grupo small { font-weight: 500; color: var(--muted); font-size: .75rem; }
+.en-asg-grupo.mal { border-color: var(--en-negativo); background: var(--en-negativo-suave); }
+.en-kpi .v.en-kpi-texto { font-size: 1.6rem; }

@@ -248,6 +248,8 @@ function describir(e: EntradaRegistro): string {
     case "reenvio_invitacion": return t.reg_reenvio(e.usuario, quien);
     case "desactivacion": return t.reg_desactivacion(e.usuario, quien);
     case "reactivacion": return t.reg_reactivacion(e.usuario, quien);
+    case "asignacion_docente": return t.reg_asignacion(e.usuario, String(d.curso ?? ""), String(d.asignaciones ?? "")) + (d.motivo ? ` · ${String(d.motivo)}` : "");
+    case "alumnos_por_grupo": return t.reg_alumnos(e.usuario, String(d.curso ?? ""), String(d.grupos ?? ""));
     case "eliminacion": return t.reg_eliminacion(e.usuario, quien, String(d.correo ?? ""));
     case "cambio_rol": {
       const despues = d.despues as Record<string, string>;

@@ -22,10 +22,11 @@ import { NuevaContrasena } from "./vistas/NuevaContrasena";
 import { Panel } from "./vistas/Panel";
 import { Personal } from "./vistas/Personal";
 import { Usuarios } from "./vistas/Usuarios";
+import { Asignacion } from "./vistas/Asignacion";
 
 const TEXTO_MENU: Record<Seccion, string> = {
   "/": t.nav_inicio, "/alumnos": t.nav_alumnos, "/familias": t.nav_familias, "/personal": t.nav_personal,
-  "/informes": t.nav_informes, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
+  "/informes": t.nav_informes, "/asignacion": t.nav_encuestas, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
 };
 
 export function App() {
@@ -118,10 +119,11 @@ export function App() {
     : ruta.seccion === "/personal" ? <Personal />
     : ruta.seccion === "/informes" ? <InformesPorPersona perfil={perfil} nivel={ruta.nivel ?? "profesores"} />
     : ruta.seccion === "/encuestas" ? <Encuestas id={ruta.id} pestana={ruta.pestana} />
+    : ruta.seccion === "/asignacion" ? <Asignacion curso={ruta.curso!} />
     : ruta.seccion === "/otras" ? <OtrasEncuestas perfil={perfil} />
     : <Usuarios perfil={perfil} />;
   return (
-    <Marco ruta={ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}>
+    <Marco ruta={ruta.seccion === "/asignacion" ? "/encuestas" : ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}>
       {perfil.rol === "administrador" && mfaObligatorio === false && <p className="en-aviso-entorno" role="note">{t.mfa_desactivado_local}</p>}
       <ProveedorCargados cargados={cargados}><ProveedorAyuda>{vista}</ProveedorAyuda></ProveedorCargados>
     </Marco>

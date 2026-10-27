@@ -527,3 +527,16 @@ Las vistas de la Fase 1 están hechas para los cuestionarios de satisfacción de
 - Comprobado: la validación de 2025/26 es idéntica; 459 tests pgTAP (25 en `15_fase2_otras.sql`) y 45 del frontend.
 
 **Alumnos de PAI (decidido el 26/10/2026, opción 2):** en 2025/26 había tres encuestas de satisfacción que se solapan (asignaturas de Y6 a Y9, competencias de Y6 a Y10 y asignaturas de Y10). La regla de alumnos se aplica solo a conjuntos de niveles iguales (migración 31), así que las tres se pueden volver a publicar. La propuesta de cuestionarios recomienda al colegio unificarlas en una encuesta por alumno (Y6 a Y9 y Y10).
+
+## 13. Asignación docente (aprobada el 27/10/2026 y construida: migración 32)
+
+Pantalla por curso en Encuestas (botón «Asignación docente 2026/27», `#/asignacion/2026-27`), solo administración.
+
+- **Entrada:** la plantilla del curso (se descarga rellena con lo que hay, con listas de grupos, asignaturas y departamentos, y hoja «Alumnos») o el listado de Alexia (hojas «Detalle docente», «Docentes» y «Tutores»). El Excel se lee en el navegador; el fichero no se sube ni se guarda. El formato de Alexia se validará con el libro de 2026/27 (pendiente de que el colegio confirme si es la exportación tal cual).
+- **Correspondencia de Alexia:** materia de Alexia a pregunta de cada encuesta, por código de cuestionario (`correspondencia_materia`, copiada de 2025/26). Cada materia va a las preguntas de **todas** las encuestas de alumnos del grupo. Las materias nuevas se deciden en la vista previa («va a la pregunta…» o «no se pregunta») y la elección se guarda.
+- **Vista previa (no escribe nada):** docentes nuevos, que dejan de tener clases o cambian (nombre, departamento, situación), docentes sin departamento (se eligen ahí), grupos y asignaturas sin docente, codocencias, materias, alumnos por grupo que cambian, y errores fila a fila. Los errores, las materias sin decidir y los docentes sin departamento bloquean «Aplicar»; codocencias y materias «no se pregunta» solo informan.
+- **Aplicar:** sustituye toda la asignación del curso en una operación y queda en el registro (formato y recuentos; no el nombre del fichero). Con alguna encuesta del curso publicada o cerrada, la web no aplica: solo Niage con `etl/cargar_asignaciones.py --aplicar --motivo "…"`, que usa la misma comprobación del servidor y deja el motivo en el registro.
+- **Departamento por curso** (`docente_curso`): los informes de 2025/26 siguen leyendo el de la ficha de la persona, que solo se actualiza cuando apunta al mismo curso. Pendiente: que los informes de 2026/27 lean el departamento por curso.
+- **Alumnos por grupo** (`grupo.alumnos`): tope de cada enlace = alumnos más un 10 %, mínimo 2. Se editan en la misma pantalla o llegan con el fichero; al cambiar, se recalculan los topes de los enlaces de encuestas en borrador, y los enlaces nuevos nacen con su tope. La vista previa avisa de grupos con 0 alumnos o con menos de la mitad que antes.
+- **Prueba con el listado real de 2025/26 (27/10/2026):** la vía nueva carga la misma asignación que la antigua (799 filas, misma huella). Al subir el listado de Alexia a 2026/27 salen 1.114: las 799 más 315 de las encuestas de competencias de PAI, que el conversor de 2025/26 no aplicaba porque asignaba una sola encuesta por grupo (decisión pendiente sobre 2025/26).
+

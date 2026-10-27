@@ -11,7 +11,7 @@
 //   #/usuarios                          Solo administradores
 
 export type Rol = "administrador" | "direccion" | "coordinacion";
-export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/informes" | "/otras" | "/encuestas" | "/usuarios";
+export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/usuarios";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores";
 /** Pestañas del editor de una encuesta. */
 export type Pestana = "contenido" | "enlaces" | "publicacion" | "seguimiento";
@@ -26,10 +26,13 @@ export interface Ruta {
   /** Cuestionario abierto en el editor de encuestas, y su pestaña (por defecto, Contenido). */
   id?: number;
   pestana?: Pestana;
+  /** Curso de la asignación docente («2026/27»). */
+  curso?: string;
 }
 
 export function aHash(r: Ruta): string {
   if (r.seccion === "/informes") return `#/informes/${r.nivel}`;
+  if (r.seccion === "/asignacion") return `#/asignacion/${(r.curso ?? "").replace("/", "-")}`;
   if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}${r.pestana && r.pestana !== "contenido" ? `/${r.pestana}` : ""}`;
   return `#${r.seccion}`;
 }
@@ -40,7 +43,7 @@ export function nivelesPermitidos(rol: Rol): Nivel[] {
 }
 
 export function permitida(r: Ruta, rol: Rol): boolean {
-  if (r.seccion === "/usuarios" || r.seccion === "/encuestas") return rol === "administrador";
+  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion") return rol === "administrador";
   if (r.seccion === "/personal") return rol !== "coordinacion";
   if (r.seccion === "/informes") return !!r.nivel && nivelesPermitidos(rol).includes(r.nivel);
   return true;
@@ -70,6 +73,11 @@ export function leerRuta(hash: string, rol: Rol): Ruta {
   if (partes[0] === "personal") {
     // La coordinación solo tiene los informes de sus profesores.
     return rol === "coordinacion" ? informes("profesores", rol) : { seccion: "/personal" };
+  }
+  if (partes[0] === "asignacion") {
+    const curso = /^\d{4}-\d{2}$/.test(partes[1] ?? "") ? partes[1].replace("-", "/") : undefined;
+    const r: Ruta = curso ? { seccion: "/asignacion", curso } : { seccion: "/encuestas" };
+    return permitida(r, rol) ? r : { seccion: "/" };
   }
   if (partes[0] === "encuestas") {
     const id = Number(partes[1]);
