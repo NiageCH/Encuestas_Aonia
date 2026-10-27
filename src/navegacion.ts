@@ -11,7 +11,7 @@
 //   #/usuarios                          Solo administradores
 
 export type Rol = "administrador" | "direccion" | "coordinacion";
-export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/usuarios";
+export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/usuarios";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores";
 /** Pestañas del editor de una encuesta. */
 export type Pestana = "contenido" | "enlaces" | "publicacion" | "seguimiento";
@@ -32,7 +32,7 @@ export interface Ruta {
 
 export function aHash(r: Ruta): string {
   if (r.seccion === "/informes") return `#/informes/${r.nivel}`;
-  if (r.seccion === "/asignacion") return `#/asignacion/${(r.curso ?? "").replace("/", "-")}`;
+  if (r.seccion === "/asignacion" || r.seccion === "/responsables") return `#${r.seccion}/${(r.curso ?? "").replace("/", "-")}`;
   if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}${r.pestana && r.pestana !== "contenido" ? `/${r.pestana}` : ""}`;
   return `#${r.seccion}`;
 }
@@ -43,7 +43,7 @@ export function nivelesPermitidos(rol: Rol): Nivel[] {
 }
 
 export function permitida(r: Ruta, rol: Rol): boolean {
-  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion") return rol === "administrador";
+  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion" || r.seccion === "/responsables") return rol === "administrador";
   if (r.seccion === "/personal") return rol !== "coordinacion";
   if (r.seccion === "/informes") return !!r.nivel && nivelesPermitidos(rol).includes(r.nivel);
   return true;
@@ -66,7 +66,7 @@ export function leerRuta(hash: string, rol: Rol): Ruta {
   const nivel = (x: string | undefined) => (NIVELES.includes(x as Nivel) ? (x as Nivel) : undefined);
   // Direcciones antiguas
   if (partes[0] === "profesorado") return informes("profesores", rol);
-  if (partes[0] === "responsables") return informes("direccion", rol);
+  if (partes[0] === "responsables" && !/^\d{4}-\d{2}$/.test(partes[1] ?? "")) return informes("direccion", rol);
   if (partes[0] === "personal" && partes[1] === "informes") return informes(nivel(partes[2]), rol);
   // Actuales
   if (partes[0] === "informes") return informes(nivel(partes[1]), rol);
@@ -74,9 +74,9 @@ export function leerRuta(hash: string, rol: Rol): Ruta {
     // La coordinación solo tiene los informes de sus profesores.
     return rol === "coordinacion" ? informes("profesores", rol) : { seccion: "/personal" };
   }
-  if (partes[0] === "asignacion") {
+  if (partes[0] === "asignacion" || partes[0] === "responsables") {
     const curso = /^\d{4}-\d{2}$/.test(partes[1] ?? "") ? partes[1].replace("-", "/") : undefined;
-    const r: Ruta = curso ? { seccion: "/asignacion", curso } : { seccion: "/encuestas" };
+    const r: Ruta = curso ? { seccion: `/${partes[0]}` as Seccion, curso } : { seccion: "/encuestas" };
     return permitida(r, rol) ? r : { seccion: "/" };
   }
   if (partes[0] === "encuestas") {

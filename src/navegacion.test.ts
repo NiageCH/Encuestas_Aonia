@@ -27,6 +27,11 @@ describe("gestión de encuestas (Fase 2)", () => {
     expect(ir("#/asignacion/2026-27", "direccion")).toBe("#/");
     expect(ir("#/asignacion/2026-27", "coordinacion")).toBe("#/");
   });
+  it("responsables del curso, solo administración", () => {
+    expect(ir("#/responsables/2026-27", "administrador")).toBe("#/responsables/2026-27");
+    expect(ir("#/responsables", "administrador")).toBe("#/informes/direccion");   // dirección antigua
+    expect(ir("#/responsables/2026-27", "direccion")).toBe("#/");
+  });
   it("con la pestaña del editor en la dirección", () => {
     expect(ir("#/encuestas/12/publicacion", "administrador")).toBe("#/encuestas/12/publicacion");
     expect(ir("#/encuestas/12/enlaces", "administrador")).toBe("#/encuestas/12/enlaces");

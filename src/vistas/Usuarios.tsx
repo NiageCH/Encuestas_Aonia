@@ -249,10 +249,17 @@ function describir(e: EntradaRegistro): string {
     case "desactivacion": return t.reg_desactivacion(e.usuario, quien);
     case "reactivacion": return t.reg_reactivacion(e.usuario, quien);
     case "asignacion_docente": return t.reg_asignacion(e.usuario, String(d.curso ?? ""), String(d.asignaciones ?? ""))
-      + (Array.isArray(d.grupos_nuevos) ? t.reg_grupos_nuevos((d.grupos_nuevos as unknown as string[]).join(", ")) : "") + (d.motivo ? ` · ${String(d.motivo)}` : "");
+      + (Array.isArray(d.grupos_nuevos) ? t.reg_grupos_nuevos((d.grupos_nuevos as unknown as string[]).join(", ")) : "")
+      + (Array.isArray(d.asignaturas_nuevas) ? t.reg_asignaturas_nuevas((d.asignaturas_nuevas as unknown as string[]).join(", ")) : "") + (d.motivo ? ` · ${String(d.motivo)}` : "");
     case "grupo_creado": return t.reg_grupo_creado(e.usuario, String(d.curso ?? ""), String(d.grupo ?? ""));
     case "grupo_retirado": return t.reg_grupo_retirado(e.usuario, String(d.curso ?? ""), String(d.grupo ?? ""));
     case "grupos_confirmados": return t.reg_grupos_confirmados(e.usuario, String(d.codigo ?? ""));
+    case "asignatura_creada": return t.reg_asignatura(e.usuario, "creado", `${String(d.asignatura ?? "")} en ${String(d.curso ?? "")}`);
+    case "asignatura_renombrada": return t.reg_asignatura(e.usuario, d.unida ? "unido" : "renombrado", `${String(d.antes ?? "")} → ${String(d.despues ?? "")} (${String(d.curso ?? "")})`);
+    case "asignatura_borrada": return t.reg_asignatura(e.usuario, "borrado", `${String(d.asignatura ?? "")} de ${String(d.curso ?? "")}`);
+    case "departamento_creado": return t.reg_departamento(e.usuario, "creado", String(d.departamento ?? ""), String(d.curso ?? ""));
+    case "departamento_retirado": return t.reg_departamento(e.usuario, "retirado", String(d.departamento ?? ""), String(d.curso ?? ""));
+    case "responsables": return t.reg_responsables(e.usuario, String(d.curso ?? ""), String(d.cambios ?? ""));
     case "alumnos_por_grupo": return t.reg_alumnos(e.usuario, String(d.curso ?? ""), String(d.grupos ?? ""));
     case "eliminacion": return t.reg_eliminacion(e.usuario, quien, String(d.correo ?? ""));
     case "cambio_rol": {

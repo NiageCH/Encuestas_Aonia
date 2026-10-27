@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectarFormato, ErrorFormato, leerAlexia, leerPlantilla, partirNombre } from "./asignacionExcel";
+import { detectarFormato, ErrorFormato, leerAlexia, leerPlantilla, nombrePropuesto, partirNombre } from "./asignacionExcel";
 
 describe("asignación docente desde Excel", () => {
   it("reconoce el formato por sus hojas", () => {
@@ -49,5 +49,12 @@ describe("asignación docente desde Excel", () => {
     expect(partirNombre("Ana Pérez Gómez", "ana.perez@colegio.es")).toEqual(["Ana", "Pérez Gómez"]);
     expect(partirNombre("José Antonio Ruiz de la Peña", "joseantonio.ruizdelapenna@colegio.es")).toEqual(["José Antonio", "Ruiz de la Peña"]);
     expect(partirNombre("Laura Martín Sanz", "lmartin@colegio.es")).toEqual(["Laura", "Martín Sanz"]);
+  });
+});
+
+describe("nombre propuesto para una asignatura nueva", () => {
+  it("sin el sufijo de nivel y con mayúscula inicial", () => {
+    expect(nombrePropuesto("Programación-Y7")).toBe("Programación");
+    expect(nombrePropuesto("aprendizaje  interdisciplinario - Y10")).toBe("Aprendizaje interdisciplinario");
   });
 });

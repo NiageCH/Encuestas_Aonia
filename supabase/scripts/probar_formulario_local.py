@@ -34,7 +34,9 @@ def preparar() -> str:
 
 
 def limpiar() -> None:
-    sql(f"delete from public.cuestionario where curso_id = (select id from public.curso where nombre = '{CURSO}')")
+    # Al duplicar a otro curso también se copian asignaturas, departamentos y responsables: se borran con él.
+    for tabla in ("cuestionario", "cargo", "asignatura", "departamento"):
+        sql(f"delete from public.{tabla} where curso_id = (select id from public.curso where nombre = '{CURSO}')")
     sql(f"delete from public.curso where nombre = '{CURSO}'")
 
 

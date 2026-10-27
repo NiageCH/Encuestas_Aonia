@@ -15,7 +15,7 @@ export interface EntradaAsignacion {
   alumnos: { fila: number; grupo: string; alumnos: string }[];
   situaciones: Record<string, "alta" | "baja">;
   departamentos?: Record<string, string>;
-  correspondencias?: { cuestionario: string; materia: string; asignatura: string | null }[];
+  correspondencias?: { cuestionario: string; materia: string; asignatura: string | null; nueva?: boolean }[];
 }
 
 export const COLUMNAS_PLANTILLA = ["Curso", "Grupo", "Asignatura", "Apellidos", "Nombre", "Correo", "Departamento"];
@@ -147,4 +147,10 @@ export function partirNombre(completo: string, correo: string): [string, string]
   }
   const corte = partes.length <= 3 ? 1 : 2;
   return [partes.slice(0, corte).join(" "), partes.slice(corte).join(" ")];
+}
+
+/** Nombre propuesto para una asignatura nueva: la materia de Alexia sin el sufijo de nivel («Programación-Y7»). */
+export function nombrePropuesto(materia: string): string {
+  const n = materia.replace(/-\s*Y\d{1,2}\s*$/i, "").replace(/\s+/g, " ").trim();
+  return n.charAt(0).toLocaleUpperCase("es") + n.slice(1);
 }

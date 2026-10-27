@@ -470,3 +470,13 @@ h1 .en-estado-enc { font-size: .9rem; margin-left: .4rem; }
 @media (max-width: 640px) {
   .en-grupos-lista { margin-left: 0; }
 }
+
+/* Asignaturas, departamentos y responsables del curso */
+.en-sum-titulo { display: inline; margin: 0; }
+.en-asg-paso > details > summary { cursor: pointer; }
+.en-asg-nueva { display: block; margin-top: .35rem; width: 100%; max-width: 22rem; box-sizing: border-box; font: inherit; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 7px; }
+.en-asg-renombrar { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.en-asg-renombrar input { font: inherit; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 7px; min-width: 14rem; }
+.en-rsp-tabla td:first-child { width: 34%; }
+.en-rsp-otra { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+.en-rsp-otra input { font: inherit; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 7px; flex: 1 1 9rem; }

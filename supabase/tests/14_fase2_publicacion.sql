@@ -38,15 +38,15 @@ select public.admin_duplicar_curso('2000/01', '2001/02');
 do $$
 declare v smallint := (select id from public.curso where nombre = '2001/02'); a_mat integer; a_len integer;
 begin
-  insert into public.asignatura (curso_id, nombre) values (v, 'Matemáticas') returning id into a_mat;
-  insert into public.asignatura (curso_id, nombre) values (v, 'Lengua') returning id into a_len;
+  -- Al duplicar ya se copiaron las asignaturas y los departamentos del curso anterior.
+  select id into a_mat from public.asignatura where curso_id = v and nombre = 'Matemáticas';
+  select id into a_len from public.asignatura where curso_id = v and nombre = 'Lengua';
   insert into public.grupo (curso_id, etapa, nivel, nombre) values (v, 'pai', 'Y7', 'Y7 A'), (v, 'pai', 'Y7', 'Y7 B'), (v, 'pai', 'Y8', 'Y8 A');
   insert into public.asignacion_docente (curso_id, grupo_id, asignatura_id, docente_id)
     select v, g.id, a_mat, (select id from public.persona_responsable where correo = 'docente.uno@ejemplo.test') from public.grupo g where g.curso_id = v;
   insert into public.asignacion_docente (curso_id, grupo_id, asignatura_id, docente_id)
     select v, g.id, a_len, d.id from public.grupo g, public.persona_responsable d
     where g.curso_id = v and g.nombre = 'Y7 B' and d.correo in ('docente.uno@ejemplo.test', 'docente.dos@ejemplo.test');
-  insert into public.departamento (curso_id, nombre) values (v, 'Ciencias');
 end $$;
 
 -- Enlaces ----------------------------------------------------------------------------------------------------------

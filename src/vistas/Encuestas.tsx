@@ -82,7 +82,10 @@ function ListaEncuestas() {
         <section key={curso}>
           <div className="en-curso-cab">
             <h2 className="section-title">{t.enc_curso(curso)}</h2>
-            <a className="btn" href={aHash({ seccion: "/asignacion", curso })}>🧑‍🏫 {t.asg_boton(curso)}</a>
+            <span className="en-botonera">
+              <a className="btn" href={aHash({ seccion: "/asignacion", curso })}>🧑‍🏫 {t.asg_boton(curso)}</a>
+              <a className="btn" href={aHash({ seccion: "/responsables", curso })}>🧭 {t.rsp_boton(curso)}</a>
+            </span>
           </div>
           {cobertura[curso] && <ResumenGrupos curso={curso} cobertura={cobertura[curso]} />}
           <div className="tbl-wrap">
