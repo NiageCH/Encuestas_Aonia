@@ -123,3 +123,12 @@ describe("selector de curso de las vistas de resultados", () => {
     expect(elegirCurso("2025/26", null, [])).toBeNull();
   });
 });
+
+describe("registro de descargas", () => {
+  it("pestaña de Accesos, solo para administración", () => {
+    expect(ir("#/usuarios/descargas", "administrador")).toBe("#/usuarios/descargas");
+    expect(ir("#/usuarios/otra", "administrador")).toBe("#/usuarios");
+    expect(ir("#/usuarios/descargas", "direccion")).toBe("#/");
+    expect(ir("#/usuarios/descargas", "coordinacion")).toBe("#/");
+  });
+});

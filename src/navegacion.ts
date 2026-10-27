@@ -9,7 +9,7 @@
 //   #/otras                             Otras encuestas (las que no son de satisfacción), si hay alguna
 //   #/encuestas[/<id>]                  Gestión de encuestas (Fase 2): solo administradores
 //   #/campana/<curso>                   Campaña de un curso: participación para todos; preparación, solo administradores
-//   #/usuarios                          Solo administradores
+//   #/usuarios[/descargas]              Solo administradores: personas y actividad, o el registro de descargas
 //
 // Las vistas de resultados e informes llevan el curso elegido en el selector: #/alumnos?curso=2026-27.
 
@@ -33,6 +33,8 @@ export interface Ruta {
   curso?: string;
   /** Curso elegido en el selector de las vistas de resultados («2026/27»). */
   cursoVista?: string;
+  /** En Accesos: la pestaña del registro de descargas. */
+  descargas?: boolean;
 }
 
 /** Secciones con resultados de un curso: las que llevan el selector de curso. */
@@ -42,6 +44,7 @@ const conCurso = (r: Ruta, hash: string) => hash +
   (r.cursoVista && CON_CURSO.includes(r.seccion) ? `?curso=${r.cursoVista.replace("/", "-")}` : "");
 
 export function aHash(r: Ruta): string {
+  if (r.seccion === "/usuarios" && r.descargas) return "#/usuarios/descargas";
   if (r.seccion === "/informes") return conCurso(r, `#/informes/${r.nivel}`);
   if (r.seccion === "/asignacion" || r.seccion === "/responsables" || r.seccion === "/campana") return `#${r.seccion}/${(r.curso ?? "").replace("/", "-")}`;
   if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}${r.pestana && r.pestana !== "contenido" ? `/${r.pestana}` : ""}`;
@@ -114,6 +117,7 @@ function leerSeccion(hash: string, rol: Rol): Ruta {
     const r: Ruta = Number.isInteger(id) && id > 0 ? { seccion: "/encuestas", id, ...(pestana ? { pestana } : {}) } : { seccion: "/encuestas" };
     return permitida(r, rol) ? r : { seccion: "/" };
   }
-  const r: Ruta = ["alumnos", "familias", "usuarios", "otras"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
+  const r: Ruta = partes[0] === "usuarios" && partes[1] === "descargas" ? { seccion: "/usuarios", descargas: true }
+    : ["alumnos", "familias", "usuarios", "otras"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
   return permitida(r, rol) ? r : { seccion: "/" };
 }
