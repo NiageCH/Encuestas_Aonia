@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./cliente", () => ({ supabase: {}, CURSO: "2025/26" }));
+vi.mock("./cliente", () => ({ supabase: {}, curso: () => "2025/26" }));
 import { clasificarRechazo } from "./formulario";
 
 describe("rechazos del envío del formulario", () => {

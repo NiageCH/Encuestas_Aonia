@@ -8,6 +8,7 @@ import type { DetallePregunta, Fila } from "../data/resultados";
 import * as f from "../formato";
 import { t } from "../i18n";
 import { base, C, Cabecera, Pie, textoOculto } from "./comun";
+import { curso } from "../data/cliente";
 
 const s = StyleSheet.create({
   kpis: { flexDirection: "row", gap: 8, marginTop: 12 },
@@ -124,7 +125,7 @@ export function InformeNivelPdf({ eyebrow, titulo, subtitulo, secciones, alumnos
   return (
     <Document title={`${eyebrow} · ${titulo}`} author="Colegio Internacional de Sevilla, San Francisco de Paula" language="es">
       <Page size="A4" style={base.pagina}>
-        <Cabecera subtitulo={t.pdf_cab_resp} />
+        <Cabecera subtitulo={t.pdf_cab_resp(curso())} />
         <View style={base.cuerpo}>
           <Text style={base.eyebrow}>{eyebrow}</Text>
           <Text style={base.titulo}>{titulo}</Text>

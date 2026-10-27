@@ -4,12 +4,13 @@
 import { useEffect, useState } from "react";
 import { seguimiento, seguimientoLista, type Seguimiento } from "../data/encuestas";
 import { t } from "../i18n";
+import { aHash } from "../navegacion";
 
 export function Participacion() {
-  const [lista, setLista] = useState<{ titulo: string; s: Seguimiento }[]>([]);
+  const [lista, setLista] = useState<{ titulo: string; curso: string; s: Seguimiento }[]>([]);
   useEffect(() => {
     seguimientoLista()
-      .then((xs) => Promise.all(xs.map(async (x) => ({ titulo: x.titulo, s: await seguimiento(x.id) }))))
+      .then((xs) => Promise.all(xs.map(async (x) => ({ titulo: x.titulo, curso: x.curso, s: await seguimiento(x.id) }))))
       .then(setLista)
       .catch(() => setLista([]));
   }, []);
@@ -23,6 +24,9 @@ export function Participacion() {
           <li key={x.titulo}><span>{x.titulo}</span><b>{t.enc_total_recibidas(x.s.total)}</b></li>
         ))}
       </ul>
+      {[...new Set(lista.map((x) => x.curso))].map((c) => (
+        <p key={c} style={{ margin: ".6rem 0 0" }}><a href={aHash({ seccion: "/campana", curso: c })}>{t.cam_ver_participacion} {c} →</a></p>
+      ))}
     </section>
   );
 }

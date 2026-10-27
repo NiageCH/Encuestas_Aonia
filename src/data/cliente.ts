@@ -22,4 +22,8 @@ export const supabase = createClient(url, clave, {
   auth: { persistSession: true, autoRefreshToken: true },
 });
 
-export const CURSO = "2025/26";
+/** Curso que muestran las vistas de resultados e informes. Lo fija App con el selector de curso
+ *  (src/componentes/SelectorCurso.tsx) antes de pintar las vistas, que se vuelven a montar al cambiarlo. */
+let cursoVista = "2025/26";
+export const curso = () => cursoVista;
+export function fijarCurso(c: string) { cursoVista = c; }

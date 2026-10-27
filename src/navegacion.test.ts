@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aHash, leerRuta, menu, nivelesPermitidos, permitida } from "./navegacion";
+import { aHash, elegirCurso, leerRuta, menu, nivelesPermitidos, permitida } from "./navegacion";
 
 const ir = (hash: string, rol: "administrador" | "direccion" | "coordinacion") => aHash(leerRuta(hash, rol));
 
@@ -93,5 +93,33 @@ describe("navegación de dirección y administración", () => {
   it("una dirección desconocida lleva a inicio", () => {
     expect(ir("#/no-existe", "direccion")).toBe("#/");
     expect(ir("#access_token=x&type=invite", "direccion")).toBe("#/");
+  });
+});
+
+describe("selector de curso de las vistas de resultados", () => {
+  it("el curso va en la dirección de las vistas de resultados e informes", () => {
+    expect(ir("#/alumnos?curso=2026-27", "direccion")).toBe("#/alumnos?curso=2026-27");
+    expect(ir("#/?curso=2026-27", "direccion")).toBe("#/?curso=2026-27");
+    expect(ir("#/informes/equipos?curso=2026-27", "direccion")).toBe("#/informes/equipos?curso=2026-27");
+    expect(leerRuta("#/familias?curso=2026-27", "coordinacion").cursoVista).toBe("2026/27");
+  });
+  it("y se mantiene al llevar a la coordinación a la ruta permitida", () => {
+    expect(ir("#/personal?curso=2026-27", "coordinacion")).toBe("#/informes/profesores?curso=2026-27");
+  });
+  it("no en la gestión de encuestas ni con un curso mal escrito", () => {
+    expect(ir("#/encuestas?curso=2026-27", "administrador")).toBe("#/encuestas");
+    expect(ir("#/usuarios?curso=2026-27", "administrador")).toBe("#/usuarios");
+    expect(ir("#/alumnos?curso=2026", "direccion")).toBe("#/alumnos");
+  });
+  it("por defecto, el último curso con alguna encuesta cerrada", () => {
+    expect(elegirCurso(undefined, null, ["2025/26", "2026/27"])).toBe("2026/27");
+  });
+  it("el de la dirección manda sobre el último elegido, y los dos solo si están en la lista", () => {
+    expect(elegirCurso("2025/26", "2026/27", ["2025/26", "2026/27"])).toBe("2025/26");
+    expect(elegirCurso(undefined, "2025/26", ["2025/26", "2026/27"])).toBe("2025/26");
+    expect(elegirCurso("2030/31", "2029/30", ["2025/26", "2026/27"])).toBe("2026/27");
+  });
+  it("sin cursos con encuestas cerradas, ninguno", () => {
+    expect(elegirCurso("2025/26", null, [])).toBeNull();
   });
 });

@@ -496,3 +496,51 @@ h1 .en-estado-enc { font-size: .9rem; margin-left: .4rem; }
 .doc-table td:first-child { min-width: 14rem; }
 .en-tabla-prof th:not(:first-child), .en-tabla-prof td.n { min-width: 4.5rem; }
 .en-lista-puntos li > span:not(.en-orden) { min-width: 9rem; }
+/* Selector de curso de las vistas de resultados (Fase 2): dentro de la cabecera, con el mismo tono */
+.en-curso-eyebrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: .3rem; }
+.en-curso-select { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; background: #fff;
+  border: 1px solid var(--line); border-radius: 6px; padding: .1rem .35rem; cursor: pointer; }
+/* Campaña de un curso (Fase 2) */
+.en-cam-copiado { margin: 1rem 0; border-left: 4px solid var(--en-positivo); }
+.en-cam-siguientes { margin: .3rem 0 0; padding-left: 1.3rem; display: grid; gap: .25rem; }
+.en-cam-pasos, .en-cam-avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.en-cam-pasos li { display: flex; gap: .6rem; align-items: baseline; }
+.en-cam-marca { flex: none; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; font-weight: 800; font-size: .8rem; border: 1px solid; color: var(--en-texto); }
+.en-cam-pasos li.ok .en-cam-marca { background: var(--en-positivo-suave); border-color: var(--en-positivo); }
+.en-cam-pasos li.falta .en-cam-marca { background: var(--en-negativo-suave); border-color: var(--en-negativo); }
+.en-cam-avisos > li { background: var(--en-neutro-suave); border-left: 4px solid var(--en-neutro); border-radius: 8px; padding: .45rem .7rem; color: var(--en-texto); }
+.en-cam-avisos ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.en-cam-ok { color: var(--en-positivo); font-weight: 700; white-space: nowrap; }
+.en-cam-falta { color: var(--en-texto); font-weight: 700; text-decoration-color: var(--en-negativo); text-decoration-thickness: 2px; }
+summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decoration-color: var(--en-negativo); }
+.en-cam-problemas ul { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .85rem; min-width: 16rem; }
+.en-tabla-cam td, .en-tabla-cam th { vertical-align: top; }
+.en-tabla-cam td.n, .en-tabla-part td.n, .en-cam-participacion td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.en-cam-bloque { margin-top: 1rem; display: grid; gap: .5rem; }
+.en-cam-confirmar { display: grid; gap: .5rem; }
+.en-cam-participacion { margin-top: 1.4rem; }
+.en-chip-menos5 { display: inline-block; margin-left: .45rem; font-size: .72rem; font-weight: 700; border-radius: 999px; padding: .05rem .5rem;
+  background: var(--en-negativo-suave); border: 1px solid var(--en-negativo); color: var(--en-texto); vertical-align: middle; }
+.en-tabla-part tr.en-menos5 td:first-child { box-shadow: inset 4px 0 0 var(--en-negativo); }
+@media (max-width: 760px) {
+  .en-tabla-apilada thead { display: none; }
+  .en-tabla-apilada, .en-tabla-apilada tbody, .en-tabla-apilada tr { display: block; width: 100%; }
+  .en-tabla-apilada tr { display: flex; flex-wrap: wrap; gap: .25rem .9rem; border-bottom: 1px solid var(--line); padding: .55rem .7rem; }
+  .en-tabla-apilada td { display: block; border: 0; padding: 0; background: none !important; text-align: left !important; }
+  .en-tabla-apilada td[data-etiqueta]::before { content: attr(data-etiqueta) ": "; font-weight: 600; color: var(--muted); font-size: .78rem; }
+  .en-tabla-apilada td[data-etiqueta=""]::before { content: none; }
+  .en-tabla-cam td:nth-child(2) { flex-basis: calc(100% - 2rem); }
+  .en-tabla-cam td:nth-child(2)::before, .en-tabla-part td:first-child::before { content: none; }
+  .en-tabla-part td:first-child { flex-basis: 100%; }
+  .en-tabla-part tr.en-menos5 td:first-child { box-shadow: none; }
+  .en-tabla-part tr.en-menos5 { box-shadow: inset 4px 0 0 var(--en-negativo); padding-left: 1rem; }
+  .en-cam-problemas ul { min-width: 0; }
+}
+.en-cam-seccion { margin: 1rem 0; }
+.en-tabla-cam th:first-child, .en-tabla-cam td:first-child { width: 2.4rem; }
+/* Las acciones en bloque no son irreversibles como cerrar: confirmación en tono neutro */
+.en-cerrar-confirmar.en-cam-confirmar { background: var(--en-neutro-suave); border-color: color-mix(in srgb, var(--en-neutro) 35%, #fff); border-left-color: var(--en-neutro); }
+/* Encuestas abiertas en Inicio: títulos largos y la cifra sin partir */
+.en-participacion .en-seg-lista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.en-seg-lista li > span { min-width: 0; }
+.en-seg-lista li > b { white-space: nowrap; text-align: right; }

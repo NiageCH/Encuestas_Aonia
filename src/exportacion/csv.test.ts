@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 // El cliente de Supabase necesita el navegador; aquí solo hace falta el curso.
-vi.mock("../data/cliente", () => ({ CURSO: "2025/26" }));
+vi.mock("../data/cliente", () => ({ curso: () => "2025/26" }));
 
 import type { Fila } from "../data/resultados";
 import { t } from "../i18n";

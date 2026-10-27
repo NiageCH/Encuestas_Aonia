@@ -8,6 +8,7 @@ import { cabecera, numeroCsv } from "./csv";
 import type { Exportacion, Tabla, Valor } from "./modelo";
 import { mayusculaInicial } from "../formato";
 import { sinCortes } from "../rangos";
+import { curso } from "../data/cliente";
 
 const s = StyleSheet.create({
   datos: { marginTop: 10, padding: 8, borderRadius: 6, backgroundColor: C.bg },
@@ -100,11 +101,11 @@ export function ExportacionPdf({ exportacion, generado, aviso }: { exportacion: 
   return (
     <Document title={`${t.brand_title} · ${exportacion.titulo}`} author={t.colegio} language="es">
       <Page size="A4" style={base.pagina}>
-        <Cabecera subtitulo={t.exp_pdf_sub} />
+        <Cabecera subtitulo={t.exp_pdf_sub(curso())} />
         {/* Aire bajo la cabecera también en las páginas siguientes */}
         <View fixed style={{ height: 8 }} />
         <View style={base.cuerpo}>
-          <Text style={base.eyebrow}>{t.exp_pdf_eyebrow}</Text>
+          <Text style={base.eyebrow}>{t.exp_pdf_eyebrow(curso())}</Text>
           <Text style={base.titulo}>{exportacion.titulo}</Text>
           <View style={s.datos}>
             {cabecera(exportacion, generado, aviso).map(([k, v]) => (

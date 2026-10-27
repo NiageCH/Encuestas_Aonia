@@ -1,15 +1,16 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { ProveedorAyuda } from "./componentes/Ayuda";
 import { Migas } from "./componentes/Marco";
 import { ProveedorCargados, SinResultados } from "./componentes/SinResultados";
 import { estadoDeError, hayResultados, nivelAcceso, puedeVerResultados, type EstadoCarga } from "./acceso";
 import { Marco, type Enlace } from "./componentes/Marco";
-import { tipoEnlace } from "./data/cliente";
+import { fijarCurso, tipoEnlace } from "./data/cliente";
+import { ProveedorCurso } from "./componentes/SelectorCurso";
 import { alCambiarSesion, mfaAdminObligatorio, miPerfil, salir, sesionActual, type Perfil } from "./data/sesion";
-import { colectivosCargados, otrasEncuestas, type Colectivo } from "./data/resultados";
+import { colectivosCargados, cursosConResultados, otrasEncuestas, type Colectivo, type CursoConResultados } from "./data/resultados";
 import { t } from "./i18n";
-import { aHash, leerRuta, menu, type Seccion } from "./navegacion";
+import { aHash, CON_CURSO, elegirCurso, leerRuta, menu, type Seccion } from "./navegacion";
 import { Acceso } from "./vistas/Acceso";
 import { Alumnos } from "./vistas/Alumnos";
 import { DobleFactor } from "./vistas/DobleFactor";
@@ -24,10 +25,18 @@ import { Personal } from "./vistas/Personal";
 import { Usuarios } from "./vistas/Usuarios";
 import { Asignacion } from "./vistas/Asignacion";
 import { Responsables } from "./vistas/Responsables";
+import { Campana } from "./vistas/Campana";
+
+/** Último curso elegido en el selector: solo una comodidad de este navegador (puede no estar disponible). */
+const CLAVE_CURSO = "encuestas.curso";
+const cursoRecordado = () => { try { return localStorage.getItem(CLAVE_CURSO); } catch { return null; } };
+const recordarCurso = (c: string) => { try { localStorage.setItem(CLAVE_CURSO, c); } catch { /* sin almacenamiento */ } };
+/** Sin ningún curso con encuestas cerradas, las vistas muestran el estado vacío de este. */
+const CURSO_INICIAL = "2025/26";
 
 const TEXTO_MENU: Record<Seccion, string> = {
   "/": t.nav_inicio, "/alumnos": t.nav_alumnos, "/familias": t.nav_familias, "/personal": t.nav_personal,
-  "/informes": t.nav_informes, "/asignacion": t.nav_encuestas, "/responsables": t.nav_encuestas, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
+  "/informes": t.nav_informes, "/asignacion": t.nav_encuestas, "/responsables": t.nav_encuestas, "/campana": t.nav_encuestas, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
 };
 
 export function App() {
@@ -39,6 +48,7 @@ export function App() {
   const [mfaObligatorio, setMfaObligatorio] = useState<boolean | undefined>(undefined);
   const [cargados, setCargados] = useState<EstadoCarga>({ estado: "cargando" });
   const [hayOtras, setHayOtras] = useState(false);
+  const [cursos, setCursos] = useState<CursoConResultados[] | undefined>(undefined);
 
   useEffect(() => {
     const alCambiar = () => { setHash(window.location.hash); document.getElementById("app")?.focus(); };
@@ -61,16 +71,41 @@ export function App() {
   // resultados: un administrador, después del doble factor. Se vuelve a preguntar cuando eso cambia (al pasar el código);
   // antes se preguntaba con la sesión todavía sin verificar y la respuesta vacía se quedaba como «no hay resultados».
   const listo = puedeVerResultados(perfil?.rol, perfil?.activo, mfaObligatorio, nivelAcceso(sesion?.access_token));
+  const rol = perfil?.rol ?? "coordinacion";
+  const rutaLeida = leerRuta(hash, rol);
+  const enResultados = CON_CURSO.includes(rutaLeida.seccion);
   useEffect(() => {
-    if (!listo) { setCargados({ estado: "cargando" }); setHayOtras(false); return; }
+    if (!listo) { setHayOtras(false); return; }
     let vigente = true;
-    colectivosCargados()
-      .then((c) => vigente && setCargados({ estado: "listo", colectivos: c }))
-      .catch((e) => vigente && setCargados(estadoDeError(e)));
     // «Otras encuestas» solo aparece en el menú si el usuario puede ver alguna.
     otrasEncuestas().then((l) => vigente && setHayOtras(l.length > 0)).catch(() => vigente && setHayOtras(false));
     return () => { vigente = false; };
   }, [listo, sesion?.user.id]);
+  // Cursos del selector: los que tienen alguna encuesta de satisfacción cerrada que ve el perfil. Se vuelven a pedir al
+  // entrar en las vistas de resultados desde otra sección: una encuesta cerrada en Encuestas añade su curso.
+  useEffect(() => {
+    if (!listo) { setCursos(undefined); return; }
+    if (!enResultados) return;
+    let vigente = true;
+    setCursos(undefined);
+    cursosConResultados()
+      .then((c) => vigente && setCursos(c))
+      .catch((e) => { if (vigente) { setCursos([]); setCargados(estadoDeError(e)); } });
+    return () => { vigente = false; };
+  }, [listo, sesion?.user.id, enResultados]);
+
+  // Curso de las vistas: el de la dirección, el último elegido o el último con alguna encuesta cerrada.
+  const curso = elegirCurso(rutaLeida.cursoVista, cursoRecordado(), (cursos ?? []).map((c) => c.curso)) ?? CURSO_INICIAL;
+  fijarCurso(curso);
+  const cursoListo = cursos !== undefined;
+  useEffect(() => {
+    if (!listo || !cursoListo) { setCargados({ estado: "cargando" }); return; }
+    let vigente = true;
+    colectivosCargados()
+      .then((c) => vigente && setCargados({ estado: "listo", colectivos: c }))
+      .catch((e) => vigente && setCargados(estadoDeError(e)));
+    return () => { vigente = false; };
+  }, [listo, cursoListo, curso, sesion?.user.id]);
 
   // Formulario de respuesta (Fase 2): se entra con el enlace del grupo, sin sesión.
   const enlace = /^#\/r\/([A-Za-z0-9_-]{16,})$/.exec(hash);
@@ -105,16 +140,25 @@ export function App() {
   }
 
   // Ruta y permisos (src/navegacion.ts): direcciones antiguas y lo que ve cada rol.
-  const ruta = leerRuta(hash, perfil.rol);
+  // Con más de un curso, el elegido va en la dirección de las vistas de resultados (y en los enlaces del menú).
+  const varios = (cursos ?? []).length > 1;
+  const conCurso = (r: typeof rutaLeida) => ({ ...r, cursoVista: varios && CON_CURSO.includes(r.seccion) ? curso : undefined });
+  const ruta = conCurso(rutaLeida);
   if (aHash(ruta) !== window.location.hash) window.history.replaceState(null, "", aHash(ruta));
-  const enlaces: Enlace[] = menu(perfil.rol).filter((s) => s !== "/otras" || hayOtras).map((s) => ({ ruta: s, texto: TEXTO_MENU[s] }));
+  const enlaces: Enlace[] = menu(perfil.rol).filter((s) => s !== "/otras" || hayOtras)
+    .map((s) => ({ ruta: s, texto: TEXTO_MENU[s], href: `#${s}${varios && CON_CURSO.includes(s) ? `?curso=${curso.replace("/", "-")}` : ""}` }));
+  const cambiarCurso = (c: string) => { recordarCurso(c); window.location.hash = aHash({ ...ruta, cursoVista: c }); };
+  if (CON_CURSO.includes(ruta.seccion) && !cursoListo) {
+    return <Marco ruta={ruta.seccion} enlaces={enlaces} usuario={usuario}><div className="page"><p className="en-cargando">{t.cargando}</p></div></Marco>;
+  }
 
   const visibles: Colectivo[] = perfil.rol === "coordinacion" ? ["alumnos", "familias"] : ["alumnos", "familias", "personal"];
   const hay = (...c: Colectivo[]) => hayResultados(cargados, c);
   const vacia = (titulo: string, colectivo?: Colectivo) => (
     <div className="page"><Migas actual={titulo} /><h1>{titulo}</h1><SinResultados colectivo={colectivo} /></div>
   );
-  const vista = ruta.seccion === "/" ? (hay(...visibles) ? <Panel perfil={perfil} /> : vacia(t.nav_inicio))
+  const vista = ruta.seccion === "/" ? (cargados.estado === "cargando" ? <div className="page"><p className="en-cargando">{t.cargando}</p></div>
+                                       : hay(...visibles) ? <Panel perfil={perfil} /> : vacia(t.nav_inicio))
     : ruta.seccion === "/alumnos" ? (hay("alumnos") ? <Alumnos perfil={perfil} /> : vacia(t.nav_alumnos, "alumnos"))
     : ruta.seccion === "/familias" ? (hay("familias") ? <Familias perfil={perfil} /> : vacia(t.nav_familias, "familias"))
     : ruta.seccion === "/personal" ? <Personal />
@@ -122,12 +166,17 @@ export function App() {
     : ruta.seccion === "/encuestas" ? <Encuestas id={ruta.id} pestana={ruta.pestana} />
     : ruta.seccion === "/asignacion" ? <Asignacion curso={ruta.curso!} />
     : ruta.seccion === "/responsables" ? <Responsables curso={ruta.curso!} />
+    : ruta.seccion === "/campana" ? <Campana curso={ruta.curso!} perfil={perfil} />
     : ruta.seccion === "/otras" ? <OtrasEncuestas perfil={perfil} />
     : <Usuarios perfil={perfil} />;
   return (
-    <Marco ruta={ruta.seccion === "/asignacion" || ruta.seccion === "/responsables" ? "/encuestas" : ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}>
+    <Marco ruta={ruta.seccion === "/asignacion" || ruta.seccion === "/responsables" ? "/encuestas"
+                 : ruta.seccion === "/campana" ? (perfil.rol === "administrador" ? "/encuestas" : "/") : ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}
+           curso={CON_CURSO.includes(ruta.seccion) ? curso : undefined}>
       {perfil.rol === "administrador" && mfaObligatorio === false && <p className="en-aviso-entorno" role="note">{t.mfa_desactivado_local}</p>}
-      <ProveedorCargados cargados={cargados}><ProveedorAyuda>{vista}</ProveedorAyuda></ProveedorCargados>
+      <ProveedorCurso valor={{ curso, cursos: cursos ?? [], cambiar: cambiarCurso }}>
+        <ProveedorCargados cargados={cargados}><ProveedorAyuda><Fragment key={curso}>{vista}</Fragment></ProveedorAyuda></ProveedorCargados>
+      </ProveedorCurso>
     </Marco>
   );
 }

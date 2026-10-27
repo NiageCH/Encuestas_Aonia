@@ -10,6 +10,8 @@ import { AVISO_VALIDACION } from "../ajustes";
 export interface Enlace {
   ruta: string;
   texto: string;
+  /** Dirección del enlace, si no es la de la ruta (las vistas de resultados llevan el curso). */
+  href?: string;
   pronto?: boolean;
 }
 
@@ -20,10 +22,12 @@ interface Props {
   aviso?: string | null;
   /** Formulario de respuesta (sin sesión): sin la franja de resultados en validación. */
   publico?: boolean;
+  /** Curso de las vistas de resultados, para el pie. */
+  curso?: string;
   children: ReactNode;
 }
 
-export function Marco({ ruta, enlaces, usuario, aviso, publico, children }: Props) {
+export function Marco({ ruta, enlaces, usuario, aviso, publico, curso, children }: Props) {
   const [menu, setMenu] = useState(false);
   return (
     <>
@@ -37,7 +41,7 @@ export function Marco({ ruta, enlaces, usuario, aviso, publico, children }: Prop
         {enlaces.length > 0 && (
           <nav className={`topnav${menu ? " open" : ""}`} id="topnav" aria-label={t.menu}>
             {enlaces.map((e) => (
-              <a key={e.ruta} href={`#${e.ruta}`} className={ruta === e.ruta ? "on" : undefined}
+              <a key={e.ruta} href={e.href ?? `#${e.ruta}`} className={ruta === e.ruta ? "on" : undefined}
                  aria-current={ruta === e.ruta ? "page" : undefined} onClick={() => setMenu(false)}>
                 {e.texto}
               </a>
@@ -65,7 +69,7 @@ export function Marco({ ruta, enlaces, usuario, aviso, publico, children }: Prop
           <a className="f-logo" href="https://colegiosfpaula.com/" target="_blank" rel="noopener">
             <img src={logoBlanco} alt="Colegio Internacional de Sevilla, San Francisco de Paula" width={200} height={70} />
           </a>
-          <div className="f-course"><strong>{t.brand_title}</strong><span>{t.f_sub}</span></div>
+          <div className="f-course"><strong>{t.brand_title}</strong><span>{curso ? t.f_sub(curso) : t.f_sub_sin_curso}</span></div>
           <div className="f-links">
             <a href="https://colegiosfpaula.com/" target="_blank" rel="noopener">{t.f_school} ↗</a>
             <a href="https://intranet-cis-sfp.vibetasking.site/" target="_blank" rel="noopener">{t.f_intranet} ↗</a>

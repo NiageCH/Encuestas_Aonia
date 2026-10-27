@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./cliente", () => ({ supabase: {}, CURSO: "2025/26" }));
+vi.mock("./cliente", () => ({ supabase: {}, curso: () => "2025/26" }));
 import { codigoDesde, cursoSiguiente, duracionMinutos, mover, type BloqueEditor, type PreguntaEditor } from "./encuestas";
 
 const p = (x: Partial<PreguntaEditor>): PreguntaEditor => ({

@@ -44,9 +44,9 @@ function ListaEncuestas() {
     if (!ultimoCerrado || !siguiente) return;
     setOcupado(true); setError(null); setAviso(null);
     try {
-      const n = await duplicarCurso(ultimoCerrado, siguiente);
-      setAviso(t.enc_preparado(n, siguiente));
-      await recargar();
+      await duplicarCurso(ultimoCerrado, siguiente);
+      // Lo copiado y los siguientes pasos están en la página de la campaña del curso nuevo.
+      window.location.hash = aHash({ seccion: "/campana", curso: siguiente });
     } catch (e) {
       setError((e as Error).message || t.error_datos);
     } finally {
@@ -83,6 +83,7 @@ function ListaEncuestas() {
           <div className="en-curso-cab">
             <h2 className="section-title">{t.enc_curso(curso)}</h2>
             <span className="en-botonera">
+              <a className="btn primary" href={aHash({ seccion: "/campana", curso })}>🗓️ {t.cam_boton(curso)}</a>
               <a className="btn" href={aHash({ seccion: "/asignacion", curso })}>🧑‍🏫 {t.asg_boton(curso)}</a>
               <a className="btn" href={aHash({ seccion: "/responsables", curso })}>🧭 {t.rsp_boton(curso)}</a>
             </span>

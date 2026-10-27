@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./cliente", () => ({ supabase: {}, CURSO: "2025/26" }));
+vi.mock("./cliente", () => ({ supabase: {}, curso: () => "2025/26" }));
 import { cerosIniciales, resolverReto } from "./formulario";
 
 const ceros = (hex: string) => cerosIniciales(Uint8Array.from(Buffer.from(hex, "hex")));

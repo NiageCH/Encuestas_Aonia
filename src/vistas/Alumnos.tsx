@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Barra, Indicador, IndicadorRecomendacion, ordenar, Recomendacion } from "../componentes/Graficos";
 import { Exportar } from "../componentes/Exportar";
 import { Migas } from "../componentes/Marco";
-import { CURSO } from "../data/cliente";
+import { curso } from "../data/cliente";
 import { textoParteOculta } from "../etiquetas";
 import {
   bloques as cargarBloques, cuestionarios as cargarCuestionarios, resultados,
@@ -17,6 +17,7 @@ import {
 } from "../exportacion/modelo";
 import * as f from "../formato";
 import { t } from "../i18n";
+import { CabeceraCurso } from "../componentes/SelectorCurso";
 
 interface Datos {
   personas: Fila;
@@ -128,7 +129,7 @@ export function Alumnos({ perfil }: { perfil: Perfil }) {
   return (
     <div className="page">
       <Migas actual={t.alu_titulo} />
-      <p className="eyebrow">{t.alu_eyebrow}</p>
+      <CabeceraCurso />
       <h1>🎒 {t.alu_titulo}</h1>
       <p className="lead">{t.alu_lead}</p>
 
@@ -162,7 +163,7 @@ export function Alumnos({ perfil }: { perfil: Perfil }) {
         <>
           {grupo && datos.personas.suprimido && (
             <p className="notice en-alerta">
-              {textoParteOculta(datos.personas.motivo, CURSO, "alumnos", grupo)} {t.alu_ver_referencia}
+              {textoParteOculta(datos.personas.motivo, curso(), "alumnos", grupo)} {t.alu_ver_referencia}
             </p>
           )}
           {datos.referencia && (

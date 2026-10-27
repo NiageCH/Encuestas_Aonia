@@ -15,6 +15,7 @@ import {
 import { etiquetaClase, ordenarClases } from "../etiquetas";
 import * as f from "../formato";
 import { t } from "../i18n";
+import { curso } from "../data/cliente";
 
 export function InformesProfesor({ perfil }: { perfil: Perfil }) {
   const [lista, setLista] = useState<Profesor[] | null>(null);
@@ -101,7 +102,7 @@ function Informe({ profesor }: { profesor: Profesor }) {
   return (
     <div className="en-informe">
       <div className="card">
-        <p className="eyebrow">{t.prof_informe}</p>
+        <p className="eyebrow">{t.prof_informe(curso())}</p>
         <h3 className="en-prof-nombre">{profesor.nombre} {profesor.apellidos}</h3>
         {profesor.departamento && <p className="en-hint">{t.prof_departamento}: {profesor.departamento}</p>}
         <BotonPdf profesor={profesor} />

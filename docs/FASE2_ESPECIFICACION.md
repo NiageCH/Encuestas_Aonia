@@ -400,11 +400,11 @@ Las respuestas recibidas **no** se registran una a una en el registro de activid
 1. El cuestionario pasa a `cerrada`.
 2. Se actualiza `respuestas_incompletas` (envíos con alguna pregunta sin contestar).
 3. Se rellena `pregunta_comun` desde el banco.
-4. Desde ese momento, las vistas de la Fase 1 muestran el curso 2026/27 con las mismas RPC, el mismo mínimo de 5 y la misma supresión complementaria. No cambia ninguna pantalla.
+4. Desde ese momento, las vistas de la Fase 1 muestran el curso 2026/27 con las mismas RPC, el mismo mínimo de 5 y la misma supresión complementaria, con el selector de curso (§16).
 
 ### 9.2 Cambio necesario en las RPC
 
-Un único cambio: `privado.resolver` (y las funciones que listan cuestionarios) solo consideran cuestionarios en estado `cerrada`. Con un test que lo garantiza (§10, paso 1). El selector de curso, que hoy no existe porque solo hay 2025/26, se añade en la Fase 3; mientras tanto, las vistas muestran el último curso cerrado.
+Un único cambio: `privado.resolver` (y las funciones que listan cuestionarios) solo consideran cuestionarios en estado `cerrada`. Con un test que lo garantiza (§10, paso 1). El selector de curso está construido (§16); la comparación entre cursos queda para la Fase 3.
 
 ### 9.3 Qué prepara para la Fase 3
 
@@ -563,3 +563,23 @@ Pantalla por curso en Encuestas (botón «Asignación docente 2026/27», `#/asig
 - Todo solo con administración y bloqueado con encuestas del curso publicadas o cerradas.
 - **Simulacro de campaña completo en local (27/10/2026):** informe en `datos_locales/informes/simulacro_campana_2026-27.md` y capturas en `datos_locales/capturas_simulacro/`. Lo más importante: las vistas y los informes tienen el curso fijo en 2025/26 (`src/data/cliente.ts`).
 
+## 16. Selector de curso en vistas e informes (aprobado el 27/10/2026 y construido: migración 37)
+
+- **Cursos que aparecen:** `public.cursos_con_resultados()` devuelve los cursos con alguna encuesta de satisfacción cerrada que ve el perfil (la coordinación, las del alumnado de su etapa y la de familias), con cuántas están cerradas y cuántas siguen abiertas. Antes cierra las que tienen el plazo vencido.
+- **Curso por defecto:** el de la dirección (`#/alumnos?curso=2026-27`), si no el último elegido en ese navegador y si no el último curso con alguna encuesta cerrada (`elegirCurso`, `src/navegacion.ts`).
+- **Dónde:** en la cabecera de Inicio, Alumnado, Familias, Personal e Informes por persona («Encuestas de satisfacción · 2026/27»), como desplegable si hay más de un curso. Los enlaces del menú llevan el curso. La lista se vuelve a pedir al entrar en las vistas de resultados desde otra sección (por ejemplo, después de cerrar una encuesta en Encuestas).
+- **Curso a medio cerrar:** aviso «Faltan por cerrar N encuestas de este curso; sus resultados aparecerán al cerrarlas». Inicio solo pide los colectivos con encuestas cerradas.
+- **Textos con el año:** pie, títulos, PDF, CSV y nombres de archivo (`Encuestas_2627_…`, `Informe_2627_…`) toman el curso elegido. La nota de quién contestó el bloque «Superiores» solo sale en 2025/26.
+- **Al cerrar:** «Sus resultados ya se ven en la plataforma, en el curso 2026/27» (en «Otras encuestas», si no es de satisfacción).
+- Fuera de alcance: la comparación entre cursos (Fase 3). Tests: `supabase/tests/21_fase2_selector_curso.sql` y `src/navegacion.test.ts`.
+
+## 17. Página «Campaña» por curso (aprobada el 27/10/2026 con ajustes y construida: migración 38)
+
+En `#/campana/2026-27`, con el botón «Campaña» de cada curso en Encuestas y el enlace «Ver la participación de toda la campaña» en las encuestas abiertas de Inicio. Al duplicar un curso, Encuestas lleva a esta página.
+
+- **Participación** (`campana_participacion`): la ven administración y dirección; la coordinación, solo las encuestas del alumnado de su etapa. Todo en lectura y solo recuentos: totales por colectivo, por encuesta, por grupo (respuestas, alumnado y porcentaje, de menor a mayor participación, sin umbral) y por día de toda la campaña (nunca por grupo). Los grupos con menos de 5 respuestas van marcados, con el aviso de que sus resultados saldrán ocultos si no llegan.
+- **Preparación** (`admin_campana`, solo administración): lo copiado del curso anterior y los siguientes pasos (mientras no hay nada publicado); pasos del curso (asignación, responsables, alumnado de los grupos y encuestas); avisos (grupos de una encuesta de satisfacción cuyo alumnado no llega a 5, grupos en dos encuestas o en ninguna, grupos sin enlace en su encuesta, periodos distintos); y una fila por encuesta con grupos, periodo, enlaces, lo que le falta para publicarse (cada cosa enlazada a su pestaña), estado y respuestas.
+- **Acciones en bloque** (solo administración), sobre las encuestas marcadas y con confirmación que dice a cuáles afecta y a cuáles no, y por qué: mismo periodo (solo borradores, todas o ninguna), generar enlaces (los de los borradores) y publicar las que estén listas (las demás, con su motivo). Llaman a las mismas funciones que el editor y dejan una entrada del registro por encuesta. Cerrar no se hace en bloque.
+- Las materias de Alexia sin decidir no se guardan (solo existen en la vista previa), así que no salen como aviso: la asignación no se aplica mientras queden.
+- Tests: `supabase/tests/22_fase2_campana.sql` y `src/periodos.test.ts`.
+- **Segundo simulacro de campaña (27/10/2026):** informe en `datos_locales/informes/simulacro_campana_2026-27_v2.md` y capturas en `datos_locales/capturas_campana/`.

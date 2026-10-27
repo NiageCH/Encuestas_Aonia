@@ -12,11 +12,15 @@ import { notaReuniones, responsablesEquipo, textoAlumnos, tituloAlumnosJefe, tit
 import { t } from "../i18n";
 import { InformeProfesorPdf } from "./InformeProfesorPdf";
 import { InformeNivelPdf, type AlumnosDepartamentoPdf, type DatosNivelPdf, type SeccionPdf } from "./InformeNivelPdf";
+import { curso } from "../data/cliente";
 
-/** Informe_2526_Apellidos_Nombre.pdf, sin acentos ni caracteres raros. */
+/** 2025/26 -> 2526, para los nombres de fichero. */
+const corto = () => curso().replace(/\D/g, "").slice(2);
+
+/** Informe_2526_Apellidos_Nombre.pdf (con el curso elegido), sin acentos ni caracteres raros. */
 export function nombreFichero(p: Profesor): string {
   const limpio = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
-  return `Informe_2526_${limpio(p.apellidos)}_${limpio(p.nombre)}.pdf`;
+  return `Informe_${corto()}_${limpio(p.apellidos)}_${limpio(p.nombre)}.pdf`;
 }
 
 async function blobInforme(p: Profesor, lote: boolean): Promise<Blob> {
@@ -55,7 +59,7 @@ export async function descargarLote(profesores: Profesor[], alProgresar: (hechos
     alProgresar(hechos, profesores.length);
   }
   if (hechos > 0) {
-    descargar(await zip.generateAsync({ type: "blob" }), "Informes_profesorado_2526.zip");
+    descargar(await zip.generateAsync({ type: "blob" }), `Informes_profesorado_${corto()}.zip`);
   }
   return hechos;
 }
@@ -69,7 +73,7 @@ const limpio = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 async function descargarNivel(nombre: string, datos: Omit<DatosNivelPdf, "generado">): Promise<void> {
   const doc = createElement(InformeNivelPdf, { ...datos, generado: new Date() });
   const blob = await pdf(doc as Parameters<typeof pdf>[0]).toBlob();
-  descargar(blob, `Informe_2526_${limpio(nombre)}.pdf`);
+  descargar(blob, `Informe_${corto()}_${limpio(nombre)}.pdf`);
 }
 
 /** PDF de un nivel de «Informes por persona» (Dirección, todo el Equipo de Individuación):
@@ -92,7 +96,7 @@ export async function descargarInformeJefe(jefe: Jefe): Promise<void> {
   }));
   const alumnos: AlumnosDepartamentoPdf[] = [{ titulo: tituloAlumnosJefe(inf.alumnos.departamentos), ...textoAlumnos(inf.alumnos.media) }];
   await descargarNivel(`Departamentos_${jefe.apellidos}_${jefe.nombre}`, {
-    eyebrow: t.resp_informe, titulo: `${jefe.nombre} ${jefe.apellidos}`, subtitulo: t.jefe_departamentos(inf.departamentos),
+    eyebrow: t.resp_informe(curso()), titulo: `${jefe.nombre} ${jefe.apellidos}`, subtitulo: t.jefe_departamentos(inf.departamentos),
     secciones, alumnos, sinSecciones: t.jefe_sin_reuniones,
   });
 }
@@ -101,7 +105,7 @@ export async function descargarInformeJefe(jefe: Jefe): Promise<void> {
 export async function descargarInformeEquipo(g: GrupoEquipo): Promise<void> {
   const inf = await informeEquipo(g.tramos, true);
   await descargarNivel(`Equipo_Individuacion_${g.tramos.join("_")}`, {
-    eyebrow: t.resp_informe, titulo: tituloEquipo(g.tramos),
+    eyebrow: t.resp_informe(curso()), titulo: tituloEquipo(g.tramos),
     subtitulo: g.responsables.length ? `${t.eq_responsables}: ${responsablesEquipo(g)}` : t.resp_equipo,
     secciones: [{
       titulo: t.resp_equipo, subtitulo: t.eq_sub_tramo, etiquetas: t.escala_acuerdo_per, informe: inf,

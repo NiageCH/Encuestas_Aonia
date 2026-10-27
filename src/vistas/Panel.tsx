@@ -20,6 +20,9 @@ import {
 } from "../exportacion/modelo";
 import * as f from "../formato";
 import { t } from "../i18n";
+import { CabeceraCurso } from "../componentes/SelectorCurso";
+import { curso } from "../data/cliente";
+import { useColectivosCargados } from "../componentes/SinResultados";
 
 // Series de la paleta (src/paleta.ts), en orden: alumnos, familias y personal.
 const CLASE: Record<Colectivo, string> = { alumnos: "en-serie-1", familias: "en-serie-2", personal: "en-serie-3" };
@@ -30,7 +33,10 @@ interface Comun { pregunta: PreguntaComun; valores: Partial<Record<Colectivo, Fi
 
 export function Panel({ perfil }: { perfil: Perfil }) {
   const coordinacion = perfil.rol === "coordinacion";
-  const colectivos: Colectivo[] = coordinacion ? ["alumnos", "familias"] : ["alumnos", "familias", "personal"];
+  // Solo los colectivos con encuestas cerradas en el curso: con una aún abierta, no se piden sus resultados.
+  const cargados = useColectivosCargados();
+  const colectivos = (coordinacion ? ["alumnos", "familias"] as Colectivo[] : ["alumnos", "familias", "personal"] as Colectivo[])
+    .filter((c) => !cargados || cargados.includes(c));
   const [indicadores, setIndicadores] = useState<Partial<Record<Colectivo, Indicadores>>>({});
   const [rec, setRec] = useState<FilaRec[] | null>(null);
   const [comunes, setComunes] = useState<Comun[] | null>(null);
@@ -54,7 +60,7 @@ export function Panel({ perfil }: { perfil: Perfil }) {
           return [c, personas && p ? { personas, principal: p, etiquetaPrincipal: t.panel_principal[c] } : null] as const;
         })),
         Promise.all([
-          ...(coordinacion
+          ...(!colectivos.includes("alumnos") ? [] : coordinacion
             ? [seguro(resultados({ colectivo: "alumnos" }, { tipo: "recomendacion" })).then((fila) => fila && {
                 etiqueta: t.panel_rec_alumnos_etapa(t.etapas[perfil.etapa as keyof typeof t.etapas]), fila,
                 escala: perfil.etapa === "primaria" ? "1 a 10" : "0 a 10" })]
@@ -64,8 +70,9 @@ export function Panel({ perfil }: { perfil: Perfil }) {
                 seguro(resultados({ colectivo: "alumnos", etapas: ["pai", "bachillerato"] }, { tipo: "recomendacion" }))
                   .then((fila) => fila && { etiqueta: t.panel_rec_pai_bach, fila, escala: "0 a 10" }),
               ]),
-          seguro(resultados({ colectivo: "familias" }, { tipo: "recomendacion" })).then((fila) => fila && { etiqueta: t.fam_titulo, fila, escala: "1 a 10" }),
-          ...(coordinacion ? [] : [seguro(resultados({ colectivo: "personal" }, { tipo: "recomendacion" }))
+          ...(!colectivos.includes("familias") ? [] : [seguro(resultados({ colectivo: "familias" }, { tipo: "recomendacion" }))
+            .then((fila) => fila && { etiqueta: t.fam_titulo, fila, escala: "1 a 10" })]),
+          ...(!colectivos.includes("personal") ? [] : [seguro(resultados({ colectivo: "personal" }, { tipo: "recomendacion" }))
             .then((fila) => fila && { etiqueta: t.per_titulo, fila, escala: "1 a 10" })]),
         ]),
         preguntasComunes(),
@@ -161,9 +168,9 @@ export function Panel({ perfil }: { perfil: Perfil }) {
   return (
     <div className="page">
       <Migas actual={t.nav_panel} />
-      <p className="eyebrow">{t.alu_eyebrow}</p>
+      <CabeceraCurso />
       <h1>📊 {t.nav_panel}</h1>
-      <p className="lead">{coordinacion ? t.panel_lead_coord : t.panel_lead}</p>
+      <p className="lead">{coordinacion ? t.panel_lead_coord : t.panel_lead(curso())}</p>
 
       <Exportar preparar={preparar} disabled={!rec || !comunes} />
       <Participacion />

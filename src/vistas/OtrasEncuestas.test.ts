@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../data/cliente", () => ({ supabase: {}, CURSO: "2025/26" }));
+vi.mock("../data/cliente", () => ({ supabase: {}, curso: () => "2025/26" }));
 import { escribirEtiquetas, leerEtiquetas } from "../data/encuestas";
 import { etiquetasEscala } from "./OtrasEncuestas";
 

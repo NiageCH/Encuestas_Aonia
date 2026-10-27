@@ -249,7 +249,7 @@ function Publicacion({ c, problemas, avisos, accion, ir }: {
               <div className="en-cerrar-confirmar" role="alertdialog" aria-label={t.enc_cerrar}>
                 <p className="en-confirmar" style={{ margin: 0 }}>{t.enc_cerrar_seguro(c.respuestas)}</p>
                 <div className="en-botonera">
-                  <button type="button" className="btn" onClick={async () => { if (await accion(() => cerrarCuestionario(c.id), t.enc_cerrada)) setCerrando(false); }}>{t.enc_si_cerrar}</button>
+                  <button type="button" className="btn" onClick={async () => { if (await accion(() => cerrarCuestionario(c.id), `${t.enc_cerrada} ${t.enc_resultados_en(c.curso, c.tipo === "satisfaccion")}`)) setCerrando(false); }}>{t.enc_si_cerrar}</button>
                   <button type="button" className="btn" onClick={() => setCerrando(false)}>{t.enc_cancelar}</button>
                 </div>
                 <form className="en-form en-form-linea" onSubmit={async (e) => { e.preventDefault(); if (nueva && await accion(() => ampliarPlazo(c.id, new Date(nueva).toISOString()), t.enc_plazo_ampliado)) setCerrando(false); }}>
@@ -261,7 +261,7 @@ function Publicacion({ c, problemas, avisos, accion, ir }: {
             )}
           </>
         )}
-        {c.estado === "cerrada" && <p className="en-hint">{t.enc_publicacion_cerrada}</p>}
+        {c.estado === "cerrada" && <p className="en-hint">{t.enc_publicacion_cerrada} {t.enc_resultados_en(c.curso, c.tipo === "satisfaccion")}</p>}
       </section>
     </>
   );
