@@ -13,6 +13,9 @@
 export type Rol = "administrador" | "direccion" | "coordinacion";
 export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/informes" | "/otras" | "/encuestas" | "/usuarios";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores";
+/** Pestañas del editor de una encuesta. */
+export type Pestana = "contenido" | "enlaces" | "publicacion" | "seguimiento";
+export const PESTANAS: Pestana[] = ["contenido", "enlaces", "publicacion", "seguimiento"];
 
 /** De arriba abajo en la jerarquía del colegio. */
 export const NIVELES: Nivel[] = ["direccion", "equipos", "departamentos", "profesores"];
@@ -20,13 +23,14 @@ export const NIVELES: Nivel[] = ["direccion", "equipos", "departamentos", "profe
 export interface Ruta {
   seccion: Seccion;
   nivel?: Nivel;
-  /** Cuestionario abierto en el editor de encuestas. */
+  /** Cuestionario abierto en el editor de encuestas, y su pestaña (por defecto, Contenido). */
   id?: number;
+  pestana?: Pestana;
 }
 
 export function aHash(r: Ruta): string {
   if (r.seccion === "/informes") return `#/informes/${r.nivel}`;
-  if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}`;
+  if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}${r.pestana && r.pestana !== "contenido" ? `/${r.pestana}` : ""}`;
   return `#${r.seccion}`;
 }
 
@@ -69,7 +73,8 @@ export function leerRuta(hash: string, rol: Rol): Ruta {
   }
   if (partes[0] === "encuestas") {
     const id = Number(partes[1]);
-    const r: Ruta = Number.isInteger(id) && id > 0 ? { seccion: "/encuestas", id } : { seccion: "/encuestas" };
+    const pestana = PESTANAS.includes(partes[2] as Pestana) ? (partes[2] as Pestana) : undefined;
+    const r: Ruta = Number.isInteger(id) && id > 0 ? { seccion: "/encuestas", id, ...(pestana ? { pestana } : {}) } : { seccion: "/encuestas" };
     return permitida(r, rol) ? r : { seccion: "/" };
   }
   const r: Ruta = ["alumnos", "familias", "usuarios", "otras"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };

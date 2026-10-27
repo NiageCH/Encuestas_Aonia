@@ -6,11 +6,11 @@ import { Migas } from "../componentes/Marco";
 import { NuevaEncuesta } from "../componentes/NuevaEncuesta";
 import { cursoSiguiente, duplicarCurso, encuestas, type ResumenCuestionario } from "../data/encuestas";
 import { t } from "../i18n";
-import { aHash } from "../navegacion";
+import { aHash, type Pestana } from "../navegacion";
 import { EditorCuestionario } from "./EditorCuestionario";
 
-export function Encuestas({ id }: { id?: number }) {
-  if (id) return <EditorCuestionario id={id} />;
+export function Encuestas({ id, pestana }: { id?: number; pestana?: Pestana }) {
+  if (id) return <EditorCuestionario id={id} pestana={pestana ?? "contenido"} />;
   return <ListaEncuestas />;
 }
 
@@ -88,7 +88,12 @@ function ListaEncuestas() {
                     <td className="n">{c.preguntas}</td>
                     <td className="n">{c.paridad.en} / {c.paridad.total}</td>
                     <td className="n">{c.respuestas}</td>
-                    <td><a className="btn" href={aHash({ seccion: "/encuestas", id: c.id })}>{c.estado === "borrador" ? t.enc_editar : t.enc_ver}</a></td>
+                    <td className="en-acciones"><div className="en-acciones-fila">
+                      <a className="btn" href={aHash({ seccion: "/encuestas", id: c.id })}>{c.estado === "borrador" ? t.enc_editar : t.enc_ver}</a>
+                      {c.estado === "borrador" && <a className="btn primary" href={aHash({ seccion: "/encuestas", id: c.id, pestana: "publicacion" })}>{t.enc_publicar}</a>}
+                      {c.estado === "publicada" && <a className="btn primary" href={aHash({ seccion: "/encuestas", id: c.id, pestana: "enlaces" })}>{t.enc_compartir}</a>}
+                      {c.estado !== "borrador" && <a className="btn" href={aHash({ seccion: "/encuestas", id: c.id, pestana: "seguimiento" })}>{t.enc_participacion}</a>}
+                    </div></td>
                   </tr>
                 ))}
               </tbody>

@@ -49,7 +49,7 @@ export function HojaQR({ titulo, enlaces, alCerrar }: { titulo: string; enlaces:
           <button type="button" className={`chip${modo === "proyectar" ? " on" : ""}`} onClick={() => setModo("proyectar")}>{t.qr_proyectar}</button>
         </span>
         {modo === "imprimir" && <button type="button" className="btn primary" onClick={() => window.print()}>🖨️ {t.qr_imprimir_boton}</button>}
-        <button type="button" className="btn" onClick={alCerrar}>{t.enc_cerrar_previa}</button>
+        <button type="button" className="btn" onClick={alCerrar}>{t.qr_cerrar}</button>
       </div>
       {activos.length === 0 && <p className="en-previa-aviso">{t.qr_sin_enlaces}</p>}
       {modo === "imprimir" ? (

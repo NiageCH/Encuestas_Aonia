@@ -21,6 +21,12 @@ describe("gestión de encuestas (Fase 2)", () => {
     expect(ir("#/encuestas/12", "direccion")).toBe("#/");
     expect(ir("#/encuestas", "coordinacion")).toBe("#/");
   });
+  it("con la pestaña del editor en la dirección", () => {
+    expect(ir("#/encuestas/12/publicacion", "administrador")).toBe("#/encuestas/12/publicacion");
+    expect(ir("#/encuestas/12/enlaces", "administrador")).toBe("#/encuestas/12/enlaces");
+    expect(ir("#/encuestas/12/contenido", "administrador")).toBe("#/encuestas/12");
+    expect(ir("#/encuestas/12/otra", "administrador")).toBe("#/encuestas/12");
+  });
 });
 
 describe("navegación de la coordinación de etapa", () => {

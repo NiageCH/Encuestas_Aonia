@@ -117,7 +117,7 @@ export function App() {
     : ruta.seccion === "/familias" ? (hay("familias") ? <Familias perfil={perfil} /> : vacia(t.nav_familias, "familias"))
     : ruta.seccion === "/personal" ? <Personal />
     : ruta.seccion === "/informes" ? <InformesPorPersona perfil={perfil} nivel={ruta.nivel ?? "profesores"} />
-    : ruta.seccion === "/encuestas" ? <Encuestas id={ruta.id} />
+    : ruta.seccion === "/encuestas" ? <Encuestas id={ruta.id} pestana={ruta.pestana} />
     : ruta.seccion === "/otras" ? <OtrasEncuestas perfil={perfil} />
     : <Usuarios perfil={perfil} />;
   return (
