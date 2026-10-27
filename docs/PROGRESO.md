@@ -231,6 +231,13 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - Hecho tras el simulacro: los mensajes de cierre ya no dicen que los resultados están en la plataforma; cerrar una encuesta pide confirmación con sus respuestas, avisa de que no se deshace y ofrece ampliar el plazo.
 - Pendiente: selector de curso en vistas e informes (hoy `CURSO` fijo en 2025/26) y página «Campaña» por curso, propuestos y sin construir; revisión en pantalla, aparatos compartidos (sistemas) y las decisiones del colegio (grupos de competencias, materias de Alexia, nombres de asignaturas, clases con 4 o más profesores). No se ha tocado la nube ni `main`.
 
+## Revisión de lenguaje de Aonia (rama `lenguaje-aonia`, 27/10/2026, pendiente de desplegar)
+
+- Términos inclusivos y uniformes (alumnado, profesorado, profesor/a, personal) en menús, títulos, filtros, leyendas, avisos, PDF, CSV y nombres de archivo; indicadores renombrados («Aspectos con mayor y menor valoración», «Aspectos más destacados», «Aspectos menos destacados»); recomendación en respuestas favorables, neutras y desfavorables. Glosario en `docs/GLOSARIO.md` y test `src/glosario.test.ts`.
+- CSV con los enunciados exactamente como están guardados; mayúscula inicial solo en la web y los PDF.
+- Tablas sin celdas partidas palabra a palabra: anchos de columna en los PDF según su contenido, rangos sin partir, anchos mínimos y filas apiladas en móvil.
+- Pendiente: aprobación de la lista de cambios adicionales de redacción y despliegue.
+
 ## Bloqueos
 
 - Cuestionario de personal en inglés (4 respuestas).
