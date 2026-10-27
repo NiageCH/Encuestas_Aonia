@@ -442,3 +442,31 @@ h1 .en-estado-enc { font-size: .9rem; margin-left: .4rem; }
 .en-asg-grupo small { font-weight: 500; color: var(--muted); font-size: .75rem; }
 .en-asg-grupo.mal { border-color: var(--en-negativo); background: var(--en-negativo-suave); }
 .en-kpi .v.en-kpi-texto { font-size: 1.6rem; }
+
+/* Grupos de una encuesta de alumnos y avisos de grupos en dos encuestas o en ninguna */
+.en-problemas.solo-avisos { background: var(--en-neutro-suave); border-color: color-mix(in srgb, var(--en-neutro) 35%, #fff); border-left-color: var(--en-neutro); }
+.en-avisos-grupos { margin-top: .45rem; }
+.en-problemas.solo-avisos .en-avisos-grupos { margin-top: 0; }
+.en-avisos-grupos ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.en-grupos-enc { border: 0; padding: 0; margin: 0; display: grid; gap: .45rem; }
+.en-grupos-enc legend { font-weight: 700; color: var(--navy); margin-bottom: .3rem; padding: 0; }
+.en-grupos-confirmar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; margin: 0; }
+.en-grupos-confirmar span { flex: 1 1 18rem; }
+.en-grupos-lista { display: grid; gap: .35rem; border: 1px solid var(--line); border-radius: 10px; padding: .55rem .75rem; margin-left: 1.6rem; }
+.en-grupos-nivel { display: grid; grid-template-columns: 2.6rem 1fr; gap: .35rem; align-items: start; }
+.en-grupos-fila { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; align-items: flex-start; }
+.en-grupos-n { font-weight: 700; color: var(--muted); padding-top: .15rem; }
+.en-grupo-check small { font-size: .75rem; }
+.en-grupo-falta span { color: var(--en-negativo); }
+.en-grupos-curso { margin: .2rem 0 0; font-size: .9rem; }
+.en-grupos-curso.ok { color: var(--muted); }
+.en-asg-tabla-grupos td, .en-asg-tabla-grupos th { vertical-align: middle; }
+.en-asg-marca { display: inline-block; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; font-size: .75rem; font-weight: 700;
+  background: var(--en-negativo-suave); color: var(--en-texto); border: 1px solid color-mix(in srgb, var(--en-negativo) 45%, #fff); }
+.en-asg-marca.neutra { background: var(--en-neutro-suave); border-color: color-mix(in srgb, var(--en-neutro) 45%, #fff); }
+.en-asg-crear { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: flex-end; margin: .8rem 0 0; }
+.en-asg-crear label { display: grid; gap: .2rem; font-weight: 600; font-size: .88rem; }
+.en-asg-crear input { font: inherit; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 7px; width: 9rem; }
+@media (max-width: 640px) {
+  .en-grupos-lista { margin-left: 0; }
+}

@@ -4,11 +4,16 @@
 
 import { supabase } from "./cliente";
 import { COLUMNAS_PLANTILLA, detectarFormato, leerAlexia, leerPlantilla, type EntradaAsignacion, type Hoja } from "../asignacionExcel";
+import type { GrupoCobertura } from "./encuestas";
 
-export interface GrupoAlumnos { grupo: string; etapa: string; alumnos: number | null; tope: number | null; asignaciones: number }
+export interface GrupoAlumnos {
+  grupo: string; etapa: string; nivel: string; alumnos: number | null; tope: number | null; asignaciones: number;
+  enlaces: number; con_respuestas: boolean;
+}
 export interface EstadoAsignacion {
   curso: string; bloqueo: string | null; asignaciones: number; docentes: number;
   grupos: GrupoAlumnos[]; asignaturas: string[]; departamentos: string[]; cuestionarios: string[];
+  borradores: number; cobertura: GrupoCobertura[];
   ultima: { fecha: string; usuario: string; detalle: Record<string, unknown> } | null;
 }
 export interface Docente { correo: string; nombre: string; apellidos: string; departamento?: string | null }
@@ -16,6 +21,7 @@ export interface Previa {
   curso: string; formato: "plantilla" | "alexia"; bloqueo: string | null; puede_aplicar: boolean;
   resumen: { filas: number; asignaciones: number; docentes: number; grupos: number; antes: number; filas_sin_encuesta: number };
   errores: { fila: number | null; motivo: string }[];
+  grupos_nuevos: { grupo: string; etapa: string; nivel: string; alumnos: number | null; asignaciones: number; encuestas: string[] }[];
   docentes_nuevos: Docente[];
   sin_departamento: Docente[];
   docentes_cambian: (Docente & { nombre_antes?: string; departamento_antes?: string; situacion_antes?: string; situacion?: string })[];
@@ -36,6 +42,10 @@ async function rpc<T>(nombre: string, args: Record<string, unknown>): Promise<T>
 export const estadoAsignacion = (curso: string) => rpc<EstadoAsignacion>("admin_asignacion_estado", { p_curso: curso });
 export const previaAsignacion = (curso: string, entrada: EntradaAsignacion) => rpc<Previa>("admin_asignacion_previa", { p_curso: curso, p_entrada: entrada });
 export const aplicarAsignacion = (curso: string, entrada: EntradaAsignacion) => rpc<Previa>("admin_asignacion_aplicar", { p_curso: curso, p_entrada: entrada });
+export const crearGrupo = (curso: string, grupo: string, alumnos: number | null) =>
+  rpc<{ grupo: string; etapa: string; nivel: string }>("admin_grupo_crear", { p_curso: curso, p_grupo: grupo, p_alumnos: alumnos });
+export const retirarGrupo = (curso: string, grupo: string) =>
+  rpc<{ grupo: string; asignaciones: number; enlaces: number; encuestas: string[] }>("admin_grupo_retirar", { p_curso: curso, p_grupo: grupo });
 export const guardarAlumnos = (curso: string, alumnos: { grupo: string; alumnos: number | null }[]) =>
   rpc<number>("admin_alumnos_guardar", { p_curso: curso, p_alumnos: alumnos });
 

@@ -4,8 +4,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Migas } from "../componentes/Marco";
 import { ErrorFormato, type EntradaAsignacion } from "../asignacionExcel";
+import { avisosGrupos } from "../coberturaGrupos";
 import {
-  aplicarAsignacion, descargarPlantilla, estadoAsignacion, guardarAlumnos, leerFichero, previaAsignacion,
+  aplicarAsignacion, crearGrupo, descargarPlantilla, estadoAsignacion, guardarAlumnos, leerFichero, previaAsignacion, retirarGrupo,
   type EstadoAsignacion, type Previa,
 } from "../data/asignacion";
 import { aHash } from "../navegacion";
@@ -83,6 +84,14 @@ export function Asignacion({ curso }: { curso: string }) {
     return <div className="page"><Migas actual={t.nav_encuestas} />{error ? <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p> : <p className="en-cargando">{t.cargando}</p>}</div>;
   }
   const sinAsignacion = estado.grupos.filter((g) => g.asignaciones === 0).length;
+  // Avisos de grupos solo mientras se prepara el curso (con encuestas en borrador).
+  const avisos = estado.borradores > 0 ? avisosGrupos(estado.cobertura) : null;
+  const hayAvisos = !!avisos && avisos.dos.length + avisos.ninguna.length > 0;
+  const operar = async (fn: () => Promise<string>) => {
+    setError(null); setAviso(null);
+    try { setAviso(await fn()); await recargar(); return true; }
+    catch (e) { setError((e as Error).message || t.error_datos); return false; }
+  };
 
   return (
     <div className="page">
@@ -101,6 +110,10 @@ export function Asignacion({ curso }: { curso: string }) {
       </div>
 
       {estado.bloqueo && <p className="notice en-alerta en-alerta-neg">{estado.bloqueo}. {t.asg_bloqueo_niage}</p>}
+      {hayAvisos && (
+        <p className="notice en-alerta">{t.asg_avisos_grupos}{" "}
+          <button type="button" className="en-enlace" onClick={() => document.getElementById("en-grupos-curso")?.scrollIntoView({ behavior: "smooth" })}>{t.asg_ver_grupos}</button></p>
+      )}
       {aviso && <p className="notice en-alerta en-alerta-pos" role="status">{aviso}</p>}
       {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
 
@@ -129,6 +142,10 @@ export function Asignacion({ curso }: { curso: string }) {
                                deps={deps} setDeps={setDeps} comprobando={comprobando} aplicando={aplicando} aplicar={aplicar}
                                cancelar={() => { setEntrada(null); setFichero(""); }} />
       )}
+
+      <GruposCurso estado={estado} conCobertura={estado.borradores > 0}
+        crear={(g, a) => operar(async () => t.asg_grupo_creado((await crearGrupo(curso, g, a)).grupo))}
+        retirar={(g) => operar(async () => { const r = await retirarGrupo(curso, g); return t.asg_grupo_retirado(r.grupo, r.encuestas); })} />
 
       <AlumnosPorGrupo estado={estado} alGuardar={async (lista) => {
         setError(null); setAviso(null);
@@ -161,6 +178,15 @@ function VistaPreviaAsignacion({ previa: p, estado, materias, setMaterias, deps,
       {bloquean > 0
         ? <p className="notice en-alerta en-alerta-neg">{t.asg_bloquean(p.errores.length, p.materias_sin_decidir.length, p.sin_departamento.length)}</p>
         : <p className="notice en-alerta en-alerta-pos">{t.asg_sin_errores}</p>}
+
+      {p.grupos_nuevos.length > 0 && (
+        <Apartado titulo={t.asg_grupos_nuevos(p.grupos_nuevos.length)} abierto>
+          <p className="en-hint">{t.asg_grupos_nuevos_lead}</p>
+          <ul className="en-asg-lista">{p.grupos_nuevos.map((g) => (
+            <li key={g.grupo}><b>{g.grupo}</b> · {t.etapas[g.etapa as keyof typeof t.etapas] ?? g.etapa} · {t.asg_grupo_nuevo_d(g.alumnos, g.asignaciones)} · {t.asg_en_encuestas(g.encuestas)}{g.encuestas.length === 0 ? " ⚠" : ""}</li>
+          ))}</ul>
+        </Apartado>
+      )}
 
       {p.errores.length > 0 && (
         <Apartado titulo={t.asg_errores(p.errores.length)} tipo="neg" abierto>
@@ -270,6 +296,68 @@ function ListaDocentes({ lista }: { lista: { correo: string; nombre: string; ape
     <ul className="en-asg-lista">
       {lista.map((d) => <li key={d.correo}><b>{d.apellidos}{d.apellidos && d.nombre ? ", " : ""}{d.nombre}</b> <small className="en-hint">{d.correo}</small>{d.extra ? <> · {d.extra}</> : null}</li>)}
     </ul>
+  );
+}
+
+/** Grupos del curso: en qué encuestas de satisfacción entra cada uno (mientras se prepara el curso), crear y retirar. */
+function GruposCurso({ estado, conCobertura, crear, retirar }: {
+  estado: EstadoAsignacion; conCobertura: boolean; crear: (grupo: string, alumnos: number | null) => Promise<boolean>; retirar: (grupo: string) => Promise<boolean>;
+}) {
+  const [nombre, setNombre] = useState("");
+  const [alumnos, setAlumnos] = useState("");
+  const [retirando, setRetirando] = useState<string | null>(null);
+  const bloqueado = !!estado.bloqueo;
+  const encuestas = (g: string) => estado.cobertura.find((x) => x.grupo === g)?.encuestas ?? null;
+  const faltan = conCobertura ? estado.cobertura.filter((x) => !x.existe) : [];
+  const alumnosValido = alumnos === "" || /^\d{1,3}$/.test(alumnos);
+  return (
+    <section className="card en-asg-paso" id="en-grupos-curso">
+      <h2 className="section-title" style={{ marginTop: 0 }}>{t.asg_grupos_titulo}</h2>
+      <p className="en-hint">{t.asg_grupos_lead}</p>
+      {bloqueado && <p className="notice en-alerta">{t.asg_grupos_bloqueo}</p>}
+      <div className="tbl-wrap"><table className="doc-table en-asg-tabla-grupos">
+        <thead><tr><th>{t.asg_col_grupo}</th><th>{t.asg_col_etapa}</th>{conCobertura && <th>{t.asg_col_encuestas}</th>}
+          <th>{t.asg_col_asignaciones}</th><th>{t.asg_col_enlaces}</th><th><span className="en-sr">{t.usr_acciones}</span></th></tr></thead>
+        <tbody>
+          {estado.grupos.map((g) => {
+            const e = encuestas(g.grupo);
+            return (
+              <tr key={g.grupo}>
+                <td><strong>{g.grupo}</strong></td>
+                <td>{t.etapas[g.etapa as keyof typeof t.etapas] ?? g.etapa}</td>
+                {conCobertura && <td>{e === null ? <span className="en-hint">·</span> : <>{e.join(", ")}
+                  {e.length > 1 && <span className="en-asg-marca">{t.asg_en_dos}</span>}
+                  {e.length === 0 && <span className="en-asg-marca">{t.asg_en_ninguna}</span>}</>}</td>}
+                <td className="n">{g.asignaciones}</td>
+                <td className="n">{g.enlaces}</td>
+                <td className="en-acciones">{retirando === g.grupo
+                  ? <span className="en-confirmar">{t.asg_retirar_seguro(g.grupo, g.asignaciones, g.enlaces)}
+                      <button type="button" className="btn" onClick={async () => { if (await retirar(g.grupo)) setRetirando(null); }}>{t.asg_si_retirar}</button>
+                      <button type="button" className="btn" onClick={() => setRetirando(null)}>{t.enc_cancelar}</button></span>
+                  : g.con_respuestas ? <small className="en-hint">{t.asg_con_respuestas}</small>
+                  : <button type="button" className="btn" disabled={bloqueado} onClick={() => setRetirando(g.grupo)}>{t.asg_retirar}</button>}</td>
+              </tr>
+            );
+          })}
+          {faltan.map((g) => (
+            <tr key={g.grupo}>
+              <td><strong>{g.grupo}</strong> <span className="en-asg-marca">{t.asg_no_existe}</span></td>
+              <td>{t.etapas[g.etapa as keyof typeof t.etapas] ?? g.etapa}</td>
+              <td>{g.encuestas.join(", ")}</td><td className="n">·</td><td className="n">·</td>
+              <td className="en-acciones"><button type="button" className="btn" disabled={bloqueado} onClick={() => crear(g.grupo, null)}>{t.asg_crear}</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+      <form className="en-asg-crear" onSubmit={async (ev) => {
+        ev.preventDefault();
+        if (await crear(nombre.trim(), alumnos ? Number(alumnos) : null)) { setNombre(""); setAlumnos(""); }
+      }}>
+        <label>{t.asg_nombre_grupo}<input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Y7 E" required disabled={bloqueado} /></label>
+        <label>{t.asg_alumnos_opcional}<input inputMode="numeric" value={alumnos} onChange={(e) => setAlumnos(e.target.value.trim())} disabled={bloqueado} /></label>
+        <button className="btn primary" type="submit" disabled={bloqueado || !nombre.trim() || !alumnosValido}>{t.asg_crear_grupo}</button>
+      </form>
+    </section>
   );
 }
 

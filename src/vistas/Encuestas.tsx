@@ -4,7 +4,8 @@
 import { useEffect, useState } from "react";
 import { Migas } from "../componentes/Marco";
 import { NuevaEncuesta } from "../componentes/NuevaEncuesta";
-import { cursoSiguiente, duplicarCurso, encuestas, type ResumenCuestionario } from "../data/encuestas";
+import { avisosGrupos } from "../coberturaGrupos";
+import { coberturaGrupos, cursoSiguiente, duplicarCurso, encuestas, type GrupoCobertura, type ResumenCuestionario } from "../data/encuestas";
 import { t } from "../i18n";
 import { aHash, type Pestana } from "../navegacion";
 import { EditorCuestionario } from "./EditorCuestionario";
@@ -20,9 +21,16 @@ function ListaEncuestas() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [nueva, setNueva] = useState(false);
+  const [cobertura, setCobertura] = useState<Record<string, GrupoCobertura[]>>({});
 
   async function recargar() {
-    try { setLista((await encuestas()).cuestionarios); } catch (e) { setError((e as Error).message || t.error_datos); }
+    try {
+      const l = (await encuestas()).cuestionarios;
+      setLista(l);
+      // Avisos de grupos solo en los cursos que se están preparando (con alguna encuesta de alumnos en borrador).
+      const preparando = [...new Set(l.filter((c) => c.estado === "borrador" && c.colectivo === "alumnos").map((c) => c.curso))];
+      setCobertura(Object.fromEntries(await Promise.all(preparando.map(async (cu) => [cu, await coberturaGrupos(cu)] as const))));
+    } catch (e) { setError((e as Error).message || t.error_datos); }
   }
   useEffect(() => { recargar(); }, []);
 
@@ -76,6 +84,7 @@ function ListaEncuestas() {
             <h2 className="section-title">{t.enc_curso(curso)}</h2>
             <a className="btn" href={aHash({ seccion: "/asignacion", curso })}>🧑‍🏫 {t.asg_boton(curso)}</a>
           </div>
+          {cobertura[curso] && <ResumenGrupos curso={curso} cobertura={cobertura[curso]} />}
           <div className="tbl-wrap">
             <table className="doc-table en-tabla-enc">
               <thead>
@@ -105,6 +114,21 @@ function ListaEncuestas() {
         </section>
       ))}
     </div>
+  );
+}
+
+/** Una línea por curso: grupos en dos encuestas de satisfacción o en ninguna, con enlace a la tabla grupo por grupo. */
+function ResumenGrupos({ curso, cobertura }: { curso: string; cobertura: GrupoCobertura[] }) {
+  const a = avisosGrupos(cobertura);
+  const faltan = cobertura.filter((g) => !g.existe);
+  if (cobertura.length === 0) return null;
+  if (a.dos.length + a.ninguna.length + faltan.length === 0) return <p className="en-grupos-curso ok">✓ {t.grp_bien}</p>;
+  return (
+    <p className="notice en-alerta en-grupos-curso">
+      {a.dos.length + a.ninguna.length > 0 && <>{t.grp_resumen(a.dos.length, a.ninguna.length)} ({[...a.dos, ...a.ninguna].map((g) => g.grupo).join(", ")}). </>}
+      {faltan.length > 0 && <>{t.grp_faltan(faltan.length)} </>}
+      <a href={aHash({ seccion: "/asignacion", curso })}>{t.grp_ver}</a>
+    </p>
   );
 }
 

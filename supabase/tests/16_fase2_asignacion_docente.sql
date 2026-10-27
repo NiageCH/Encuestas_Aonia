@@ -26,21 +26,21 @@ select throws_ok($$ select public.niage_asignacion_aplicar('2000/01', '{"filas":
 create temp table p1 as select public.admin_asignacion_previa('2000/01', pg_temp.plantilla(jsonb_build_array(
   pg_temp.f(2, 'Y7 A', 'Matemáticas', 'Uno', 'Docente', 'docente.uno@ejemplo.test'),
   pg_temp.f(3, 'Y7-B', 'matematicas', 'Uno', 'Docente', 'docente.uno@ejemplo.test'),
-  pg_temp.f(4, 'Y7 Z', 'Matemáticas', 'Uno', 'Docente', 'docente.uno@ejemplo.test'),
+  pg_temp.f(4, 'Clase Z', 'Matemáticas', 'Uno', 'Docente', 'docente.uno@ejemplo.test'),
   pg_temp.f(5, 'Y7 A', 'Física', 'Uno', 'Docente', 'docente.uno@ejemplo.test'),
   pg_temp.f(6, 'Y7 A', 'Lengua', 'Nueva', 'Profesora', 'profesora.nueva@ejemplo', 'Letras'),
   pg_temp.f(7, 'Y7 A', 'Matemáticas', 'Uno', 'Docente', 'docente.uno@ejemplo.test'),
   pg_temp.f(8, 'Y7 A', 'Lengua', 'Tres', 'Docente', 'docente.tres@ejemplo.test')))) as v;
 select is((select jsonb_agg(e ->> 'motivo' order by (e ->> 'fila')::int) from p1, jsonb_array_elements(v -> 'errores') e where e ->> 'fila' is not null),
-  '["El grupo «Y7 Z» no existe en el curso", "La asignatura «Física» no está en las encuestas del curso", "Correo mal escrito: profesora.nueva@ejemplo", "Fila repetida (igual que la fila 2)"]'::jsonb,
+  '["El grupo «Clase Z» no existe en el curso y su nombre no es válido (por ejemplo, «Y7 B»)", "La asignatura «Física» no está en las encuestas del curso", "Correo mal escrito: profesora.nueva@ejemplo", "Fila repetida (igual que la fila 2)"]'::jsonb,
   'errores fila a fila: grupo, asignatura, correo y fila repetida; «Y7-B» y «matematicas» se reconocen');
 select is((select v -> 'sin_departamento' -> 0 ->> 'correo' from p1), 'docente.tres@ejemplo.test', 'un docente nuevo sin departamento hay que elegírselo');
 select is((select v -> 'docentes_sin_clases' -> 0 ->> 'correo' from p1), 'docente.dos@ejemplo.test', 'quien tenía clases y ya no aparece');
 select is((select (v ->> 'puede_aplicar')::boolean from p1), false, 'con errores no se puede aplicar');
-select throws_ok($$ select public.admin_asignacion_aplicar('2000/01', (select v2 from (select pg_temp.plantilla(jsonb_build_array(pg_temp.f(4, 'Y7 Z', 'Matemáticas', 'Uno', 'Docente', 'docente.uno@ejemplo.test'))) v2) x)) $$,
+select throws_ok($$ select public.admin_asignacion_aplicar('2000/01', (select v2 from (select pg_temp.plantilla(jsonb_build_array(pg_temp.f(4, 'Clase Z', 'Matemáticas', 'Uno', 'Docente', 'docente.uno@ejemplo.test'))) v2) x)) $$,
   'P0001', null, 'y si se intenta, el servidor lo rechaza');
 set local role postgres;
-select is((select count(*)::int from public.asignacion_docente), 5, 'la vista previa no cambia nada');
+select is((select count(*)::int from public.asignacion_docente where curso_id = (select id from public.curso where nombre = '2000/01')), 5, 'la vista previa no cambia nada');
 
 -- Una versión correcta: nuevos, cambios, codocencia, grupos sin docente, alumnos y topes
 select pg_temp.como('admin', 'aal2'); set local role authenticated;
@@ -62,16 +62,16 @@ select is((select (v ->> 'puede_aplicar')::boolean from p2), true, 'sin errores 
 
 -- Aplicar
 set local role postgres;
-insert into public.enlace_respuesta (cuestionario_id, token, grupo_id) select q.id, privado.token(), g.id from public.cuestionario q, public.grupo g where q.codigo = 'PAI_T';
+insert into public.enlace_respuesta (cuestionario_id, token, grupo_id) select q.id, privado.token(), g.id from public.cuestionario q, public.grupo g where q.codigo = 'PAI_T' and g.curso_id = q.curso_id;
 select pg_temp.como('admin', 'aal2'); set local role authenticated;
 select lives_ok($$ select public.admin_asignacion_aplicar('2000/01', (select e from buena)) $$, 'aplicar la versión correcta');
 set local role postgres;
-select is((select count(*)::int from public.asignacion_docente), 4, 'sustituye toda la asignación del curso');
+select is((select count(*)::int from public.asignacion_docente where curso_id = (select id from public.curso where nombre = '2000/01')), 4, 'sustituye toda la asignación del curso');
 select is((select d.nombre from public.docente_curso dc join public.persona_responsable p on p.id = dc.docente_id join public.departamento d on d.id = dc.departamento_id
            where p.correo = 'profesora.nueva@ejemplo.test'), 'Ciencias', 'el docente nuevo, con su departamento en el curso');
-select is((select e.tope from public.enlace_respuesta e join public.grupo g on g.id = e.grupo_id where g.nombre = 'Y7 A'), 25, 'el tope de los enlaces de una encuesta en borrador sigue al número de alumnos');
-select is((select detalle ->> 'asignaciones' || ' · ' || (detalle ->> 'nuevos') from public.registro_actividad where accion = 'asignacion_docente'), '4 · 1', 'queda en el registro de actividad');
-select is((select usuario_id from public.registro_actividad where accion = 'asignacion_docente'), '00000000-0000-0000-0000-00000000000a'::uuid, 'con quién lo aplicó');
+select is((select e.tope from public.enlace_respuesta e join public.grupo g on g.id = e.grupo_id where g.nombre = 'Y7 A' and e.cuestionario_id = (select id from public.cuestionario where codigo = 'PAI_T')), 25, 'el tope de los enlaces de una encuesta en borrador sigue al número de alumnos');
+select is((select detalle ->> 'asignaciones' || ' · ' || (detalle ->> 'nuevos') from public.registro_actividad where accion = 'asignacion_docente' and detalle ->> 'curso' = '2000/01'), '4 · 1', 'queda en el registro de actividad');
+select is((select usuario_id from public.registro_actividad where accion = 'asignacion_docente' and detalle ->> 'curso' = '2000/01'), '00000000-0000-0000-0000-00000000000a'::uuid, 'con quién lo aplicó');
 
 -- Enlaces nuevos: con el tope de su grupo
 select pg_temp.como('admin', 'aal2'); set local role authenticated;
@@ -91,7 +91,7 @@ select throws_ok($$ select public.niage_asignacion_aplicar('2000/01', (select e 
   'Con encuestas publicadas o cerradas hace falta un motivo para cambiar la asignación', 'Niage necesita un motivo');
 select lives_ok($$ select public.niage_asignacion_aplicar('2000/01', (select e from buena), 'Corrección de Y7 C pedida por dirección') $$, 'con motivo, Niage corrige');
 set local role postgres;
-select is((select detalle ->> 'por' || ' · ' || (detalle ->> 'motivo') from public.registro_actividad where accion = 'asignacion_docente' and detalle ? 'motivo'),
+select is((select detalle ->> 'por' || ' · ' || (detalle ->> 'motivo') from public.registro_actividad where accion = 'asignacion_docente' and detalle ->> 'curso' = '2000/01' and detalle ? 'motivo'),
   'Niage · Corrección de Y7 C pedida por dirección', 'y queda en el registro con su motivo');
 update public.cuestionario set estado = 'borrador' where codigo in ('PAI_T', 'FAM_T', 'PER_T');
 

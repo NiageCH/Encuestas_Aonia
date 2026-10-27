@@ -8,6 +8,7 @@ export interface Problema { texto: string; destino: Destino | null; nota?: "asig
 // La asignación docente tiene su propia pantalla, por curso (#/asignacion/<curso>): el editor enlaza allí.
 
 const REGLAS: [RegExp, Destino | "asignacion"][] = [
+  [/grupos de la encuesta|exactamente estos grupos/i, { pestana: "contenido", ancla: "en-grupos" }],
   [/periodo|fecha de cierre/i, { pestana: "publicacion", ancla: "en-periodo" }],
   [/enlaces/i, { pestana: "enlaces", ancla: "en-enlaces" }],
   [/asignación docente/i, "asignacion"],

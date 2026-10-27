@@ -132,7 +132,7 @@ export const duplicarCurso = (origen: string, destino: string) => rpc<number>("a
 export const duplicarCuestionario = (id: number, curso: string, codigo: string) =>
   rpc<number>("admin_cuestionario_duplicar", { p_id: id, p_curso: curso, p_codigo: codigo });
 export const guardarCuestionario = (id: number, datos: Partial<Pick<CuestionarioEditor,
-  "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz" | "tipo">> & { niveles?: string[] | null; idiomas?: string[] }) =>
+  "titulo" | "titulo_en" | "abre_en" | "cierra_en" | "dispositivo_compartido" | "asignaturas_matriz" | "tipo">> & { niveles?: string[] | null; grupos?: string[] | null; idiomas?: string[] }) =>
   rpc<void>("admin_cuestionario_guardar", { p_id: id, p_datos: datos });
 export const borrarCuestionario = (id: number) => rpc<void>("admin_cuestionario_borrar", { p_id: id });
 export interface EncuestaNueva { curso: string; colectivo: "alumnos" | "familias" | "personal"; etapa?: string; niveles?: string[]; codigo: string; titulo: string; idiomas: string[]; tipo: TipoEncuesta }
@@ -188,7 +188,16 @@ export const enlaces = (id: number) => rpc<Enlace[]>("admin_enlaces", { p_cuesti
 export const generarEnlaces = (id: number) => rpc<number>("admin_enlaces_generar", { p_cuestionario: id });
 export const guardarEnlace = (enlace: number, tope: number | null, activo: boolean) =>
   rpc<void>("admin_enlace_guardar", { p_enlace: enlace, p_tope: tope, p_activo: activo });
-export const niveles = (id: number) => rpc<{ niveles: string[] | null; disponibles: string[] }>("admin_niveles", { p_cuestionario: id });
+/** Niveles y grupos de una encuesta de alumnos: lo elegido (grupos null: todos los de los niveles) y lo que hay en el curso. */
+export interface NivelesGrupos {
+  niveles: string[] | null; disponibles: string[];
+  grupos: string[] | null; grupos_confirmados: boolean; grupos_disponibles: { grupo: string; nivel: string }[];
+}
+export const niveles = (id: number) => rpc<NivelesGrupos>("admin_niveles", { p_cuestionario: id });
+export const confirmarGrupos = (id: number) => rpc<void>("admin_grupos_confirmar", { p_id: id });
+/** Grupos del curso y las encuestas de satisfacción de alumnos en las que entran (src/coberturaGrupos.ts). */
+export const coberturaGrupos = (curso: string) => rpc<GrupoCobertura[]>("admin_cobertura_grupos", { p_curso: curso });
+export interface GrupoCobertura { grupo: string; etapa: string; nivel: string; existe: boolean; encuestas: string[] }
 
 export interface Seguimiento {
   estado: Estado;

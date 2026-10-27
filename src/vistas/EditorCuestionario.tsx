@@ -7,22 +7,26 @@ import { HojaQR } from "../componentes/HojaQR";
 import { Migas } from "../componentes/Marco";
 import { VistaPrevia } from "../componentes/VistaPrevia";
 import {
-  ampliarPlazo, banco, borrarBloque, borrarCuestionario, cerrarCuestionario, condicionPregunta, crearPregunta, cuestionario as cargar,
+  ampliarPlazo, banco, borrarBloque, borrarCuestionario, cerrarCuestionario, coberturaGrupos, condicionPregunta, confirmarGrupos, crearPregunta, cuestionario as cargar,
   direccionEnlace, duplicarCuestionario, duracionMinutos, enlaces as cargarEnlaces, generarEnlaces, guardarBloque, guardarCuestionario,
   guardarEnlace, mover, niveles as cargarNiveles, ordenarBloques, ordenarPreguntas, ponerPregunta, problemasPublicar, publicar, etiquetasPregunta, leerEtiquetas, escribirEtiquetas,
-  quitarPregunta, seguimiento as cargarSeguimiento, textosPregunta, type Enlace, type Seguimiento,
+  quitarPregunta, seguimiento as cargarSeguimiento, textosPregunta, type Enlace, type GrupoCobertura, type NivelesGrupos, type Seguimiento,
   type BloqueEditor, type Cambio, type Condicion, type CuestionarioEditor, type PreguntaBanco, type PreguntaEditor, type TipoPregunta,
 } from "../data/encuestas";
 import { t } from "../i18n";
 import { aHash, PESTANAS, type Pestana } from "../navegacion";
+import { avisosDeEncuesta, ordenGrupos, type AvisosGrupos } from "../coberturaGrupos";
 import { clasificarProblema, type Destino } from "../problemasPublicar";
 import { EstadoChip } from "./Encuestas";
 
 type Accion = (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>;
+// Encuestas de alumnos: niveles y grupos elegidos, y en qué encuestas de satisfacción entra cada grupo del curso.
+interface Grupos { info: NivelesGrupos; cobertura: GrupoCobertura[] }
 
 export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pestana }) {
   const [c, setC] = useState<CuestionarioEditor | null>(null);
   const [problemas, setProblemas] = useState<string[]>([]);
+  const [grupos, setGrupos] = useState<Grupos | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [previa, setPrevia] = useState(false);
@@ -42,8 +46,12 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
   async function recargar() {
     try {
       const datos = await cargar(id);
-      setC(datos);
       setProblemas(datos.estado === "borrador" ? await problemasPublicar(id) : []);
+      if (datos.colectivo === "alumnos") {
+        const [info, cobertura] = await Promise.all([cargarNiveles(id), coberturaGrupos(datos.curso)]);
+        setGrupos({ info, cobertura });
+      }
+      setC(datos);
     } catch (e) {
       setError((e as Error).message || t.error_datos);
     }
@@ -67,6 +75,8 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
     return <div className="page"><Migas actual={t.nav_encuestas} />{error ? <p className="notice en-alerta en-alerta-neg">{error}</p> : <p className="en-cargando">{t.cargando}</p>}</div>;
   }
   const editable = c.estado === "borrador";
+  const avisos = editable && c.tipo === "satisfaccion" && grupos ? avisosDeEncuesta(grupos.cobertura, c.codigo, c.etapa, grupos.info.niveles) : null;
+  const hayAvisos = !!avisos && avisos.dos.length + avisos.ninguna.length > 0;
 
   return (
     <div className="page">
@@ -89,7 +99,7 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
       {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
 
       <Acciones c={c} accion={accion} abrirPrevia={() => setPrevia(true)} />
-      {c.estado === "borrador" && problemas.length > 0 && <Faltan problemas={problemas} ir={ir} curso={c.curso} />}
+      {c.estado === "borrador" && (problemas.length > 0 || hayAvisos) && <Faltan problemas={problemas} avisos={avisos} ir={ir} curso={c.curso} />}
       {!editable && <p className="notice en-alerta">{t.enc_solo_lectura}</p>}
 
       <nav className="en-pestanas en-noprint" id="en-pestanas" aria-label={t.enc_pestanas_aria}>
@@ -105,7 +115,7 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
 
       {pestana === "contenido" && (
         <>
-          <DatosGenerales c={c} editable={editable} accion={accion} />
+          <DatosGenerales c={c} editable={editable} accion={accion} grupos={grupos} />
           <h2 className="section-title" id="en-bloques">{t.enc_bloques}</h2>
           <p className="sec-lead">{editable ? t.enc_bloques_lead : t.enc_bloques_lead_lectura}</p>
           {c.bloques.map((b, i) => (
@@ -116,7 +126,7 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
         </>
       )}
       {pestana === "enlaces" && <Enlaces c={c} accion={accion} />}
-      {pestana === "publicacion" && <Publicacion c={c} problemas={problemas} accion={accion} ir={ir} />}
+      {pestana === "publicacion" && <Publicacion c={c} problemas={problemas} avisos={avisos} accion={accion} ir={ir} />}
       {pestana === "seguimiento" && (c.estado === "borrador"
         ? <p className="notice en-alerta">{t.enc_seguimiento_borrador}</p>
         : <SeguimientoPanel c={c} accion={accion} />)}
@@ -162,11 +172,15 @@ function Acciones({ c, accion, abrirPrevia }: { c: CuestionarioEditor; accion: A
 }
 
 /** Arriba de la encuesta: lo que falta para publicar, cada cosa con un enlace a donde se completa. */
-function Faltan({ problemas, ir, compacto, curso }: { problemas: string[]; ir: (d: Destino) => void; compacto?: boolean; curso: string }) {
+function Faltan({ problemas, avisos, ir, compacto, curso }: {
+  problemas: string[]; avisos: AvisosGrupos | null; ir: (d: Destino) => void; compacto?: boolean; curso: string;
+}) {
+  const aGrupos = <> · <button type="button" className="en-enlace" onClick={() => ir({ pestana: "contenido", ancla: "en-grupos" })}>{t.enc_ir_a(t.enc_pestanas.contenido)}</button></>;
+  const lista = (g: GrupoCobertura[], otras: boolean) => g.map((x) => (otras ? `${x.grupo} (${x.encuestas.join(", ")})` : x.grupo)).join(", ");
   return (
-    <div className="en-problemas" role="status">
-      <strong>{t.enc_para_publicar}</strong>
-      <ul>
+    <div className={`en-problemas${problemas.length === 0 ? " solo-avisos" : ""}`} role="status">
+      {problemas.length > 0 && <strong>{t.enc_para_publicar}</strong>}
+      {problemas.length > 0 && <ul>
         {problemas.map(clasificarProblema).map((p) => (
           <li key={p.texto}>
             {p.texto}
@@ -174,14 +188,26 @@ function Faltan({ problemas, ir, compacto, curso }: { problemas: string[]; ir: (
             {p.nota === "asignacion" && <> · <a href={aHash({ seccion: "/asignacion", curso })}>{t.enc_ir_a(t.asg_titulo)}</a><small className="en-hint" style={{ display: "block", margin: 0 }}>{t.enc_nota_asignacion}</small></>}
           </li>
         ))}
-      </ul>
-      {!compacto && <small className="en-hint" style={{ display: "block", margin: ".3rem 0 0" }}>{t.enc_faltan_pie}</small>}
+      </ul>}
+      {avisos && avisos.dos.length + avisos.ninguna.length > 0 && (
+        <div className="en-avisos-grupos">
+          <strong>{t.enc_avisos}</strong>
+          <ul>
+            {avisos.dos.length > 0 && <li>{t.enc_aviso_dos(lista(avisos.dos, true))}{aGrupos}</li>}
+            {avisos.ninguna.length > 0 && <li>{t.enc_aviso_ninguna(lista(avisos.ninguna, false))}{aGrupos}</li>}
+          </ul>
+        </div>
+      )}
+      {!compacto && problemas.length > 0 && <small className="en-hint" style={{ display: "block", margin: ".3rem 0 0" }}>{t.enc_faltan_pie}</small>}
     </div>
   );
 }
 
 /** Pestaña Publicación: periodo de respuesta, lo que falta y el botón de publicar (o de cerrar). */
-function Publicacion({ c, problemas, accion, ir }: { c: CuestionarioEditor; problemas: string[]; accion: Accion; ir: (d: Destino) => void }) {
+function Publicacion({ c, problemas, avisos, accion, ir }: {
+  c: CuestionarioEditor; problemas: string[]; avisos: AvisosGrupos | null; accion: Accion; ir: (d: Destino) => void;
+}) {
+  const hayAvisos = !!avisos && avisos.dos.length + avisos.ninguna.length > 0;
   const editable = c.estado === "borrador";
   const [abre, setAbre] = useState(aLocal(c.abre_en));
   const [cierra, setCierra] = useState(aLocal(c.cierra_en));
@@ -203,7 +229,8 @@ function Publicacion({ c, problemas, accion, ir }: { c: CuestionarioEditor; prob
         {c.estado === "borrador" && (
           <>
             <p className="en-hint">{t.enc_publicacion_lead}</p>
-            {problemas.length > 0 ? <Faltan problemas={problemas} ir={ir} compacto curso={c.curso} /> : <p className="notice en-alerta en-alerta-pos">{t.enc_publicar_listo}</p>}
+            {problemas.length === 0 && <p className="notice en-alerta en-alerta-pos">{t.enc_publicar_listo}</p>}
+            {(problemas.length > 0 || hayAvisos) && <Faltan problemas={problemas} avisos={avisos} ir={ir} compacto curso={c.curso} />}
             <button type="button" className="btn primary" disabled={problemas.length > 0}
                     onClick={() => accion(() => publicar(c.id), t.enc_publicada)}>{t.enc_publicar}</button>
           </>
@@ -226,7 +253,7 @@ function Publicacion({ c, problemas, accion, ir }: { c: CuestionarioEditor; prob
 
 const aLocal = (iso: string | null) => (iso ? new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Madrid" }).slice(0, 16).replace(" ", "T") : "");
 
-function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editable: boolean; accion: Accion }) {
+function DatosGenerales({ c, editable, accion, grupos }: { c: CuestionarioEditor; editable: boolean; accion: Accion; grupos: Grupos | null }) {
   const [titulo, setTitulo] = useState(c.titulo);
   const [tituloEn, setTituloEn] = useState(c.titulo_en ?? "");
   const [compartido, setCompartido] = useState(c.dispositivo_compartido);
@@ -234,11 +261,27 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
   const [ingles, setIngles] = useState(c.idiomas.includes("en"));
   const [tipo, setTipo] = useState(c.tipo);
   const [niveles, setNiveles] = useState<string[] | null>(null);
-  const [disponibles, setDisponibles] = useState<string[]>([]);
+  const [elegidos, setElegidos] = useState<string[] | null>(null);   // null: todos los grupos de los niveles
+  const info = grupos?.info;
   useEffect(() => {
-    if (c.colectivo !== "alumnos") return;
-    cargarNiveles(c.id).then((x) => { setNiveles(x.niveles ?? []); setDisponibles([...new Set([...(x.disponibles ?? []), ...(x.niveles ?? [])])].sort()); }).catch(() => {});
-  }, [c.id]);
+    if (!info) return;
+    setNiveles([...(info.niveles ?? [])].sort(ordenGrupos));
+    setElegidos(info.grupos ? [...info.grupos].sort(ordenGrupos) : null);
+  }, [info]);
+  const disponibles = info ? [...new Set([...info.disponibles, ...(info.niveles ?? [])])].sort(ordenGrupos) : [];
+  // Grupos del curso de los niveles elegidos (sin niveles: toda la etapa).
+  const delNivel = (n: string) => (info?.grupos_disponibles ?? []).filter((g) => g.nivel === n).map((g) => g.grupo);
+  const nivelesVistos = niveles?.length ? niveles : disponibles;
+  const gruposNiveles = nivelesVistos.flatMap(delNivel);
+  const noExisten = (elegidos ?? []).filter((g) => !(info?.grupos_disponibles ?? []).some((x) => x.grupo === g));
+  const cambiaGrupos = JSON.stringify(elegidos) !== JSON.stringify(info?.grupos ? [...info.grupos].sort(ordenGrupos) : null);
+  const otras = (g: string) => (grupos?.cobertura.find((x) => x.grupo === g)?.encuestas ?? []).filter((e) => e !== c.codigo);
+  function cambiarNivel(n: string, marcado: boolean) {
+    if (!niveles) return;
+    setNiveles(marcado ? [...niveles, n].sort(ordenGrupos) : niveles.filter((x) => x !== n));
+    // Con «Solo algunos grupos», los del nivel que se añade entran marcados y los del que se quita salen.
+    if (elegidos) setElegidos(marcado ? [...new Set([...elegidos, ...delNivel(n)])].sort(ordenGrupos) : elegidos.filter((g) => !delNivel(n).includes(g)));
+  }
   const hayMatriz = c.bloques.some((b) => b.preguntas.some((p) => p.por_asignatura));
 
   function guardar(e: FormEvent) {
@@ -249,6 +292,7 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
       dispositivo_compartido: compartido, asignaturas_matriz: lista.length ? lista : null,
       idiomas: ingles ? ["en", "es"] : ["es"], tipo,
       ...(c.colectivo === "alumnos" && niveles ? { niveles: niveles.length ? niveles : null } : {}),
+      ...(c.colectivo === "alumnos" && cambiaGrupos ? { grupos: elegidos } : {}),
     }), t.enc_guardado);
   }
 
@@ -278,9 +322,52 @@ function DatosGenerales({ c, editable, accion }: { c: CuestionarioEditor; editab
           {disponibles.length === 0 && <small className="en-hint">{t.enc_niveles_sin_grupos}</small>}
           {disponibles.map((n) => (
             <label key={n} className="en-check"><input type="checkbox" checked={niveles.includes(n)} disabled={!editable}
-              onChange={(e) => setNiveles(e.target.checked ? [...niveles, n].sort() : niveles.filter((x) => x !== n))} /><span>{n}</span></label>
+              onChange={(e) => cambiarNivel(n, e.target.checked)} /><span>{n}</span></label>
           ))}
           <small className="en-hint">{t.enc_niveles_d}</small>
+        </fieldset>
+      )}
+      {c.colectivo === "alumnos" && niveles && info && (
+        <fieldset className="en-grupos-enc" id="en-grupos"><legend>{t.enc_grupos}</legend>
+          {editable && !info.grupos_confirmados && (
+            <div className="notice en-alerta en-grupos-confirmar">
+              <span>{t.enc_grupos_sin_confirmar(c.origen)}</span>
+              {!cambiaGrupos && <button type="button" className="btn primary" onClick={() => accion(() => confirmarGrupos(c.id), t.enc_grupos_confirmados)}>{t.enc_confirmar_grupos}</button>}
+            </div>
+          )}
+          <label className="en-check"><input type="radio" name="modo-grupos" checked={elegidos === null} disabled={!editable} onChange={() => setElegidos(null)} />
+            <span><strong>{t.enc_grupos_todos(gruposNiveles.length)}</strong><small>{t.enc_grupos_todos_d}</small></span></label>
+          <label className="en-check"><input type="radio" name="modo-grupos" checked={elegidos !== null} disabled={!editable} onChange={() => setElegidos([...gruposNiveles])} />
+            <span><strong>{t.enc_grupos_algunos}</strong><small>{t.enc_grupos_algunos_d}</small></span></label>
+          {elegidos !== null && (
+            <div className="en-grupos-lista">
+              {nivelesVistos.map((n) => delNivel(n).length > 0 && (
+                <div key={n} className="en-grupos-nivel">
+                  <span className="en-grupos-n">{n}</span>
+                  <div className="en-grupos-fila">
+                  {delNivel(n).map((g) => (
+                    <label key={g} className="en-check en-grupo-check">
+                      <input type="checkbox" checked={elegidos.includes(g)} disabled={!editable}
+                             onChange={(e) => setElegidos(e.target.checked ? [...elegidos, g].sort(ordenGrupos) : elegidos.filter((x) => x !== g))} />
+                      <span>{g}{c.tipo === "satisfaccion" && otras(g).length > 0 && <small>{t.enc_grupo_tambien(otras(g).join(", "))}</small>}</span>
+                    </label>
+                  ))}
+                  </div>
+                </div>
+              ))}
+              {noExisten.length > 0 && (
+                <div className="en-grupos-fila">
+                  {noExisten.map((g) => (
+                    <label key={g} className="en-check en-grupo-check en-grupo-falta">
+                      <input type="checkbox" checked disabled={!editable} onChange={() => setElegidos(elegidos.filter((x) => x !== g))} />
+                      <span>{g}<small>{t.enc_grupo_no_existe}</small></span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <small className="en-hint">{t.enc_grupos_d}</small>
         </fieldset>
       )}
       {hayMatriz && (

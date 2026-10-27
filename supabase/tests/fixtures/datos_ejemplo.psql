@@ -196,7 +196,7 @@ begin
   insert into public.asignacion_docente (curso_id, grupo_id, asignatura_id, docente_id)
     select v_curso, g2.id, a_mat, v_uno from public.grupo g2 where g2.curso_id = v_curso;
   insert into public.asignacion_docente (curso_id, grupo_id, asignatura_id, docente_id)
-    select v_curso, g2.id, a_len, v_dos from public.grupo g2 where g2.nombre = 'Y7 B';
+    select v_curso, g2.id, a_len, v_dos from public.grupo g2 where g2.curso_id = v_curso and g2.nombre = 'Y7 B';
   insert into public.cargo (persona_id, curso_id, tipo, ambito) values (v_uno, v_curso, 'jefe_departamento', 'Ciencias');
 
   -- Usuarios de prueba

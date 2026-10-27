@@ -8,7 +8,8 @@ Uso:
 
 Usa la misma comprobación que la pantalla (privado.asignacion_previa y privado.asignacion_aplicar, por las funciones
 niage_asignacion_*): grupos y asignaturas se casan con los del curso sin distinguir mayúsculas, acentos ni espacios;
-cada docente se identifica por su correo; los errores bloquean; sustituye toda la asignación del curso.
+cada docente se identifica por su correo; los errores bloquean; sustituye toda la asignación del curso. Los grupos que
+no existen y son de un nivel con encuesta de alumnos salen como grupos nuevos y se crean al aplicar.
 Con alguna encuesta del curso publicada o cerrada, solo se aplica con --motivo, que queda en el registro de actividad.
 El informe va a datos_locales/informes/asignaciones_revision.md (fuera de git).
 """
@@ -84,6 +85,9 @@ def informe(nombre: str, curso: str, p: dict) -> list[str]:
         if elementos:
             lineas.extend([f"## {titulo} ({len(elementos)})", ""] + [f"- {fmt(e)}" for e in elementos] + [""])
     apartado("Errores", p["errores"], lambda e: f"Fila {e['fila']}: {e['motivo']}" if e["fila"] else e["motivo"])
+    apartado("Grupos nuevos (se crean al aplicar)", p.get("grupos_nuevos", []), lambda g: f"{g['grupo']} · {g['etapa']} · "
+             f"{g['alumnos'] if g['alumnos'] is not None else 'sin número de'} alumnos · {g['asignaciones']} asignaciones · "
+             + (", ".join(g["encuestas"]) or "ninguna encuesta"))
     apartado("Profesores sin departamento", p["sin_departamento"], lambda d: f"{d['apellidos']}, {d['nombre']} ({d['correo']})")
     apartado("Profesores nuevos", p["docentes_nuevos"], lambda d: f"{d['apellidos']}, {d['nombre']} ({d['correo']}) · {d.get('departamento') or 'sin departamento'}")
     apartado("Profesores que cambian", p["docentes_cambian"], lambda d: f"{d['correo']}: " + ", ".join(
@@ -116,7 +120,7 @@ def main() -> None:
             texto_informe += informe(args.excel.name, curso, previa)
             print(f"{curso}: {previa['resumen']['asignaciones']} asignaciones, {len(previa['errores'])} errores, "
                   f"{len(previa['docentes_nuevos'])} nuevos, {len(previa['docentes_sin_clases'])} dejan de tener clases, "
-                  f"{len(previa['docentes_cambian'])} cambian" + (" · bloqueado (hace falta --motivo)" if previa.get("bloqueo") else ""))
+                  f"{len(previa['docentes_cambian'])} cambian, {len(previa.get('grupos_nuevos', []))} grupos nuevos" + (" · bloqueado (hace falta --motivo)" if previa.get("bloqueo") else ""))
             if args.aplicar and not args.ensayo:
                 if not previa["puede_aplicar"]:
                     destino.write_text("\n".join(texto_informe))
