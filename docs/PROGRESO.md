@@ -242,13 +242,13 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - En fase2: migración 20261028000036 (la misma lista de mensajes, para las funciones que la Fase 2 vuelve a crear), hoja «Alumnado» en la plantilla de la asignación (se siguen leyendo las que dicen «Alumnos»), pantallas de responsables y departamentos con «jefatura» y `docs/FASE2_ESPECIFICACION.md` revisada. 621 tests de base y 83 del frontend.
 - Desplegada el 27/10/2026: copia previa de la nube, migración 20261027000028, función `admin-usuarios`, 337 tests en la nube, validación y recuento sin diferencias, web publicada desde `b743c86` (el commit `705998c` solo arregla un test).
 
-## Protección de PDF y CSV y registro de descargas (rama `proteccion-descargas`, 27/10/2026, pendiente del visto bueno)
+## Protección de PDF y CSV y registro de descargas (rama `proteccion-descargas`, 27/10/2026, aprobada el 28/10/2026)
 
 - Marca de agua en todas las páginas de todos los PDF, pie con «Descargado por… · Código…», propiedades (título, autor, asunto «Confidencial») y restricción de copia y edición (AES-256 con `@cantoo/pdf-lib` 2.11.1, dependencia nueva). CSV con «Confidencial · Uso exclusivo del Colegio», quién, cuándo y el código.
 - Registro de descargas (migración 20261027000029): un código único por descarga y por cada informe de un ZIP, inalterable (trigger), pestaña «Descargas» en Accesos con filtros, búsqueda por código y exportación. Detalle en `docs/ESPECIFICACION.md` §7.7.
 - 371 tests de base y 49 del frontend. Capturas en `datos_locales/capturas_descargas/`.
-- Propuesta de conservación para el encargo de tratamiento: dos años desde cada descarga y borrado después. El borrado periódico se construye cuando se apruebe (hoy el registro no deja borrar nada).
-- Pendiente: visto bueno y despliegue (copia previa, migración, web). Ya está también en `fase2`.
+- Conservación del registro de descargas: dos años desde cada descarga y borrado después (aprobada el 28/10/2026; va en el encargo de tratamiento, `docs/DESPLIEGUE.md`). Pendiente: construir el borrado periódico (hoy el registro no deja borrar nada).
+- Despliegue: en curso el 28/10/2026 (copia previa `datos_locales/copias/nube_2026-10-28_0830`). Ya está también en `fase2`.
 
 ## Bloqueos
 
