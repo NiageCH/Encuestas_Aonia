@@ -9,6 +9,10 @@
 // vez: cualquier otro destinatario, o un correo que no sea de prueba, exige ENVIO_PROFESORADO=activo y el remitente del
 // Colegio (encuestas@sfpaula.com).
 //
+// Con el acceso con Microsoft (§7.11), el informe solo se abre con la sesión de Microsoft de la cuenta a la que llega el
+// correo. Como las altas libres están cerradas, aquí se crea antes la cuenta «solo informe» de cada destinatario que no
+// tenga cuenta (sin perfil: solo le sirve para abrir su informe).
+//
 // Variables (secretos de la función): SMTP_HOST, SMTP_PORT (465 recomendado: Supabase no deja salir por el 25 ni el 587),
 // SMTP_USER, SMTP_PASS, REMITENTE, SITIO_URL y, cuando el Colegio lo autorice, ENVIO_PROFESORADO=activo.
 // En local, sin SMTP_HOST, va al buzón de pruebas de Supabase (Mailpit, http://127.0.0.1:55424 o el puerto de inbucket).
@@ -55,7 +59,7 @@ interface Pendiente {
 
 const TRAMOS: Record<string, string> = { infantil: "Infantil", y1_y5: "Y1 a Y5", y6_y9: "Y6 a Y9", y10_y12: "Y10 a Y12" };
 
-function correo(p: Pendiente, sitio: string) {
+function correo(p: Pendiente, sitio: string, microsoft: boolean) {
   const enlace = `${sitio.replace(/\/$/, "")}/#/informe/${p.token}`;
   const jefatura = p.tipo !== "profesor";
   const que = p.tipo === "profesor" ? `su informe de las encuestas de satisfacción del alumnado del curso ${p.curso}, con los resultados de sus clases`
@@ -71,7 +75,7 @@ El Colegio le envía ${que}.
 
 Ábralo con este enlace personal:
 ${enlace}
-
+${microsoft ? "\nPara abrirlo, inicie sesión con su cuenta de Microsoft del Colegio.\n" : ""}
 El enlace es solo para usted y caduca el ${fecha(p.caduca)}. No lo reenvíe. Si caduca, pida uno nuevo a Dirección.
 
 Colegio Internacional de Sevilla, San Francisco de Paula`;
@@ -113,6 +117,7 @@ Deno.serve(async (req) => {
   if (error) return respuesta(400, { error: "No se han podido leer los correos pendientes" });
   let enviados = 0;
   let errores = 0;
+  const cuentas = new Map<string, boolean>();
   for (const p of (data ?? []) as Pendiente[]) {
     // Segundo cerrojo: fuera de los correos de prueba, solo con el envío activado y el remitente del Colegio.
     if (!dePrueba(p) && !(ACTIVO && p.modo === "activo")) {
@@ -120,7 +125,13 @@ Deno.serve(async (req) => {
       errores++;
       continue;
     }
-    const { asunto, texto } = correo(p, sitio);
+    const microsoft = await prepararCuenta(admin, p.destinatario, cuentas);
+    if (microsoft === null) {
+      await admin.rpc("envio_marcar", { p_enlace: p.enlace, p_error: "No se ha podido preparar la cuenta de Microsoft del destinatario" });
+      errores++;
+      continue;
+    }
+    const { asunto, texto } = correo(p, sitio, microsoft);
     try {
       await transporte.sendMail({ from: `Encuestas CIS-SFP <${REMITENTE}>`, to: p.destinatario, subject: asunto, text: texto });
       await admin.rpc("envio_marcar", { p_enlace: p.enlace, p_error: null });
@@ -132,3 +143,22 @@ Deno.serve(async (req) => {
   }
   return respuesta(200, { enviados, errores });
 });
+
+// Con el acceso con Microsoft: la cuenta del destinatario, creada si no existe, como «solo informe». Devuelve si el
+// acceso con Microsoft está encendido, o null si no se ha podido crear la cuenta.
+async function prepararCuenta(admin: ReturnType<typeof createClient>, destinatario: string, hechas: Map<string, boolean>) {
+  const correo = destinatario.trim().toLowerCase();
+  if (hechas.has(correo)) return hechas.get(correo)!;
+  const { data: acceso, error } = await admin.rpc("acceso_cuenta", { p_correo: correo });
+  if (error) return null;
+  const microsoft = (acceso as { microsoft: boolean }).microsoft;
+  if (microsoft) {
+    const { data: existente } = await admin.rpc("admin_id_por_correo", { p_correo: correo });
+    if (!existente) {
+      const { error: errorAlta } = await admin.auth.admin.createUser({ email: correo, email_confirm: true, app_metadata: { solo_informe: true } });
+      if (errorAlta && !/already|registered|exists/i.test(errorAlta.message)) return null;
+    }
+  }
+  hechas.set(correo, microsoft);
+  return microsoft;
+}

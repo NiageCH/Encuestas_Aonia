@@ -75,6 +75,8 @@ export type InformeEnlace =
   | { estado: "caducado"; caduca: string }
   | { estado: "no_valido" }
   | { estado: "limitado" }
+  | { estado: "microsoft" }
+  | { estado: "otra_cuenta" }
   | { estado: "ok"; caduca: string; curso: string; tipo: "profesor"; profesor: Persona; informe: InformeProfesor }
   | { estado: "ok"; caduca: string; curso: string; tipo: "jefatura_departamento"; profesor: Persona; informe: InformeJefe }
   | { estado: "ok"; caduca: string; curso: string; tipo: "jefatura_equipo"; profesor: Persona; informe: InformeEquipo };
