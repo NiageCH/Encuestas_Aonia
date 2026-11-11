@@ -217,7 +217,7 @@ Confirmado por escrito por Mark el 28/10/2026. **No se sube nada hasta el visto 
 6. Web: `npx clever-tools deploy`.
 7. **Respuestas abiertas en la nube, en este mismo paso** (con el visto bueno de Rodrigo) (15 preguntas y 730 respuestas; las del Plan de Igualdad no se cargan hasta que el Colegio decida quién puede verlas): `etl/cargar_abiertas_2526.py --ensayo` (recuento) y `etl/cargar_abiertas_2526.py --remoto`. Ojo: `cargar_2526.py` borra las abiertas al recargar el curso; hay que volver a cargarlas después.
 8. Comprobaciones en la web publicada (Rodrigo, con su cuenta): un resultado de menos de 5 marcado como Dirección; la versión completa y la docente de un informe; las dos versiones de un informe de jefatura; la pantalla de respuestas abiertas y su registro; un envío de prueba a un correo de Niage, abrir el enlace y ver la apertura en «Enlaces enviados».
-9. **Para enviar de verdad al profesorado** (más adelante): dominio `sfpaula.com` en Brevo, `REMITENTE=encuestas@sfpaula.com`, `ENVIO_PROFESORADO=activo` y, en la base de datos, `update privado.configuracion_envio set modo = 'activo'`. Las dos cosas a la vez; si falta una, no sale nada al profesorado.
+9. **Para enviar de verdad** (más adelante; qué se cambia, qué se comprueba antes y cómo se vuelve atrás: `docs/ENVIO_REAL.md`): dominio `sfpaula.com` en Brevo, `REMITENTE=encuestas@sfpaula.com`, `ENVIO_PROFESORADO=activo` y, en la base de datos, `update privado.configuracion_envio set modo = 'activo'`. Las dos cosas a la vez; si falta una, no sale nada al profesorado.
 
 ## 7. Plan de Igualdad y textos oficiales de familias en las respuestas abiertas (rama `abiertas-igualdad-familias`, 30/10/2026)
 

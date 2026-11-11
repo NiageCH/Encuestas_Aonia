@@ -5,11 +5,12 @@
 //      fuera; sin ningún resultado visible en su versión y ya enviado: desmarcados), cada informe tal como lo recibe su
 //      destinatario y una casilla para quitar a quien se quiera.
 //   4. Confirmar con el número exacto de correos. Abajo, los enlaces enviados con sus aperturas y descargas.
-// En modo de pruebas todo va a un correo de prueba: nada al Colegio.
+// En modo de pruebas todo va a un correo de prueba: nada al Colegio. En modo activo (lo pone Niage en la base de datos y
+// en la Edge Function, docs/ENVIO_REAL.md) se elige entre el envío real a cada destinatario y una prueba; por defecto, prueba.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  anularEnlace, enviados, enviar, FILTROS, jefaturas as cargarJefaturas, TIPOS_INFORME, vistaPrevia, visibles,
+  anularEnlace, enviados, enviar, FILTROS, modoEnvio, type ModoEnvio, jefaturas as cargarJefaturas, TIPOS_INFORME, vistaPrevia, visibles,
   type Destinatario, type EnlaceEnviado, type Jefatura, type Seleccion, type TipoFiltro, type TipoInforme, type VistaPrevia,
 } from "../data/envio";
 import { informeEquipo, informeJefe, informeProfesor, listarProfesores, type Profesor } from "../data/resultados";
@@ -51,6 +52,12 @@ export function EnvioInformes() {
   const [valores, setValores] = useState<string[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [correoPrueba, setCorreoPrueba] = useState<string>(CORREOS_PRUEBA[0]);
+  // Sin saber el modo, se trata como de pruebas.
+  const [modo, setModo] = useState<ModoEnvio | null>(null);
+  const [real, setReal] = useState(false);
+  const activo = modo?.modo === "activo";
+  const envioReal = activo && real;
+  const [progreso, setProgreso] = useState<{ hechos: number; total: number } | null>(null);
   const [previa, setPrevia] = useState<VistaPrevia | null>(null);
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [vis, setVis] = useState<Record<string, boolean>>({});
@@ -70,12 +77,13 @@ export function EnvioInformes() {
     cargarJefaturas().then(setListaJefaturas).catch(() => {});
     listarTutorias().then(setGrupos).catch(() => {});
     listarServicios().then(setServicios).catch(() => {});
+    modoEnvio().then(setModo).catch(() => {});
     recargar();
   }, []);
   useEffect(() => { setAcotar("todos"); }, [informe]);
   useEffect(() => { setValores([]); setBusqueda(""); }, [acotar, informe]);
   // Cualquier cambio en la selección obliga a ver otra vez los destinatarios antes de enviar.
-  useEffect(() => { vigente.current++; setPrevia(null); setConfirmando(false); setMuestra(null); setComprobacion(null); }, [informe, acotar, valores, correoPrueba]);
+  useEffect(() => { vigente.current++; setPrevia(null); setConfirmando(false); setMuestra(null); setComprobacion(null); }, [informe, acotar, valores, correoPrueba, real]);
 
   const departamentos = useMemo(() => [...new Set(profesores.map((p) => p.departamento).filter(Boolean))]
     .sort((a, b) => a!.localeCompare(b!, "es")) as string[], [profesores]);
@@ -106,7 +114,7 @@ export function EnvioInformes() {
     setEstado("cargando"); setMensaje(null); setVis({}); setComprobacion(null); tocados.current = new Set();
     const yo = ++vigente.current;
     try {
-      const p = await vistaPrevia(seleccion, correoPrueba.trim());
+      const p = await vistaPrevia(seleccion, envioReal ? "" : correoPrueba.trim());
       if (yo !== vigente.current) return;
       setPrevia(p);
       // Por defecto, todos los que pueden recibirlo menos los que ya lo recibieron.
@@ -143,16 +151,16 @@ export function EnvioInformes() {
   }
 
   async function confirmar() {
-    setEstado("enviando"); setMensaje(null);
+    setEstado("enviando"); setMensaje(null); setProgreso(null);
     try {
       const excluir = enviables.filter((d) => !marcados.has(d.clave)).map((d) => d.clave);
-      const r = await enviar(seleccion, correoPrueba.trim(), excluir);
+      const r = await enviar(seleccion, envioReal ? "" : correoPrueba.trim(), excluir, (hechos, total) => setProgreso({ hechos, total }));
       setMensaje({ ok: r.errores === 0, texto: t.env_resultado(r.enviados, r.errores) });
       setPrevia(null); setConfirmando(false);
       recargar();
     } catch (e) {
       setMensaje({ ok: false, texto: (e as Error).message || t.error_datos });
-    } finally { setEstado(""); }
+    } finally { setEstado(""); setProgreso(null); }
   }
 
   // Resumen de los avisos, separados.
@@ -169,7 +177,7 @@ export function EnvioInformes() {
     <>
       <h2 className="section-title">{t.env_titulo}</h2>
       <p className="sec-lead">{t.env_lead}</p>
-      <p className="notice en-alerta">{t.env_pruebas}</p>
+      <p className={`notice en-alerta${activo ? " en-alerta-neg" : ""}`}>{activo ? t.env_activo : t.env_pruebas}</p>
 
       <div className="card">
         <h3>{t.env_que}</h3>
@@ -209,13 +217,27 @@ export function EnvioInformes() {
           </>
         )}
 
-        <label className="en-filters" style={{ display: "grid", marginTop: ".8rem", maxWidth: 420 }}>
-          <span>{t.env_correo_prueba}</span>
-          <select value={correoPrueba} onChange={(e) => setCorreoPrueba(e.target.value)}>
-            {CORREOS_PRUEBA.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <p className="en-hint">{t.env_correo_prueba_ayuda}</p>
+        {activo && (
+          <>
+            <h3>{t.env_destino}</h3>
+            <div className="chips en-noprint" role="group" aria-label={t.env_destino}>
+              <button className={`chip${!real ? " on" : ""}`} aria-pressed={!real} onClick={() => setReal(false)}>{t.env_destino_prueba}</button>
+              <button className={`chip${real ? " on" : ""}`} aria-pressed={real} onClick={() => setReal(true)}>{t.env_destino_real}</button>
+            </div>
+            {real && <p className="en-hint">{t.env_destino_real_ayuda}</p>}
+          </>
+        )}
+        {!envioReal && (
+          <>
+            <label className="en-filters" style={{ display: "grid", marginTop: ".8rem", maxWidth: 420 }}>
+              <span>{t.env_correo_prueba}</span>
+              <select value={correoPrueba} onChange={(e) => setCorreoPrueba(e.target.value)}>
+                {CORREOS_PRUEBA.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            <p className="en-hint">{t.env_correo_prueba_ayuda}</p>
+          </>
+        )}
 
         <p className="en-botonera">
           <button type="button" className="btn primary" onClick={verDestinatarios}
@@ -269,10 +291,10 @@ export function EnvioInformes() {
           )}
           {confirmando && (
             <div className="notice en-alerta" role="alertdialog" aria-label={t.env_confirmar_titulo}>
-              <p><strong>{t.env_confirmar(aEnviar.length, correoPrueba.trim() || null)}</strong></p>
+              <p><strong>{t.env_confirmar(aEnviar.length, envioReal ? null : correoPrueba.trim())}</strong></p>
               <p className="en-botonera">
                 <button type="button" className="btn primary" onClick={confirmar} disabled={estado === "enviando"}>
-                  {estado === "enviando" ? t.env_enviando : t.env_si_enviar}
+                  {estado === "enviando" ? (progreso ? t.env_enviando_n(progreso.hechos, progreso.total) : t.env_enviando) : t.env_si_enviar}
                 </button>
                 <button type="button" className="btn" onClick={() => setConfirmando(false)} disabled={estado === "enviando"}>{t.env_cancelar}</button>
               </p>

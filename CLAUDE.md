@@ -60,6 +60,7 @@ npx supabase functions serve                         # en local, para probar la 
 .venv/bin/python etl/cargar_responsables.py          # jefes de departamento y del Equipo de Individuación (datos_locales/)
 .venv/bin/python etl/cargar_informes_2526.py         # qué preguntas van en los informes de tutoría y de servicios (etl/informes_2526.py)
 .venv/bin/python etl/cargar_tutores_2526.py          # tutor/a de cada grupo, desde la hoja «Tutores» de Alexia (--ensayo: solo el emparejamiento)
+.venv/bin/python etl/comprobar_envio_real.py         # antes de pasar el envío al modo real (docs/ENVIO_REAL.md); solo lee (--remoto: la nube)
 npm run dev                                    # frontend en http://127.0.0.1:5173
 python3 supabase/scripts/crear_usuario_local.py CORREO CLAVE direccion   # usuario de prueba local
 python3 scripts/extraer_plantilla.py           # regenera los bloques A y B de la plantilla

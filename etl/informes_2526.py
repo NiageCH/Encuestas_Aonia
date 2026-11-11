@@ -24,12 +24,11 @@ TUTORIA_COLEGIO = [
 # (código, nombre, preguntas del bloque de servicios de cada encuesta, preguntas propias del servicio en otros bloques).
 # Cada encuesta llama a algunos servicios de otra forma: aquí se juntan («Enfermería» y «Servicio de enfermería»,
 # «Transporte escolar» y «Transporte», «Mantenimiento» y «Mantenimiento de las instalaciones», «Administración» y
-# «Administración (ventanilla)»). «Atención al cliente» (alumnado de PAI) va aparte, a falta de que el Colegio diga si
-# es el mismo servicio que Administración.
+# «Administración (ventanilla)»). «Atención al cliente» (así lo llama la encuesta del alumnado de PAI) es también
+# Administración (confirmado por Mark el 11/11/2026): una fila más en la tabla del alumnado, con la pregunta tal cual.
 SERVICIOS: list[tuple[str, str, list[str], list[str]]] = [
     ("administracion", "Administración",
-     ["alu.servicios.administracion", "fam.servicios.administracion_ventanilla"], []),
-    ("atencion_cliente", "Atención al cliente", ["alu.servicios.atencion_al_cliente"], []),
+     ["alu.servicios.administracion", "alu.servicios.atencion_al_cliente", "fam.servicios.administracion_ventanilla"], []),
     ("biblioteca", "Biblioteca", ["alu.servicios.biblioteca", "fam.servicios.biblioteca"], [
         "alu.aprendizaje_convivencia.la_atencion_en_la_biblioteca_es_buena",
         "alu.aprendizaje_convivencia.en_la_biblioteca_me_atienden_bien",

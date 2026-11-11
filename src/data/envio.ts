@@ -56,19 +56,42 @@ export async function visibles(claves: string[]): Promise<Record<string, boolean
   return (data ?? {}) as Record<string, boolean>;
 }
 
-/** Crea los enlaces (menos los que se quitan) y manda los correos. Devuelve cuántos han salido y cuántos han fallado. */
-export async function enviar(seleccion: Seleccion, correoPrueba: string, excluir: string[] = []): Promise<{ enlaces: number; enviados: number; errores: number }> {
+export type ModoEnvio = { modo: "pruebas" | "activo"; dias: number };
+
+/** En qué modo está el envío. Solo lo cambia Niage en la base de datos (docs/ENVIO_REAL.md). */
+export async function modoEnvio(): Promise<ModoEnvio> {
+  const { data, error } = await supabase.rpc("admin_envio_modo");
+  if (error) throw error;
+  return data as ModoEnvio;
+}
+
+/** Llamadas a la Edge Function por envío, como mucho: cada una envía unos 90 segundos (unos 160 correos son 2 o 3). */
+const MAX_TANDAS = 20;
+
+/**
+ * Crea los enlaces (menos los que se quitan) y manda los correos, por tandas hasta que no quede ninguno. Sin correo de
+ * prueba (solo en modo activo), a cada destinatario. Devuelve cuántos han salido y cuántos han fallado.
+ */
+export async function enviar(seleccion: Seleccion, correoPrueba: string, excluir: string[] = [],
+                             alAvanzar?: (enviados: number, total: number) => void): Promise<{ enlaces: number; enviados: number; errores: number }> {
   const { data, error } = await supabase.rpc("admin_envio_crear", {
     p_curso: CURSO, p_seleccion: seleccion, p_correo_prueba: correoPrueba || null, p_excluir: excluir,
   });
   if (error) throw error;
   const creado = data as { envio: string; enlaces: number };
-  const r = await supabase.functions.invoke("enviar-informes", { body: { envio: creado.envio } });
-  if (r.error) {
-    const detalle = r.error instanceof FunctionsHttpError ? await r.error.context.json().catch(() => ({})) : {};
-    throw new Error(detalle.error ?? "No se ha podido contactar con el servidor de correo");
+  let enviados = 0, errores = 0;
+  for (let i = 0; i < MAX_TANDAS; i++) {
+    const r = await supabase.functions.invoke("enviar-informes", { body: { envio: creado.envio } });
+    if (r.error) {
+      const detalle = r.error instanceof FunctionsHttpError ? await r.error.context.json().catch(() => ({})) : {};
+      throw new Error(detalle.error ?? "No se ha podido contactar con el servidor de correo");
+    }
+    const d = r.data as { enviados: number; errores: number; quedan?: number };
+    enviados += d.enviados; errores += d.errores;
+    alAvanzar?.(enviados + errores, creado.enlaces);
+    if (!d.quedan) break;
   }
-  return { enlaces: creado.enlaces, ...(r.data as { enviados: number; errores: number }) };
+  return { enlaces: creado.enlaces, enviados, errores };
 }
 
 export interface Jefatura { id: number; nombre: string; apellidos: string; departamentos: string[]; tramos: string[] }

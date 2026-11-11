@@ -53,9 +53,10 @@ function Tabla({ tabla }: { tabla: TablaResumen }) {
         </View>
       ))}
       {tabla.referencia && (
+        // Un solo texto: con varios trozos, @react-pdf montaba la cifra sobre el final de la frase.
         <Text style={s.referencia}>
-          {tabla.referencia.texto}: {"nota" in tabla.referencia.valor ? textoNota(tabla.referencia.valor, true)
-            : `${f.media(tabla.referencia.valor.media)} (${t.res_respuestas(f.recuento(tabla.referencia.valor.n))})`}
+          {`${tabla.referencia.texto}: ${"nota" in tabla.referencia.valor ? textoNota(tabla.referencia.valor, true)
+            : `${f.media(tabla.referencia.valor.media)} (${t.res_respuestas(f.recuento(tabla.referencia.valor.n))})`}`}
         </Text>
       )}
       {tabla.notas.length > 0 && (
@@ -97,7 +98,9 @@ export function InformeResumenPdf({ eyebrow, titulo, subtitulo, aviso, tablas, v
           {aviso && <Text style={[base.aviso, { marginTop: 12 }]}>{aviso}</Text>}
           {tablas.map((x) => <Tabla key={x.clave} tabla={x} />)}
           <Text style={[base.nota, { marginTop: 14 }]}>{t.res_nota_escala}</Text>
-          <Text style={base.nota}>{conMinimo ? t.pdf_nota_oculto : t.leyenda_menos5}</Text>
+          {/* En la versión del destinatario, si una tabla ya explica «menos de 5», no se repite al final. */}
+          {!(conMinimo && tablas.some((x) => x.notas.includes("menos_de_5"))) &&
+            <Text style={base.nota}>{conMinimo ? t.pdf_nota_oculto : t.leyenda_menos5}</Text>}
           {hayComplementaria && <Text style={base.nota}>{t.pdf_nota_asterisco}</Text>}
           <Text style={base.nota}>{conMinimo ? t.aviso_cierre : t.aviso_cierre_direccion}</Text>
         </View>
