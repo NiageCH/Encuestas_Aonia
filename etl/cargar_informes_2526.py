@@ -4,7 +4,9 @@ Uso:
     .venv/bin/python etl/cargar_informes_2526.py [--remoto]
 
 Después de cargar_2526.py. Repetible: los servicios se conservan por su código (y con ellos sus responsables, que
-mantiene administración desde la aplicación); sus preguntas y las de tutoría se sustituyen.
+mantiene administración desde la aplicación); sus preguntas y las de tutoría se sustituyen. Un servicio que ya no está
+en etl/informes_2526.py (por ejemplo, porque se ha unido a otro) se borra si no tiene responsable ni enlaces enviados;
+si los tiene, no se carga nada y se avisa, para decidir antes qué hacer con ellos.
 """
 
 from __future__ import annotations
@@ -64,16 +66,26 @@ def main() -> None:
                 cur.execute("insert into public.servicio_pregunta (servicio_id, pregunta_id, principal, orden) values (%s, %s, false, %s)",
                             (sid, ids[c], i))
 
-        cur.execute("""select s.codigo, exists (select 1 from public.responsable_servicio r where r.servicio_id = s.id)
+        # Servicios que ya no están en la lista: se borran solo si no tienen responsable ni enlaces enviados.
+        cur.execute("""select s.id, s.codigo,
+                              exists (select 1 from public.responsable_servicio r where r.servicio_id = s.id),
+                              (select count(*) from privado.enlace_informe e where e.servicio_id = s.id)
                        from public.servicio s where s.curso_id = %s and not s.codigo = any(%s)""",
                     (curso, [s[0] for s in SERVICIOS]))
         sobran = cur.fetchall()
+        bloqueados = [(c, r, e) for _, c, r, e in sobran if r or e]
+        if bloqueados:
+            conn.rollback()
+            sys.exit("No se ha cargado nada. Servicios que ya no están en etl/informes_2526.py y no se pueden borrar:\n  "
+                     + "\n  ".join(f"«{c}»{' (tiene responsable)' if r else ''}{f' ({e} enlaces enviados)' if e else ''}"
+                                   for c, r, e in bloqueados))
+        for sid, _, _, _ in sobran:
+            cur.execute("delete from public.servicio where id = %s", (sid,))
         conn.commit()
     print(f"Tutoría: {len(TUTORIA_GRUPO)} preguntas del alumnado y {len(TUTORIA_COLEGIO)} de referencia del Colegio. "
           f"Servicios: {len(SERVICIOS)}.")
-    for codigo, con_responsable in sobran:
-        print(f"Aviso: el servicio «{codigo}» ya no está en etl/informes_2526.py"
-              f"{' y tiene responsable' if con_responsable else ''}; no se ha borrado.")
+    for _, codigo, _, _ in sobran:
+        print(f"Borrado el servicio «{codigo}», que ya no está en etl/informes_2526.py.")
 
 
 if __name__ == "__main__":

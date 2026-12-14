@@ -2,7 +2,11 @@
 // después de crear el envío (admin_envio_crear, con su vista previa). Lee los correos pendientes con la clave de
 // servicio (los tokens nunca llegan al navegador), los envía por SMTP y marca cada uno.
 //
-// POST { envio: "<id>" }  ->  { enviados, errores }
+// POST { envio: "<id>" }  ->  { enviados, errores, quedan }
+//
+// Por tandas: cada llamada envía durante unos 90 segundos como mucho (Supabase corta la función a los 150 en el plan
+// gratuito) y dice cuántos quedan; la aplicación vuelve a llamar hasta que no quede ninguno. Un envío real a todo el
+// Colegio son unos 160 correos.
 //
 // Doble cerrojo para no escribir al profesorado antes de tiempo: la base de datos (modo «pruebas») solo crea enlaces a
 // los dos correos de prueba (rodrigo@niage.es y mark.polko@sfpaula.com, desde el 04/11/2026), y aquí se comprueba otra
@@ -22,6 +26,8 @@ const LOCAL = URL_SUPABASE === "http://kong:8000";
 const REMITENTE_COLEGIO = "encuestas@sfpaula.com";
 const REMITENTE = Deno.env.get("REMITENTE") ?? (LOCAL ? "encuestas@niage.eu" : "");
 const ACTIVO = Deno.env.get("ENVIO_PROFESORADO") === "activo" && REMITENTE.toLowerCase() === REMITENTE_COLEGIO;
+/** Tiempo de envío por llamada; lo que no da tiempo se queda pendiente para la siguiente. ENVIO_LIMITE_MS, solo para probar las tandas. */
+const LIMITE_MS = Number(Deno.env.get("ENVIO_LIMITE_MS") ?? "90000");
 const CORREOS_PRUEBA = new Set(["rodrigo@niage.es", "mark.polko@sfpaula.com"]);
 const dePrueba = (p: { destinatario: string; prueba: boolean }) => p.prueba && CORREOS_PRUEBA.has(p.destinatario.trim().toLowerCase());
 
@@ -110,16 +116,23 @@ Deno.serve(async (req) => {
   const host = Deno.env.get("SMTP_HOST") ?? (LOCAL ? "inbucket" : "");
   if (!host) return respuesta(500, { error: "Falta configurar el servidor de correo" });
   const puerto = Number(Deno.env.get("SMTP_PORT") ?? (LOCAL ? "1025" : "465"));
+  // Una sola conexión para toda la tanda, en vez de una por correo.
   const transporte = nodemailer.createTransport({
+    pool: true, maxConnections: 1,
     host, port: puerto, secure: puerto === 465,
     auth: Deno.env.get("SMTP_USER") ? { user: Deno.env.get("SMTP_USER"), pass: Deno.env.get("SMTP_PASS") } : undefined,
   });
 
   const { data, error } = await admin.rpc("envio_pendientes", { p_envio: envio });
   if (error) return respuesta(400, { error: "No se han podido leer los correos pendientes" });
+  const pendientes = (data ?? []) as Pendiente[];
+  const inicio = Date.now();
   let enviados = 0;
   let errores = 0;
-  for (const p of (data ?? []) as Pendiente[]) {
+  let hechos = 0;
+  for (const p of pendientes) {
+    if (Date.now() - inicio > LIMITE_MS) break;
+    hechos++;
     // Segundo cerrojo: fuera de los correos de prueba, solo con el envío activado y el remitente del Colegio.
     if (!dePrueba(p) && !(ACTIVO && p.modo === "activo")) {
       await admin.rpc("envio_marcar", { p_enlace: p.enlace, p_error: "Bloqueado: el envío al profesorado no está activado" });
@@ -136,5 +149,6 @@ Deno.serve(async (req) => {
       errores++;
     }
   }
-  return respuesta(200, { enviados, errores });
+  transporte.close();
+  return respuesta(200, { enviados, errores, quedan: pendientes.length - hechos });
 });

@@ -13,16 +13,33 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 | 7. Vista e informes de profesor | Hecho con la asignación real de Alexia (en local); falta que el colegio confirme los departamentos |
 | 8. Informes de responsables | Hecho: Equipo de Individualización, departamentos con 5 o más y Superiores (no docentes); vista y PDF |
 | 9. Administración de usuarios y registro | Hecho en local |
-| 10. Despliegue | Plan preparado (`docs/DESPLIEGUE.md`); pendiente de las decisiones y cuentas de Rodrigo |
+| 10. Despliegue | Entorno de pruebas de Niage. Producción la alojan e integran el Colegio y su equipo técnico (14/12/2026): `docs/TRASPASO.md` |
+
+## Traspaso al Colegio: preparación (14/12/2026)
+
+El Colegio pide el proyecto completo para alojarlo e integrarlo en su intranet. No se entrega nada hasta cerrar la propiedad del código con Aonia y firmar el encargo de tratamiento.
+- **Hecho:** `docs/TRASPASO.md` (compilar y desplegar desde cero, secretos sin valores, funciones, sin almacenamiento de archivos, carga y formato, Microsoft Forms, ramas, anonimato, traspaso de Supabase y claves que renovar). `DESPLIEGUE.md` con un solo plan; `MIGRACION_SERVIDOR_COLEGIO.md`, descartado.
+- **Nube:** copia del 14/12/2026 comprobada (restaurada aparte: recuento, validación, usuarios y registro idénticos) y guardada cifrada (`datos_locales/copias/nube_2026-12-14_1249.dmg`, AES-256, clave en el Llavero de Rodrigo). Cuentas de demo eliminadas con la función de Accesos (anotado en el registro) y `demo_accesos.txt` borrado. Lista de usuarios sin contraseñas ni factores en `datos_locales/`.
+- **`copia_nube.py`:** la nube va una versión de Auth y Storage por delante de la Supabase local; la prueba de restauración deja fuera solo en esos esquemas las columnas o tablas que aquí no existen y avisa de cuántos valores no nulos tenían (hoy, ninguno). Nueva opción `--comprobar` para comprobar una copia ya hecha.
+- **Historial de git** (133 commits, todas las ramas): sin claves ni contraseñas (solo la `postgres:postgres` pública de la base local), sin ficheros de datos, sin ninguno de los nombres ni correos del profesorado de Alexia, sin textos de respuestas y sin cifras de resultados.
+- **Ramas:** `acceso-microsoft` (migración 51) y `fase2` (52 a 67) renumeradas por encima de la 50, sin unir a `main`. Antes de unirlas hay que rehacer las funciones que `main` cambió después (`TRASPASO.md` §7).
+- **Cifra de la verificación de informes:** 390.533 era la del 10/11/2026 (profesorado, jefaturas, Equipo de Individuación y tabla del informe del profesor/a). El 11/11/2026 se añadieron tutoría y servicios (9.456 cifras más): 399.989 en la nube con 15 servicios; 399.972 en local con 14, tras unir Administración y Atención al cliente (17 cifras menos).
+
+## Administración unida y envío real preparado (rama `servicio-administracion-unido`, 11/11/2026)
+
+- **Administración:** Mark confirma que «Atención al cliente» (encuesta del alumnado de PAI) es Administración. Un solo informe: en la tabla del alumnado, la pregunta de Bachillerato («Administración») y la de PAI («Atención al cliente»), cada una con su cifra, sin mezclar respuestas. 14 servicios. `cargar_informes_2526.py` borra el servicio que ya no está en la lista si no tiene responsable ni enlaces enviados; si los tiene, no carga nada y avisa.
+- **PDF de tutoría y servicios:** la cifra de la línea de referencia ya no se monta sobre el texto, y la nota «menos de 5» no sale dos veces en la versión del destinatario.
+- **Envío real preparado, sin activar** (`docs/ENVIO_REAL.md`): migración 50 (la pantalla sabe el modo), «Cómo se envía» en modo activo (prueba por defecto o a cada destinatario), envío por tandas en la Edge Function y comprobación previa `etl/comprobar_envio_real.py`. Se activa solo con la confirmación escrita del Colegio.
+- **Probado:** 675 tests de la base (nuevo: 36) y 290 de la web; verificación independiente con 0 diferencias en local; los dos cerrojos y la vuelta atrás, en local.
 
 ## Tutoría, servicios, envío en un paso y guía para desarrolladores (rama `tutoria-servicios-envio`, 11/11/2026)
 
 Respuestas de Mark: el informe de tutoría va solo al tutor/a (no al cotutor/a); el de servicio, solo al responsable (sin copia al directivo), con una lista que mantiene administración desde la aplicación; la labor tutorial de familias y personal, solo como referencia del Colegio. Especificación §7.12 a §7.14.
 - **Hecho:** migración 49 (tablas de tutoría y servicios, informes con las dos versiones sobre `public.resultados`, responsables de servicio, envío en un paso con exclusiones, comprobación de lo visible y aviso de ya enviado, enlace y descarga de los dos informes nuevos); pantallas Informes por persona › Tutoría y › Servicios (con la lista de responsables para administración), PDF completo y del destinatario, enlace personal, y Envío de informes rehecho (tipo de informe, todos sus destinatarios o acotar, vista previa con avisos separados, casillas, «Ver como lo recibe»). Correo de la Edge Function para los dos informes nuevos.
-- **Carga:** `etl/informes_2526.py` y `etl/cargar_informes_2526.py` (qué preguntas van en cada informe: 15 servicios), `etl/cargar_tutores_2526.py` (hoja «Tutores» de Alexia; los 35 grupos con encuesta tienen tutor/a). En `preparar_local.sh`.
+- **Carga:** `etl/informes_2526.py` y `etl/cargar_informes_2526.py` (qué preguntas van en cada informe: 15 servicios; 14 desde que Administración y Atención al cliente son uno), `etl/cargar_tutores_2526.py` (hoja «Tutores» de Alexia; los 35 grupos con encuesta tienen tutor/a). En `preparar_local.sh`.
 - **Grupos «.Comp»:** se emparejan con el grupo de la encuesta del mismo curso y letra, como la asignación. Aplicado solo en local; **en la nube, a la espera de que Rodrigo lo confirme**.
 - **Probado:** 661 tests de la base (nuevo: 35) y 290 de la web; verificación independiente ampliada a tutoría y servicios (también frente a la hoja de Alexia y al catálogo), 0 diferencias en local; recorrido en el navegador con administración (pantallas, PDF, responsable, envío de tutoría, servicios y profesorado, muestra) y con la coordinación (no llega), sin errores en consola, también en móvil.
-- **Pendiente:** responsables de servicio (los pasará Mark); saber si «Atención al cliente» (PAI) es el mismo servicio que Administración; subir a la nube y prueba a mano en la web publicada.
+- **Pendiente:** responsables de servicio (los pone el Colegio desde la aplicación). Subido a la nube el 11/11/2026; «Atención al cliente» resuelto en la rama siguiente.
 - **Guía para desarrolladores:** `docs/GUIA_DESARROLLO.md` (entorno local, organización del código y de la base de datos, reglas, comprobaciones antes de cada cambio y despliegue).
 
 ## Encabezados y notas del informe del profesor/a (rama `informe-profesor-encabezados`, 10/11/2026)
