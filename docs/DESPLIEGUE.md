@@ -294,7 +294,7 @@ Visto bueno de Rodrigo el 06/11/2026. Orden de siempre:
 
 Hecho antes de proponerlo:
 - Copia de la nube del 14/12/2026, comprobada y cifrada (`datos_locales/copias/nube_2026-12-14_1249.dmg`).
-- En local: 675 tests de la base, 387 de la web, tipos sin errores, verificación de informes y validación.
+- En local: 675 tests de la base, 85 de la web (`npx vitest run --dir src`: desde la raíz, `npm test` también cuenta las copias de `.worktrees/` y da una cifra mayor), tipos sin errores, verificación de informes y validación.
 - En la nube, «Atención al cliente» no tiene responsable ni enlaces: la carga de servicios lo puede quitar.
 
 Orden:
