@@ -2,6 +2,7 @@
 
 Uso (desde la raíz del proyecto, con Docker arrancado y DATABASE_URL de la nube en .env):
     .venv/bin/python supabase/scripts/copia_nube.py
+    .venv/bin/python supabase/scripts/copia_nube.py --comprobar datos_locales/copias/nube_<fecha_hora>   # solo el paso 2 y 3
 
 1. Copia en datos_locales/copias/nube_<fecha_hora>/ (fuera de git): roles.sql, esquema.sql y datos.sql (formato de
    Supabase para restaurar) y completa.dump (pg_dump 17 de toda la base), con sus huellas SHA-256.
@@ -68,8 +69,53 @@ def levantar_aparte(trabajo: Path) -> None:
              "studio,imgproxy,storage-api,edge-runtime,logflare,vector,realtime,mailpit,postgres-meta,supavisor,gotrue,kong,postgrest", cwd=trabajo)
 
 
+ESQUEMAS_APLICACION = {"public", "privado", "permisos"}   # los de las migraciones; los demás los gestiona Supabase
+
+
+def columnas_locales() -> dict[str, set[str]]:
+    salida = ejecutar("docker", "exec", CONTENEDOR, "psql", "-U", "supabase_admin", "-d", "postgres", "-X", "-At", "-c",
+                      "select table_schema || '.' || table_name, column_name from information_schema.columns")
+    columnas: dict[str, set[str]] = {}
+    for linea in salida.splitlines():
+        tabla, columna = linea.split("|", 1)
+        columnas.setdefault(tabla, set()).add(columna)
+    return columnas
+
+
+def ajustar_gestionados(datos: str, locales: dict[str, set[str]]) -> str:
+    """Adapta los COPY de los esquemas que gestiona Supabase (auth, storage...) a la versión de la Supabase local.
+
+    La nube puede ir una versión por delante de la imagen local, con columnas o tablas que aquí no existen (14/12/2026:
+    auth.one_time_tokens.link_token_hash, storage.bucket_lifecycle_states...). Solo para la prueba de restauración,
+    esas columnas se dejan fuera y se avisa de cuántos valores no nulos tenían; la copia no se modifica. Una tabla que
+    no existe aquí se salta si está vacía y detiene la prueba si tiene filas. Las tablas de la aplicación (public,
+    privado, permisos) no se tocan: si no cuadran, la restauración falla, como debe."""
+    patron = re.compile(r'^COPY "([^"]+)"\."([^"]+)" \(([^)]*)\) FROM stdin;\n(.*?)^\\\.\n', re.M | re.S)
+
+    def cambiar(m: re.Match) -> str:
+        if m.group(1) in ESQUEMAS_APLICACION:
+            return m.group(0)
+        tabla, cols, filas = f"{m.group(1)}.{m.group(2)}", [c.strip().strip('"') for c in m.group(3).split(",")], m.group(4)
+        if tabla not in locales:
+            if filas:
+                sys.exit(f"{tabla} tiene filas en la nube y no existe en la Supabase local: actualiza la CLI. No sigas.")
+            print(f"   aviso: {tabla} no existe en local (vacía en la nube), se salta")
+            return ""
+        quedan = [i for i, c in enumerate(cols) if c in locales[tabla]]
+        if len(quedan) == len(cols):
+            return m.group(0)
+        fuera = [c for c in cols if c not in locales[tabla]]
+        lineas = filas.splitlines()
+        no_nulos = sum(1 for l in lineas for i, v in enumerate(l.split("\t")) if cols[i] in fuera and v != "\\N")
+        print(f"   aviso: {tabla} ({len(lineas)} filas) sin {', '.join(fuera)} ({no_nulos} valores no nulos), solo en la prueba")
+        cuerpo = "".join("\t".join(l.split("\t")[i] for i in quedan) + "\n" for l in lineas)
+        return f'COPY "{m.group(1)}"."{m.group(2)}" (' + ", ".join(f'"{cols[i]}"' for i in quedan) + ") FROM stdin;\n" + cuerpo + "\\.\n"
+
+    return patron.sub(cambiar, datos)
+
+
 def restaurar(copia: Path) -> None:
-    sql = (copia / "roles.sql").read_text() + (copia / "esquema.sql").read_text() + "\nSET session_replication_role = replica;\n" + (copia / "datos.sql").read_text()
+    sql = (copia / "roles.sql").read_text() + (copia / "esquema.sql").read_text() + "\nSET session_replication_role = replica;\n" + ajustar_gestionados((copia / "datos.sql").read_text(), columnas_locales())
     ejecutar("docker", "exec", "-i", CONTENEDOR, "psql", "-U", "supabase_admin", "-d", "postgres", "-X", "-q",
              "--single-transaction", "-v", "ON_ERROR_STOP=1", entrada=sql)
 
@@ -89,10 +135,18 @@ def validacion(env_db: str | None) -> str:
 
 def main() -> int:
     import psycopg
-    copia = RAIZ / "datos_locales/copias" / f"nube_{datetime.now():%Y-%m-%d_%H%M}"
     trabajo = Path(os.environ.get("TMPDIR", "/tmp")) / "restauracion-encuestas"
-    print(f"1. Copia de la nube en {copia.relative_to(RAIZ)}")
-    copiar(copia)
+    if len(sys.argv) == 3 and sys.argv[1] == "--comprobar":
+        copia = (RAIZ / sys.argv[2]).resolve()
+        print(f"1. Copia ya hecha: {copia.relative_to(RAIZ)} (huellas SHA-256)")
+        for linea in (copia / "SHA256SUMS").read_text().splitlines():
+            huella, nombre = linea.split("  ", 1)
+            if hashlib.sha256((copia / nombre).read_bytes()).hexdigest() != huella:
+                sys.exit(f"La huella de {nombre} no coincide. No sigas.")
+    else:
+        copia = RAIZ / "datos_locales/copias" / f"nube_{datetime.now():%Y-%m-%d_%H%M}"
+        print(f"1. Copia de la nube en {copia.relative_to(RAIZ)}")
+        copiar(copia)
     print("   " + ", ".join(f"{p.name} ({p.stat().st_size // 1024} KB)" for p in sorted(copia.iterdir()) if p.name != "SHA256SUMS"))
     print("2. Restauración en una Supabase local aparte (puertos 564xx)")
     shutil.rmtree(trabajo, ignore_errors=True)

@@ -13,7 +13,17 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 | 7. Vista e informes de profesor | Hecho con la asignación real de Alexia (en local); falta que el colegio confirme los departamentos |
 | 8. Informes de responsables | Hecho: Equipo de Individualización, departamentos con 5 o más y Superiores (no docentes); vista y PDF |
 | 9. Administración de usuarios y registro | Hecho en local |
-| 10. Despliegue | Plan preparado (`docs/DESPLIEGUE.md`); pendiente de las decisiones y cuentas de Rodrigo |
+| 10. Despliegue | Entorno de pruebas de Niage. Producción la alojan e integran el Colegio y su equipo técnico (14/12/2026): `docs/TRASPASO.md` |
+
+## Traspaso al Colegio: preparación (14/12/2026)
+
+El Colegio pide el proyecto completo para alojarlo e integrarlo en su intranet. No se entrega nada hasta cerrar la propiedad del código con Aonia y firmar el encargo de tratamiento.
+- **Hecho:** `docs/TRASPASO.md` (compilar y desplegar desde cero, secretos sin valores, funciones, sin almacenamiento de archivos, carga y formato, Microsoft Forms, ramas, anonimato, traspaso de Supabase y claves que renovar). `DESPLIEGUE.md` con un solo plan; `MIGRACION_SERVIDOR_COLEGIO.md`, descartado.
+- **Nube:** copia del 14/12/2026 comprobada (restaurada aparte: recuento, validación, usuarios y registro idénticos) y guardada cifrada (`datos_locales/copias/nube_2026-12-14_1249.dmg`, AES-256, clave en el Llavero de Rodrigo). Cuentas de demo eliminadas con la función de Accesos (anotado en el registro) y `demo_accesos.txt` borrado. Lista de usuarios sin contraseñas ni factores en `datos_locales/`.
+- **`copia_nube.py`:** la nube va una versión de Auth y Storage por delante de la Supabase local; la prueba de restauración deja fuera solo en esos esquemas las columnas o tablas que aquí no existen y avisa de cuántos valores no nulos tenían (hoy, ninguno). Nueva opción `--comprobar` para comprobar una copia ya hecha.
+- **Historial de git** (133 commits, todas las ramas): sin claves ni contraseñas (solo la `postgres:postgres` pública de la base local), sin ficheros de datos, sin ninguno de los nombres ni correos del profesorado de Alexia, sin textos de respuestas y sin cifras de resultados.
+- **Ramas:** `acceso-microsoft` (migración 51) y `fase2` (52 a 67) renumeradas por encima de la 50, sin unir a `main`. Antes de unirlas hay que rehacer las funciones que `main` cambió después (`TRASPASO.md` §7).
+- **Cifra de la verificación de informes:** 390.533 era la del 10/11/2026 (profesorado, jefaturas, Equipo de Individuación y tabla del informe del profesor/a). El 11/11/2026 se añadieron tutoría y servicios (9.456 cifras más): 399.989 en la nube con 15 servicios; 399.972 en local con 14, tras unir Administración y Atención al cliente (17 cifras menos).
 
 ## Administración unida y envío real preparado (rama `servicio-administracion-unido`, 11/11/2026)
 

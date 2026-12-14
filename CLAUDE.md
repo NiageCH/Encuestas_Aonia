@@ -25,7 +25,7 @@ La especificación completa está en `docs/ESPECIFICACION.md`. Léela antes de e
 - Supabase (Irlanda, UE; proyecto `osxjfmnhcyybgffanlqo`, plan Free hasta las pruebas con el colegio): Auth (correo y contraseña, alta por invitación, doble factor obligatorio para administradores; con el paso a producción, Microsoft para el Colegio, §7.11), Postgres con RLS, RPC de agregación.
 - Brevo como SMTP de Supabase Auth, configurado solo en el panel de Supabase (remitente provisional `encuestas@niage.eu`; previsto `encuestas@sfpaula.com`).
 - ETL en Python (`etl/`), ejecutado en local por Niage con la clave de servicio de `.env`.
-- Toda la lógica de datos del frontend en `src/data/`: el colegio aún no ha confirmado si acepta Supabase o pone su backend.
+- Toda la lógica de datos del frontend en `src/data/`: el Colegio alojará e integrará la plataforma en su entorno (`docs/TRASPASO.md`).
 
 ## Estructura del repositorio
 
@@ -67,7 +67,7 @@ python3 scripts/extraer_plantilla.py           # regenera los bloques A y B de l
 .venv/bin/python scripts/generar_recursos_pdf.py   # logos PNG y Raleway TTF para los PDF
 ```
 
-Despliegue: orden y comandos en README («Despliegue») y `docs/DESPLIEGUE.md`. Guía para desarrolladores (entorno, organización, reglas, comprobaciones y despliegue): `docs/GUIA_DESARROLLO.md`.
+Despliegue: orden y comandos en README («Despliegue») y `docs/DESPLIEGUE.md`. **Producción la alojan e integran el Colegio y su equipo técnico** (decisión del 14/12/2026): el traspaso, en `docs/TRASPASO.md`; no se entrega nada hasta cerrar la propiedad del código con Aonia y firmar el encargo de tratamiento. `docs/MIGRACION_SERVIDOR_COLEGIO.md` está descartado. Guía para desarrolladores (entorno, organización, reglas, comprobaciones y despliegue): `docs/GUIA_DESARROLLO.md`.
 
 ## Estado
 

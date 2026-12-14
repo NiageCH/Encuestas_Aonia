@@ -193,7 +193,7 @@ Orden de cada subida (detalle y valores en `docs/DESPLIEGUE.md`):
 
 Secretos: el correo (SMTP) y la configuración de Auth están en el panel de Supabase; las variables de la web (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) en Clever Cloud; los de la Edge Function `enviar-informes`, como secretos de la función. Ninguno en el repositorio. El envío real de correos al Colegio tiene doble cerrojo: `privado.configuracion_envio.modo` en la base de datos y `ENVIO_PROFESORADO=activo` con el remitente del Colegio en la función.
 
-Cuando la plataforma pase al entorno del Colegio, el plan está en [`MIGRACION_SERVIDOR_COLEGIO.md`](MIGRACION_SERVIDOR_COLEGIO.md); el acceso con Microsoft, en [`MICROSOFT_SISTEMAS.md`](MICROSOFT_SISTEMAS.md) y la especificación §7.11.
+Producción la alojan e integran el Colegio y su equipo técnico (decisión del 14/12/2026): el traspaso está en [`TRASPASO.md`](TRASPASO.md); el acceso con Microsoft, en [`MICROSOFT_SISTEMAS.md`](MICROSOFT_SISTEMAS.md) y la especificación §7.11. El plan del servidor del Colegio (`MIGRACION_SERVIDOR_COLEGIO.md`) está descartado.
 
 ---
 

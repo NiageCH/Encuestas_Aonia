@@ -19,13 +19,13 @@ Desarrolla Niage Technology para Aonia. Repositorio privado.
 | Paso | Estado |
 |---|---|
 | 1. Repositorio y estructura | Hecho |
-| 2. Supabase: modelo, RLS, RPC con anonimato, tests | Hecho; en la nube (Irlanda, UE) con las migraciones 1 a 23 y 289 tests en verde |
+| 2. Supabase: modelo, RLS, RPC con anonimato, tests | Hecho; en la nube de pruebas (Irlanda, UE) con las migraciones hasta la 50 y 675 tests |
 | 3. ETL de Encuesta Fácil y validación | Hecho; datos reales 2025/26 cargados en la nube y validados (falta el cuestionario de personal en inglés) |
 | 4. Acceso, invitaciones y doble factor | Hecho |
 | 5 y 6. Vistas y panel general, con exportación CSV y PDF de cada vista | Hecho |
 | 7 y 8. Informes por persona: dirección, equipos, departamentos y profesorado (PDF y ZIP) | Hecho |
 | 9. Accesos y registro de actividad | Hecho |
-| 10. Despliegue | Entorno de pruebas en `encuestas-sfp.niage.eu`, en revisión interna. Pendiente: aceptación de Supabase por el colegio, dominio `encuestas.sfpaula.com`, plan Pro e invitaciones |
+| 10. Despliegue | Entorno de pruebas en `encuestas-sfp.niage.eu`. **Producción la alojan e integran el Colegio y su equipo técnico** (decisión del 14/12/2026): traspaso en [`docs/TRASPASO.md`](docs/TRASPASO.md), tras cerrar la propiedad del código y el encargo de tratamiento |
 
 El detalle está en [`docs/PROGRESO.md`](docs/PROGRESO.md).
 
@@ -354,7 +354,7 @@ git ls-files | grep -iE '^datos_locales/|(^|/)\.env($|\.)|\.csv$|\.xlsx$' | grep
 
 ## Despliegue
 
-Detalle en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md). Orden de cada subida:
+Producción: la alojan el Colegio y su equipo técnico; cómo compilar, desplegar y traspasar, en [`docs/TRASPASO.md`](docs/TRASPASO.md). Entorno de pruebas de Niage: detalle en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md). Orden de cada subida:
 
 1. GitHub, tras la comprobación de datos de arriba.
 2. Migraciones en la nube: `npx supabase db push --dry-run` para ver qué se aplica y después `npx supabase db push`.
@@ -367,13 +367,12 @@ Guía completa para desarrolladores: [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESAR
 
 - Commits pequeños, en español.
 - Al cerrar cada paso del plan: actualizar `docs/PROGRESO.md`, pasar los tests, hacer la comprobación de datos y push.
-- Toda la lógica de datos del frontend irá en `src/data/`: el colegio aún no ha confirmado si acepta Supabase o aporta su propio backend.
+- Toda la lógica de datos del frontend va en `src/data/`, para que el equipo que integre la plataforma la encuentre en un solo sitio.
 
 ## Pendientes principales
 
-- Revisión interna en la nube; después, invitar a las personas del Colegio.
-- Decisión del Colegio sobre Supabase; plan Pro antes de las pruebas con el Colegio.
-- Dominio `encuestas.sfpaula.com` y remitente `encuestas@sfpaula.com` (registros DNS del colegio).
+- Propiedad del código (Aonia y Niage) y encargo de tratamiento firmado, antes de entregar nada al Colegio.
+- Traspaso al equipo técnico del Colegio (`docs/TRASPASO.md`): ficheros de ejemplo inventados para la carga, lista de usuarios y traspaso del proyecto de Supabase.
+- Integrar `acceso-microsoft` y `fase2` con `main` rehaciendo las funciones que `main` cambió después (`docs/TRASPASO.md` §7).
 - Cuestionario de personal en inglés (4 respuestas) y docente de Inglés de Y10 D.
 - Confirmar las preguntas comunes del panel.
-- Despliegue automático desde GitHub.
