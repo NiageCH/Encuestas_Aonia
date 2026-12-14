@@ -15,6 +15,11 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 | 9. Administración de usuarios y registro | Hecho en local |
 | 10. Despliegue | Plan preparado (`docs/DESPLIEGUE.md`); pendiente de las decisiones y cuentas de Rodrigo |
 
+## Renumeración de la migración (14/12/2026)
+
+- `20261104000044_acceso_microsoft.sql` pasa a `20261214000051_acceso_microsoft.sql`, por encima de las migraciones de `main` (hasta la 50), para que `supabase db push` no la salte ni choque. No se ha unido a `main`.
+- **Antes de unirla:** esta rama sale del `main` del 04/11/2026. La migración 51 vuelve a crear `public.informe_enlace`, `public.descarga_enlace` y `privado.exigir_o_enlace`, que `main` cambió después (migraciones 45, 47 y 49: detalle por clase, lo que llega al navegador, tutoría y servicios). Aplicada tal cual, sustituiría esas versiones. Hay que unir `main` en la rama, rehacer las tres funciones partiendo de la versión de `main` con el cambio de Microsoft, y pasar los tests, la validación y la verificación de informes (`docs/TRASPASO.md` §6 y §7).
+
 ## Paso 1 · Repositorio (13/10/2026)
 
 - Repositorio git en `main`, remoto `origin` en `NiageCH/Encuestas_Aonia` (privado).
@@ -340,7 +345,7 @@ Decisiones de Rodrigo del 04/11/2026 (especificación §7.11, regla 5 de CLAUDE.
 - Se publica con el paso a producción en las cuentas del Colegio.
 
 **Hecho:**
-- migración 44, con el interruptor `privado.configuracion_acceso.microsoft` (apagado por defecto), el gancho `privado.gancho_acceso` y el enlace del informe con Microsoft;
+- migración 51 (era la 44 hasta el 14/12/2026), con el interruptor `privado.configuracion_acceso.microsoft` (apagado por defecto), el gancho `privado.gancho_acceso` y el enlace del informe con Microsoft;
 - las Edge Functions (cuenta «solo informe» al enviar; «Dar acceso» sin invitación para el Colegio);
 - la web: «Entrar con Microsoft», el enlace del informe y Usuarios;
 - la guía para sistemas con las dos variantes de doble factor (`docs/MICROSOFT_SISTEMAS.md`);

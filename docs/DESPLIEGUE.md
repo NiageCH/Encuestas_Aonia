@@ -262,7 +262,7 @@ Sin migraciones ni cambios en la base de datos. Orden:
 Se publica **con el paso a producción en las cuentas del Colegio, no antes**. No se une a main hasta entonces, y nada de esto toca el entorno actual (`osxjfmnhcyybgffanlqo`, `encuestas-sfp.niage.eu`). Funcionamiento en la especificación §7.11; lo que configura sistemas, en `docs/MICROSOFT_SISTEMAS.md`.
 
 **Qué lleva:**
-- migración 44 (`20261104000044_acceso_microsoft.sql`);
+- migración 51 (`20261214000051_acceso_microsoft.sql`; era la 44 hasta el 14/12/2026);
 - las Edge Functions `admin-usuarios` y `enviar-informes`;
 - la web: «Entrar con Microsoft», el enlace del informe con Microsoft y «Dar acceso» en Usuarios.
 
@@ -301,7 +301,7 @@ El orden de siempre (§2 y la lista de §9), más:
    - de administración, con contraseña y doble factor;
    - se guarda donde decida el Colegio;
    - su correo va en `correos_contrasena`.
-4. Migración 44, las Edge Functions y la configuración de Auth del proyecto de producción: proveedor de Microsoft limitado a la organización, gancho y `enable_signup = false`.
+4. Migración 51, las Edge Functions y la configuración de Auth del proyecto de producción: proveedor de Microsoft limitado a la organización, gancho y `enable_signup = false`.
 5. Encender el interruptor. Comprobar:
    - una cuenta del Colegio con contraseña es rechazada;
    - con Microsoft, entra;
