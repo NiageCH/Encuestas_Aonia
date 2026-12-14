@@ -19,13 +19,13 @@ Desarrolla Niage Technology para Aonia. Repositorio privado.
 | Paso | Estado |
 |---|---|
 | 1. Repositorio y estructura | Hecho |
-| 2. Supabase: modelo, RLS, RPC con anonimato, tests | Hecho; en la nube (Irlanda, UE) con las migraciones 1 a 23 y 289 tests en verde |
+| 2. Supabase: modelo, RLS, RPC con anonimato, tests | Hecho; en la nube de pruebas (Irlanda, UE) con las migraciones hasta la 50 y 675 tests |
 | 3. ETL de Encuesta Fácil y validación | Hecho; datos reales 2025/26 cargados en la nube y validados (falta el cuestionario de personal en inglés) |
 | 4. Acceso, invitaciones y doble factor | Hecho |
 | 5 y 6. Vistas y panel general, con exportación CSV y PDF de cada vista | Hecho |
 | 7 y 8. Informes por persona: dirección, equipos, departamentos y profesorado (PDF y ZIP) | Hecho |
 | 9. Accesos y registro de actividad | Hecho |
-| 10. Despliegue | Entorno de pruebas en `encuestas-sfp.niage.eu`, en revisión interna. Pendiente: aceptación de Supabase por el colegio, dominio `encuestas.sfpaula.com`, plan Pro e invitaciones |
+| 10. Despliegue | Entorno de pruebas en `encuestas-sfp.niage.eu`. **Producción la alojan e integran el Colegio y su equipo técnico** (decisión del 14/12/2026): traspaso en [`docs/TRASPASO.md`](docs/TRASPASO.md), tras cerrar la propiedad del código y el encargo de tratamiento |
 
 El detalle está en [`docs/PROGRESO.md`](docs/PROGRESO.md).
 
@@ -234,10 +234,13 @@ python3 -m venv .venv && .venv/bin/pip install -r etl/requirements.txt
 .venv/bin/python etl/cargar_2526.py --ensayo   # convierte y resume, sin tocar la base de datos
 .venv/bin/python etl/cargar_2526.py            # carga en la base de datos local (repetible)
 .venv/bin/python etl/validar_2526.py           # compara con los agregados del prototipo (--remoto: la nube)
+.venv/bin/python etl/verificar_informes_2526.py   # recalcula todos los informes desde las respuestas y los compara (--remoto: la nube)
 .venv/bin/python etl/borrar_2526.py            # recuento del curso; con --confirmar, lo borra (--remoto: la nube)
 ```
 
 - Cada columna de cada fichero se carga o se descarta con un motivo; una columna sin regla detiene la carga.
+- **Después de cada carga y de cada cambio en los informes** (profesorado, jefaturas, Equipo de Individuación, tutoría, servicios, sus RPC o las tablas de `src/data/tablaProfesor.ts` y `src/data/tablasResumen.ts`): `etl/verificar_informes_2526.py`, en local y, tras subir, con `--remoto`. Recalcula desde las respuestas, sin funciones de la plataforma, cada cifra de los informes en la versión completa y en la del destinatario, y comprueba los motivos de lo oculto. Debe dar 0 diferencias. Resultado (solo cifras) en `datos_locales/informes/verificacion_informes_2526[_nube].md`; los informes que descarga solo pasan por una carpeta temporal.
+- `validar_2526.py` y `verificar_informes_2526.py` piden los resultados con una **cuenta técnica de verificación** (`etl/cuenta_tecnica.py`): un acceso de Dirección que solo existe dentro de transacciones que se deshacen, sin contraseña, que ninguna otra sesión ve y que no queda aunque el script falle o se corte. Cada uso deja en el registro de actividad, a nombre de «Cuenta técnica de verificación (Niage)», su alta temporal y su baja con el resultado (o «interrumpida»).
 - Nunca se cargan identificadores, fechas, IP, correo, nombres, sexo ni las preguntas cerradas del Plan de Igualdad. Las respuestas abiertas se cargan aparte, con `etl/cargar_abiertas_2526.py` (§7.9).
 - El nombre del profesor/a o de la optativa que escribe el alumnado solo se usa en memoria para atribuir la respuesta a un docente; el texto nunca se carga. Del nivel de tutoría del personal solo se carga el tramo, y solo para el bloque del Equipo de Individuación.
 - Informes de carga y de validación: `datos_locales/informes/`.
@@ -252,6 +255,9 @@ Asignación docente y responsables (orden de carga: encuestas, conversión, asig
 .venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx                  # carga (sustituye las del curso)
 .venv/bin/python etl/cargar_abiertas_2526.py --ensayo                  # respuestas abiertas: solo el recuento por pregunta, sin textos
 .venv/bin/python etl/cargar_abiertas_2526.py                           # carga (después de cargar_2526.py, que las borra al recargar)
+.venv/bin/python etl/cargar_informes_2526.py                           # preguntas de los informes de tutoría y de servicios (etl/informes_2526.py)
+.venv/bin/python etl/cargar_tutores_2526.py --ensayo                   # tutores de la hoja «Tutores» de Alexia: solo el emparejamiento de grupos
+.venv/bin/python etl/cargar_tutores_2526.py                            # carga (sustituye los del curso; el cotutor/a no se carga)
 .venv/bin/python etl/ejemplo_asignaciones.py                          # docentes inventados para probar (datos_locales/)
 ```
 - Para cargar en otra base de datos: `DATABASE_URL` en `.env` y `--remoto`. Una `DATABASE_URL` en el entorno tiene prioridad sobre `.env` (por ejemplo, la local: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres`).
@@ -348,24 +354,25 @@ git ls-files | grep -iE '^datos_locales/|(^|/)\.env($|\.)|\.csv$|\.xlsx$' | grep
 
 ## Despliegue
 
-Detalle en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md). Orden de cada subida:
+Producción: la alojan el Colegio y su equipo técnico; cómo compilar, desplegar y traspasar, en [`docs/TRASPASO.md`](docs/TRASPASO.md). Entorno de pruebas de Niage: detalle en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md). Orden de cada subida:
 
 1. GitHub, tras la comprobación de datos de arriba.
 2. Migraciones en la nube: `npx supabase db push --dry-run` para ver qué se aplica y después `npx supabase db push`.
-3. Tests en la nube (`npx supabase test db --linked`) con el recuento antes y después (`etl/borrar_2526.py --remoto`, sin `--confirmar`): debe ser idéntico.
+3. Tests en la nube (`npx supabase test db --linked`) con el recuento antes y después (`etl/borrar_2526.py --remoto`, sin `--confirmar`): debe ser idéntico. Si la subida toca los informes: `etl/verificar_informes_2526.py --remoto`, con 0 diferencias.
 4. Web: `npx clever-tools deploy` (sube el último commit; Clever compila y sirve con el `Caddyfile`).
 
 ## Forma de trabajo
 
+Guía completa para desarrolladores: [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md).
+
 - Commits pequeños, en español.
 - Al cerrar cada paso del plan: actualizar `docs/PROGRESO.md`, pasar los tests, hacer la comprobación de datos y push.
-- Toda la lógica de datos del frontend irá en `src/data/`: el colegio aún no ha confirmado si acepta Supabase o aporta su propio backend.
+- Toda la lógica de datos del frontend va en `src/data/`, para que el equipo que integre la plataforma la encuentre en un solo sitio.
 
 ## Pendientes principales
 
-- Revisión interna en la nube; después, invitar a las personas del Colegio.
-- Decisión del Colegio sobre Supabase; plan Pro antes de las pruebas con el Colegio.
-- Dominio `encuestas.sfpaula.com` y remitente `encuestas@sfpaula.com` (registros DNS del colegio).
+- Propiedad del código (Aonia y Niage) y encargo de tratamiento firmado, antes de entregar nada al Colegio.
+- Traspaso al equipo técnico del Colegio (`docs/TRASPASO.md`): ficheros de ejemplo inventados para la carga, lista de usuarios y traspaso del proyecto de Supabase.
+- Integrar `acceso-microsoft` y `fase2` con `main` rehaciendo las funciones que `main` cambió después (`docs/TRASPASO.md` §7).
 - Cuestionario de personal en inglés (4 respuestas) y docente de Inglés de Y10 D.
 - Confirmar las preguntas comunes del panel.
-- Despliegue automático desde GitHub.

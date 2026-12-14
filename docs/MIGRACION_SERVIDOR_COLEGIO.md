@@ -1,4 +1,6 @@
-# Migración al servidor del Colegio
+# Migración al servidor del Colegio (DESCARTADO)
+
+> **Descartado el 14/12/2026.** El Colegio alojará e integrará la plataforma por su cuenta, en su propio entorno: el plan vigente está en `DESPLIEGUE.md` («Plan de producción») y en `TRASPASO.md`. Este documento se conserva solo como referencia (por ejemplo, el relay de correo por Microsoft 365 del §1.2 puede servir al equipo del Colegio). No se ejecuta. Además, quedó superado por la decisión del 04/11/2026 de entrar con Microsoft, que aquí no está contemplada.
 
 Plan para pasar la plataforma de Supabase en la nube y Clever Cloud a un servidor Linux del Colegio, en su proveedor (Convive o Cedemon), con el software de Supabase de código abierto instalado con Docker. Estado: **decisiones tomadas el 26/10/2026** (§8); pendiente de elegir proveedor.
 

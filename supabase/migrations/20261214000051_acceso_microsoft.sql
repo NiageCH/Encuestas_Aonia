@@ -125,6 +125,8 @@ begin
   return permisos.exigir();
 end $$;
 
+-- Las dos funciones del enlace personal parten de la versión de la migración 20261111000049 (tutoría y servicios) y
+-- solo añaden la comprobación de la sesión de Microsoft (14/12/2026; antes partían de la 32 y perdían tutoría y servicios).
 create or replace function public.informe_enlace(p_token text)
 returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
@@ -163,13 +165,16 @@ begin
   v_informe := case v_e.tipo
     when 'profesor' then privado.informe_profesor(v_e.curso_id, v_e.persona_id, null)
     when 'jefatura_departamento' then privado.informe_jefatura_departamento(v_curso, v_e.persona_id) || '{"version": "jefatura"}'
-    else privado.informe_jefatura_equipo(v_curso, array[v_e.tramo], true) || '{"version": "jefatura"}' end;
+    when 'jefatura_equipo' then privado.informe_jefatura_equipo(v_curso, array[v_e.tramo], true) || '{"version": "jefatura"}'
+    when 'tutoria' then privado.informe_tutoria(v_curso, v_e.grupo_id)
+    else privado.informe_servicio(v_curso, v_e.servicio_id) end;
   perform set_config('encuestas.enlace', '', true);
   return jsonb_build_object('estado', 'ok', 'caduca', v_e.caduca, 'curso', v_curso, 'tipo', v_e.tipo,
     'profesor', jsonb_build_object('nombre', v_pr.nombre, 'apellidos', v_pr.apellidos, 'departamento', v_dep),
     'informe', v_informe);
 end $$;
 
+-- Descarga del PDF desde el enlace: también el de tutoría y el de servicio.
 create or replace function public.descarga_enlace(p_token text, p_archivo text)
 returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
@@ -201,11 +206,15 @@ begin
   insert into privado.apertura_enlace (enlace_id, tipo, codigo) values (v_e.id, 'descarga', v_codigo);
   insert into public.registro_actividad (usuario_id, accion, detalle, fecha)
     values (null, 'descarga', jsonb_strip_nulls(jsonb_build_object('codigo', v_codigo,
-            'tipo', case v_e.tipo when 'profesor' then 'informe_profesor' when 'jefatura_departamento' then 'informe_jefatura' else 'informe_equipo' end,
+            'tipo', case v_e.tipo when 'profesor' then 'informe_profesor' when 'jefatura_departamento' then 'informe_jefatura'
+                                  when 'jefatura_equipo' then 'informe_equipo' when 'tutoria' then 'informe_tutoria' else 'informe_servicio' end,
             'curso', (select nombre from public.curso where id = v_e.curso_id), 'objeto', v_nombre,
             'docente', case when v_e.tipo = 'profesor' then v_pr.id end, 'persona', case when v_e.tipo <> 'profesor' then v_pr.id end,
             'tramos', case when v_e.tramo is not null then jsonb_build_array(v_e.tramo) end,
-            'archivo', left(coalesce(p_archivo, ''), 200), 'version', case when v_e.tipo = 'profesor' then 'docente' else 'jefatura' end,
+            'grupo', (select g.nombre from public.grupo g where g.id = v_e.grupo_id),
+            'servicio', (select s.nombre from public.servicio s where s.id = v_e.servicio_id),
+            'archivo', left(coalesce(p_archivo, ''), 200),
+            'version', case v_e.tipo when 'profesor' then 'docente' when 'tutoria' then 'tutor' when 'servicio' then 'responsable' else 'jefatura' end,
             'enlace', v_e.id::text, 'nombre', v_nombre)), v_fecha);
   return jsonb_build_object('codigo', v_codigo, 'nombre', v_nombre, 'fecha', v_fecha, 'informes', '[]'::jsonb);
 end $$;

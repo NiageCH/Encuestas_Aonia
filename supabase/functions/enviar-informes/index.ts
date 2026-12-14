@@ -1,8 +1,12 @@
-// Edge Function: envío de los informes al profesorado (§7.10). La usa un administrador activo con doble factor (aal2)
+// Edge Function: envío de los informes por correo (§7.10 y §7.14): profesorado, jefaturas, tutoría y servicios. La usa un administrador activo con doble factor (aal2)
 // después de crear el envío (admin_envio_crear, con su vista previa). Lee los correos pendientes con la clave de
 // servicio (los tokens nunca llegan al navegador), los envía por SMTP y marca cada uno.
 //
-// POST { envio: "<id>" }  ->  { enviados, errores }
+// POST { envio: "<id>" }  ->  { enviados, errores, quedan }
+//
+// Por tandas: cada llamada envía durante unos 90 segundos como mucho (Supabase corta la función a los 150 en el plan
+// gratuito) y dice cuántos quedan; la aplicación vuelve a llamar hasta que no quede ninguno. Un envío real a todo el
+// Colegio son unos 160 correos.
 //
 // Doble cerrojo para no escribir al profesorado antes de tiempo: la base de datos (modo «pruebas») solo crea enlaces a
 // los dos correos de prueba (rodrigo@niage.es y mark.polko@sfpaula.com, desde el 04/11/2026), y aquí se comprueba otra
@@ -26,6 +30,8 @@ const LOCAL = URL_SUPABASE === "http://kong:8000";
 const REMITENTE_COLEGIO = "encuestas@sfpaula.com";
 const REMITENTE = Deno.env.get("REMITENTE") ?? (LOCAL ? "encuestas@niage.eu" : "");
 const ACTIVO = Deno.env.get("ENVIO_PROFESORADO") === "activo" && REMITENTE.toLowerCase() === REMITENTE_COLEGIO;
+/** Tiempo de envío por llamada; lo que no da tiempo se queda pendiente para la siguiente. ENVIO_LIMITE_MS, solo para probar las tandas. */
+const LIMITE_MS = Number(Deno.env.get("ENVIO_LIMITE_MS") ?? "90000");
 const CORREOS_PRUEBA = new Set(["rodrigo@niage.es", "mark.polko@sfpaula.com"]);
 const dePrueba = (p: { destinatario: string; prueba: boolean }) => p.prueba && CORREOS_PRUEBA.has(p.destinatario.trim().toLowerCase());
 
@@ -53,7 +59,8 @@ const fecha = (iso: string) =>
 
 interface Pendiente {
   enlace: string; token: string; destinatario: string; prueba: boolean; caduca: string;
-  tipo: "profesor" | "jefatura_departamento" | "jefatura_equipo"; tramo: string | null;
+  tipo: "profesor" | "jefatura_departamento" | "jefatura_equipo" | "tutoria" | "servicio"; tramo: string | null;
+  grupo: string | null; servicio: string | null;
   nombre: string; apellidos: string; correo_docente: string | null; curso: string; modo: string;
 }
 
@@ -61,13 +68,18 @@ const TRAMOS: Record<string, string> = { infantil: "Infantil", y1_y5: "Y1 a Y5",
 
 function correo(p: Pendiente, sitio: string, microsoft: boolean) {
   const enlace = `${sitio.replace(/\/$/, "")}/#/informe/${p.token}`;
-  const jefatura = p.tipo !== "profesor";
   const que = p.tipo === "profesor" ? `su informe de las encuestas de satisfacción del alumnado del curso ${p.curso}, con los resultados de sus clases`
     : p.tipo === "jefatura_departamento" ? `el informe de su jefatura de departamento del curso ${p.curso}, con los resultados de las encuestas de personal`
-    : `el informe del Equipo de Individuación (${TRAMOS[p.tramo ?? ""] ?? p.tramo}) del curso ${p.curso}, con los resultados de las encuestas de personal`;
-  const asunto = `${p.prueba ? "[PRUEBA] " : ""}${jefatura ? "Su informe de jefatura" : "Su informe de las encuestas del alumnado"} ${p.curso}`;
+    : p.tipo === "jefatura_equipo" ? `el informe del Equipo de Individuación (${TRAMOS[p.tramo ?? ""] ?? p.tramo}) del curso ${p.curso}, con los resultados de las encuestas de personal`
+    : p.tipo === "tutoria" ? `el informe de tutoría de ${p.grupo} del curso ${p.curso}, con lo que dice el alumnado de su grupo en las encuestas de satisfacción`
+    : `el informe del servicio «${p.servicio}» del curso ${p.curso}, con la valoración del alumnado, las familias y el personal en las encuestas de satisfacción`;
+  const titulo = p.tipo === "profesor" ? "Su informe de las encuestas del alumnado"
+    : p.tipo === "tutoria" ? `Su informe de tutoría (${p.grupo})`
+    : p.tipo === "servicio" ? `Informe del servicio «${p.servicio}»` : "Su informe de jefatura";
+  const asunto = `${p.prueba ? "[PRUEBA] " : ""}${titulo} ${p.curso}`;
+  const quien = { profesor: "el docente", jefatura_departamento: "la jefatura", jefatura_equipo: "la jefatura", tutoria: "el tutor/a", servicio: "el responsable del servicio" }[p.tipo];
   const prueba = p.prueba
-    ? `ESTO ES UNA PRUEBA. Este correo no se ha enviado a ${jefatura ? "la jefatura" : "el docente"}: iría a ${p.nombre} ${p.apellidos} (${p.correo_docente ?? "sin correo"}).\n\n`
+    ? `ESTO ES UNA PRUEBA. Este correo no se ha enviado a ${quien}: iría a ${p.nombre} ${p.apellidos} (${p.correo_docente ?? "sin correo"}).\n\n`
     : "";
   const texto = `${prueba}Hola, ${p.nombre}:
 
@@ -108,17 +120,24 @@ Deno.serve(async (req) => {
   const host = Deno.env.get("SMTP_HOST") ?? (LOCAL ? "inbucket" : "");
   if (!host) return respuesta(500, { error: "Falta configurar el servidor de correo" });
   const puerto = Number(Deno.env.get("SMTP_PORT") ?? (LOCAL ? "1025" : "465"));
+  // Una sola conexión para toda la tanda, en vez de una por correo.
   const transporte = nodemailer.createTransport({
+    pool: true, maxConnections: 1,
     host, port: puerto, secure: puerto === 465,
     auth: Deno.env.get("SMTP_USER") ? { user: Deno.env.get("SMTP_USER"), pass: Deno.env.get("SMTP_PASS") } : undefined,
   });
 
   const { data, error } = await admin.rpc("envio_pendientes", { p_envio: envio });
   if (error) return respuesta(400, { error: "No se han podido leer los correos pendientes" });
+  const pendientes = (data ?? []) as Pendiente[];
+  const inicio = Date.now();
   let enviados = 0;
   let errores = 0;
+  let hechos = 0;
   const cuentas = new Map<string, boolean>();
-  for (const p of (data ?? []) as Pendiente[]) {
+  for (const p of pendientes) {
+    if (Date.now() - inicio > LIMITE_MS) break;
+    hechos++;
     // Segundo cerrojo: fuera de los correos de prueba, solo con el envío activado y el remitente del Colegio.
     if (!dePrueba(p) && !(ACTIVO && p.modo === "activo")) {
       await admin.rpc("envio_marcar", { p_enlace: p.enlace, p_error: "Bloqueado: el envío al profesorado no está activado" });
@@ -141,7 +160,8 @@ Deno.serve(async (req) => {
       errores++;
     }
   }
-  return respuesta(200, { enviados, errores });
+  transporte.close();
+  return respuesta(200, { enviados, errores, quedan: pendientes.length - hechos });
 });
 
 // Con el acceso con Microsoft: la cuenta del destinatario, creada si no existe, como «solo informe». Devuelve si el

@@ -1,88 +1,38 @@
-# Despliegue (paso 10)
+# Despliegue
 
-Plan para pasar de Supabase local a producción. Nada de esto se ha ejecutado todavía: cada paso
-en la nube lo autoriza Rodrigo antes de hacerlo.
+## Plan de producción (decisión del 14/12/2026)
 
-## 0. Bloqueante previo
+**Producción la alojan e integran el Colegio y su equipo técnico, en su propio entorno.** Niage entrega el proyecto completo y no despliega producción. Quedan descartados los dos planes anteriores: la nube en cuentas del Colegio o de Aonia con Niage desplegando, y el servidor Linux del Colegio con Supabase autoalojado (`MIGRACION_SERVIDOR_COLEGIO.md`, descartado).
 
-| Qué | Quién | Por qué |
-|---|---|---|
-| Confirmación de sistemas del Colegio de que aceptan Supabase (§10, pregunta 4) | Rodrigo con sistemas | Su guía técnica dice que las herramientas con servidor, base de datos o usuarios las alojan ellos. Si no aceptan, el frontend no cambia (todo el acceso a datos está en `src/data/`), pero hay que rehacer el backend en su infraestructura. |
-| Contratos de tratamiento de datos (RGPD) | Rodrigo (Niage) con el Colegio y Aonia | Niage actúa como encargado del tratamiento. Supabase y Brevo tienen sus propios acuerdos de tratamiento (DPA) que hay que aceptar al crear las cuentas. Incluir en el encargo: el registro de descargas (quién descargó qué PDF, CSV o ZIP, cuándo y con qué código) se conserva **dos años desde cada descarga** y después se borra (aprobado el 28/10/2026; especificación §7.7). Incluir también (criterio confirmado por Mark el 28/10/2026): Dirección y administración ven resultados de menos de 5 respuestas (§5.0); se tratan las **respuestas abiertas** tal cual, que pueden contener datos personales de terceros (§7.9); y se envían por correo **enlaces personales al profesorado**, con registro de cada apertura (§7.10). Conservación (28/10/2026): las respuestas (también las abiertas), propuesta de **5 cursos y después se borran**, pendiente de confirmar por el Colegio; los envíos de informes, los enlaces y sus aperturas, dos años, como las descargas. |
+Cómo se compila y se despliega desde cero, qué secretos hay, cómo se traspasa el proyecto de Supabase y qué claves se renuevan: **`docs/TRASPASO.md`**.
 
-## 1. Lo que necesito de Rodrigo
+### Condiciones antes de entregar nada
 
-| # | Qué | Detalle | Dónde va |
-|---|---|---|---|
-| 1 | **Proyecto Supabase** en la región **Irlanda, UE (eu-west-1)**, en la organización de Niage. **Creado el 22/10/2026** (`osxjfmnhcyybgffanlqo`, plan Free) | Pasar al plan **Pro** antes de las pruebas con el Colegio: los proyectos gratuitos se pausan tras una semana sin uso y no tienen copias de seguridad diarias. | — |
-| 2 | **Referencia del proyecto** (project ref) y **contraseña de la base de datos** | Para enlazar el repositorio (`supabase link`) y subir las migraciones. | Solo en el equipo de Rodrigo (`.env`, fuera de git) |
-| 3 | Que Rodrigo ejecute `npx supabase login` en su equipo | La CLI necesita su token personal; no se comparte. | Su equipo |
-| 4 | **Clave anon** y **URL** del proyecto | Son públicas por diseño (van en el frontend; la seguridad la dan RLS y las RPC). | Variables del alojamiento web |
-| 5 | **Clave de servicio** (service_role) | Solo para la ETL en local. La Edge Function la recibe de Supabase sin que la tengamos que copiar. | `.env` local de Rodrigo, nunca en git ni en el alojamiento |
-| 6 | **Cuenta de Brevo** (plan gratuito: 300 correos al día, suficiente) | Clave SMTP para Supabase Auth. | Panel de Supabase (SMTP) |
-| 7 | **Remitente provisional de Niage** verificado en Brevo | Mientras el Colegio no publique sus registros DNS (spec §3). | Brevo |
-| 8 | **Alojamiento web** con región UE y despliegue automático desde GitHub | Decisión pendiente (ver abajo). Acceso a la cuenta o invitación al repositorio. | — |
-| 9 | **Registros DNS del Colegio** | `encuestas.sfpaula.com` (CNAME al alojamiento) y, para enviar desde `encuestas@sfpaula.com`, los que indique Brevo al dar de alta el dominio (código de verificación, DKIM y DMARC). | Sistemas del Colegio |
-| 10 | **Primer administrador** | El correo con el que entrará Rodrigo en producción; los demás se invitan desde la aplicación. | — |
-| 11 | **Excel de asignación docente** y lista de jefaturas | Para que los informes de profesores y departamentos sean reales (sin él, se despliega sin asignaciones). | ETL |
+| Qué | Quién |
+|---|---|
+| Propiedad del código | Aonia y Niage |
+| Encargo de tratamiento (RGPD), con los subencargados que sigan (Supabase, y el alojamiento y el correo que elija el Colegio) y la conservación: propuesta de 5 cursos para las respuestas; 2 años para descargas, envíos, enlaces y aperturas (aprobado el 28/10/2026). Debe recoger también que Dirección y administración ven resultados de menos de 5 (§5.0 de la especificación), que se tratan las respuestas abiertas tal cual (§7.9) y que se envían enlaces personales con registro de aperturas (§7.10) | Colegio, Aonia y Niage |
 
-### Alojamiento web: decisión pendiente
+### Qué se entrega, cuando se cumplan las condiciones
 
-La aplicación es estática (HTML, CSS y JS): el alojamiento solo sirve ficheros; los datos van
-del navegador a Supabase (Irlanda, UE) y nunca pasan por él. Aun así, la especificación pide región
-UE y despliegue automático desde GitHub. Opciones a valorar:
+1. **Código** con su historial: repositorio en la versión etiquetada `fase1-v1.0` y las ramas `acceso-microsoft` y `fase2` (estado y advertencias en `TRASPASO.md` §7).
+2. **Base de datos:** el traspaso del proyecto de Supabase a una organización del Colegio (`TRASPASO.md` §9) o una copia cifrada y comprobada, por un canal acordado.
+3. **Scripts de carga** (`etl/`) con su formato y ficheros de ejemplo inventados (pendientes de preparar).
+4. **Funciones de servidor** (`supabase/functions/`), que van en el repositorio y, con el traspaso, también en el proyecto.
+5. **Lista de usuarios:** nombre, correo, rol, etapa y estado, sin contraseñas ni factores de doble factor, aparte del repositorio.
 
-- **Proveedor europeo** (por ejemplo, Clever Cloud o Scaleway): datos y empresa en la UE. Hay
-  que comprobar que el despliegue automático desde GitHub y el certificado del dominio propio
-  funcionan como esperamos.
-- **Netlify, Vercel o Cloudflare Pages:** muy cómodos (GitHub, certificados y vistas previas),
-  pero son empresas de EE. UU. con red de distribución mundial.
+### Lo que hace Niage hasta entonces
 
-Recomendación: proveedor europeo, por coherencia con la guía del Colegio. Decide Rodrigo.
+- Mantener el entorno de pruebas (`encuestas-sfp.niage.eu`, proyecto `osxjfmnhcyybgffanlqo`) como hasta ahora: cada subida, con el orden de siempre y la lista del §9.
+- El envío real de informes sigue desactivado (`docs/ENVIO_REAL.md`).
+- No se traspasa ninguna cuenta ni se envía nada al Colegio sin el visto bueno de Rodrigo.
+- Tras el traspaso, retirar el entorno de pruebas con una copia final cifrada.
 
-## 2. Orden de trabajo
+---
 
-Cada paso se comprueba antes de pasar al siguiente. En cada subida de la web, además, la lista de comprobación del §9.
+# Historial del entorno de pruebas de Niage
 
-1. **Supabase en la nube** (Rodrigo crea el proyecto; yo preparo y él ejecuta o autoriza):
-   - `npx supabase link --project-ref <ref>`
-   - `npx supabase db push` (las 14 migraciones)
-   - `npx supabase functions deploy admin-usuarios`
-   - `npx supabase secrets set SITIO_URL=<dirección provisional del alojamiento>`
-   - Configuración de Auth igual que `supabase/config.toml`: alta libre desactivada, enlaces de
-     24 horas, contraseñas de 10 caracteres con letras y números, TOTP activado, plantillas de
-     correo en español (`supabase/templates/`), URL del sitio y de redirección.
-   - Comprobar que el doble factor es obligatorio: `select public.mfa_admin_obligatorio()` debe devolver `true` (el interruptor `app.mfa_admin_obligatorio` solo existe en local).
-   - Tests de la base de datos contra la nube: `npx supabase test db --linked` (corren en
-     transacciones que se deshacen; no dejan datos).
-2. **Carga de datos en la nube:** `DATABASE_URL` de producción en el `.env` local de Rodrigo,
-   `etl/cargar_2526.py --remoto` y validación contra la nube (`etl/validar_2526.py`, con la misma
-   opción). **No se cargan los docentes de ejemplo.**
-3. **Correo:** Brevo con el remitente provisional de Niage → SMTP en Supabase Auth → prueba de
-   invitación y de recuperación de contraseña a un correo de Rodrigo.
-4. **Alojamiento web:** conectar el repositorio, variables `VITE_SUPABASE_URL` y
-   `VITE_SUPABASE_ANON_KEY`, orden de compilación `npm ci && npm run build`, carpeta `dist`.
-   Cabeceras de seguridad (política de contenidos que solo permita conexiones al proyecto de
-   Supabase). Las rutas van tras «#», así que no hacen falta reglas de reescritura.
-5. **Primer administrador:** alta de Rodrigo desde el panel de Supabase y su perfil de
-   administrador con una sentencia SQL; al entrar, alta del doble factor. Desde ahí, invitaciones
-   desde la aplicación.
-6. **Dominio:** registro DNS de `encuestas.sfpaula.com` (sistemas del Colegio) → certificado en el
-   alojamiento → actualizar URL del sitio y de redirección en Auth y `SITIO_URL`.
-7. **Remitente del Colegio:** dominio `sfpaula.com` en Brevo con sus registros DNS → cambiar el
-   remitente a `encuestas@sfpaula.com`.
-8. **Pruebas finales:** móvil, iPad y escritorio; cada rol con un usuario real; PDF individuales y
-   en lote; exportaciones.
-9. **Documentación:** manual de administración y guía de uso de una página.
-10. **Tarjeta en la intranet** del Colegio que enlace a `encuestas.sfpaula.com`.
-
-## 3. Lo que preparo antes, sin tocar la nube
-
-- Opción `--remoto` en `etl/validar_2526.py` (hoy solo valida contra la base de datos local).
-- Fichero de configuración del alojamiento elegido, con las cabeceras de seguridad.
-- Guion SQL del primer administrador.
-- Lista de comprobación de la configuración de Auth para compararla con el panel.
-- Borradores del manual del administrador y de la guía de usuario.
+Lo que sigue es el registro de cada subida al entorno de pruebas desde el 22/10/2026. Sirve como referencia del orden de trabajo y de las comprobaciones, que siguen valiendo en cualquier entorno. Donde dice «paso a producción en las cuentas del Colegio», hoy se lee: lo hace el equipo técnico del Colegio, con `TRASPASO.md`.
 
 ## 4. Entorno de pruebas: encuestas-sfp.niage.eu (22/10/2026)
 
@@ -180,7 +130,10 @@ Requisito: `DATABASE_URL` en el `.env` de Rodrigo con la cadena de conexión del
    preguntas, asignaturas, grupos, etapas y segmentos) contra la nube, dentro de una transacción
    que se deshace. Informe en `datos_locales/informes/validacion_2526_nube.md`, que debe dar el
    mismo resultado que `validacion_2526.md` (hoy: todo en verde, sin diferencias).
-2. Recuento de la nube igual al local: `etl/borrar_2526.py --remoto` sin `--confirmar` solo muestra
+2. `etl/verificar_informes_2526.py --remoto`: recálculo independiente de todos los informes (profesorado,
+   jefaturas y Equipo de Individuación, versión completa y del destinatario) contra la nube, en una transacción
+   que se deshace. Debe dar 0 diferencias, como en local.
+3. Recuento de la nube igual al local: `etl/borrar_2526.py --remoto` sin `--confirmar` solo muestra
    el recuento (cuestionarios, respuestas, valoraciones, atribuciones, tramos, grupos, asignaturas,
    departamentos, asignaciones, cargos, personas y preguntas).
 3. `npx supabase test db --linked` (los tests usan su propio curso inventado y no dejan nada).
@@ -214,7 +167,7 @@ Confirmado por escrito por Mark el 28/10/2026. **No se sube nada hasta el visto 
 6. Web: `npx clever-tools deploy`.
 7. **Respuestas abiertas en la nube, en este mismo paso** (con el visto bueno de Rodrigo) (15 preguntas y 730 respuestas; las del Plan de Igualdad no se cargan hasta que el Colegio decida quién puede verlas): `etl/cargar_abiertas_2526.py --ensayo` (recuento) y `etl/cargar_abiertas_2526.py --remoto`. Ojo: `cargar_2526.py` borra las abiertas al recargar el curso; hay que volver a cargarlas después.
 8. Comprobaciones en la web publicada (Rodrigo, con su cuenta): un resultado de menos de 5 marcado como Dirección; la versión completa y la docente de un informe; las dos versiones de un informe de jefatura; la pantalla de respuestas abiertas y su registro; un envío de prueba a un correo de Niage, abrir el enlace y ver la apertura en «Enlaces enviados».
-9. **Para enviar de verdad al profesorado** (más adelante): dominio `sfpaula.com` en Brevo, `REMITENTE=encuestas@sfpaula.com`, `ENVIO_PROFESORADO=activo` y, en la base de datos, `update privado.configuracion_envio set modo = 'activo'`. Las dos cosas a la vez; si falta una, no sale nada al profesorado.
+9. **Para enviar de verdad** (más adelante; qué se cambia, qué se comprueba antes y cómo se vuelve atrás: `docs/ENVIO_REAL.md`): dominio `sfpaula.com` en Brevo, `REMITENTE=encuestas@sfpaula.com`, `ENVIO_PROFESORADO=activo` y, en la base de datos, `update privado.configuracion_envio set modo = 'activo'`. Las dos cosas a la vez; si falta una, no sale nada al profesorado.
 
 ## 7. Plan de Igualdad y textos oficiales de familias en las respuestas abiertas (rama `abiertas-igualdad-familias`, 30/10/2026)
 
@@ -242,11 +195,12 @@ Antes de subir (en local, con la versión que se va a publicar) y después (en l
    - Alumnado: cuestionario, grupo y bloque del detalle;
    - Familias: etapa y bloque del detalle;
    - Personal: los cinco segmentos y el bloque del detalle;
-   - Informes por persona: cada nivel, un tramo de Equipos, otra jefatura en Departamentos, un docente y la búsqueda en Profesorado;
+   - Informes por persona: cada nivel, un tramo de Equipos, otra jefatura en Departamentos, un docente y la búsqueda en Profesorado, otro grupo en Tutoría, otro servicio en Servicios (y, con administración, poner y quitar un responsable) y, en Envío, cada tipo de informe, cada forma de acotar, la vista previa, quitar a alguien y «Ver como lo recibe»;
    - Respuestas abiertas: colectivo, pregunta y sus filtros.
    Cada cambio debe quedarse (el desplegable muestra lo elegido) y no borrar los demás filtros.
 2. Los destinos al pulsar (§8) y «Volver» y «Quitar el filtro».
 3. Sin errores en la consola del navegador.
+4. **Si la subida cambia los informes** (profesorado, jefaturas, Equipo de Individuación, tutoría, servicios, sus funciones o sus tablas en la web) **o tras una carga de datos:** `etl/verificar_informes_2526.py` en local antes de subir y con `--remoto` después, con 0 diferencias.
 
 Motivo: el 03/11/2026 el cuestionario de Alumnado no se podía cambiar a mano en producción (detalle-al-pulsar); las pruebas solo habían llegado a la pantalla ya filtrada. Se volvió a la web anterior el mismo día y se corrigió en la rama `correccion-filtros` (§10).
 
@@ -292,9 +246,9 @@ Cuando exista:
    - administración con Microsoft y nuestro código;
    - un envío de prueba con el informe abierto por el destinatario con Microsoft, y no con otra cuenta.
 
-### En el paso a producción en las cuentas del Colegio
+### En producción (lo hace el equipo técnico del Colegio, con `TRASPASO.md`)
 
-El orden de siempre (§2 y la lista de §9), más:
+El orden de `TRASPASO.md` §2 y la lista de §9, más:
 1. **Antes:** sistemas configura la aplicación de producción (`docs/MICROSOFT_SISTEMAS.md`, una de las dos variantes de doble factor) y nos pasa los identificadores y el secreto.
 2. **Cruce de correos:** las cuentas de la plataforma con el correo principal de cada persona en Microsoft. Se corrigen los alias y las cuentas sin correo.
 3. **Cuenta de emergencia:**
@@ -323,3 +277,32 @@ El orden de siempre (§2 y la lista de §9), más:
   - apagado, todo como hoy.
 - **Falta:** el inicio de sesión real con Microsoft, que necesita la aplicación de sistemas y el segundo entorno.
 
+## 12. Detalle por clase, supresión conjunta y lo que llega al navegador (rama `informe-docente-clases`, 06/11/2026)
+
+Visto bueno de Rodrigo el 06/11/2026. Orden de siempre:
+1. Copia de la nube (`copia_nube.py`) y prueba de restauración; recuento de 2025/26 (`etl/borrar_2526.py --remoto`, sin `--confirmar`).
+2. Unión a main (con los dos commits pendientes) y comprobación de que no entra ningún fichero de datos; push (Rodrigo).
+3. Migraciones (`npx supabase db push --dry-run` y `npx supabase db push`): 45 (detalle por clase), 46 (supresión conjunta) y 47 (lo que llega al navegador). **Numeración:** la 44 es la de Microsoft, que no está en main; cuando se suba irá por detrás de estas y habrá que subirla con `--include-all` o renumerarla.
+4. Tests en la nube (`npx supabase test db --linked`, 608) y validación (`etl/validar_2526.py --remoto`: tres diferencias esperadas, las de §5 punto 16 de la especificación). Recuento igual antes y después.
+5. Web (`npx clever-tools deploy`).
+6. Comprobación en la web publicada, con la lista del §9 (cada desplegable a mano, en cada pantalla y rol): el detalle por clase en la vista del profesor/a (Dirección y una coordinación), un PDF en versión docente y un envío de prueba abierto por el enlace.
+
+
+## 13. Administración unida, envío real preparado y versión `fase1-v1.0` (rama `servicio-administracion-unido`, 14/12/2026)
+
+**Propuesto a Rodrigo el 14/12/2026; no se sube nada hasta su visto bueno.** El envío real sigue desactivado: esta subida no toca `privado.configuracion_envio.modo` (sigue en `pruebas`) ni pone `ENVIO_PROFESORADO`.
+
+Hecho antes de proponerlo:
+- Copia de la nube del 14/12/2026, comprobada y cifrada (`datos_locales/copias/nube_2026-12-14_1249.dmg`).
+- En local: 675 tests de la base, 387 de la web, tipos sin errores, verificación de informes y validación.
+- En la nube, «Atención al cliente» no tiene responsable ni enlaces: la carga de servicios lo puede quitar.
+
+Orden:
+1. Recuento de 2025/26 en la nube (`etl/borrar_2526.py --remoto`, sin `--confirmar`).
+2. Unión a `main` y comprobación de que no entra ningún fichero de datos; push; etiqueta `fase1-v1.0` en `main` y push de la etiqueta.
+3. Migración 50 (`npx supabase db push --dry-run`, debe listar solo la `20261111000050_envio_real_preparado`, y `npx supabase db push`). Solo añade `public.admin_envio_modo()`, de lectura.
+4. Edge Function: `npx supabase functions deploy enviar-informes` (envío por tandas y «Cómo se envía»). Sin cambiar ningún secreto.
+5. Servicios: `etl/cargar_informes_2526.py --remoto` (14 servicios: Administración con la pregunta de Bachillerato y la de PAI, cada una con su cifra; quita «Atención al cliente»).
+6. Tests en la nube (`npx supabase test db --linked`, 675, en tandas si va lenta), recuento igual que en el paso 1, `etl/verificar_informes_2526.py --remoto` (399.972 cifras, 0 diferencias) y `etl/validar_2526.py --remoto` (las tres diferencias esperadas).
+7. `etl/comprobar_envio_real.py --remoto`: debe decir modo `pruebas` y envío bloqueado.
+8. Web (`npx clever-tools deploy`) y lista del §9 con Dirección, administración y una coordinación: Informes por persona › Servicios › Administración (pantalla y PDF en las dos versiones) y Envío de informes sin la opción de envío real.

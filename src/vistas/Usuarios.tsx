@@ -8,6 +8,7 @@ import {
   type EntradaRegistro, type Usuario,
 } from "../data/admin";
 import { accesoMicrosoft, type Perfil, type Rol } from "../data/sesion";
+import * as f from "../formato";
 import { t } from "../i18n";
 import { aHash } from "../navegacion";
 import { Descargas } from "./Descargas";
@@ -255,6 +256,9 @@ function describir(e: EntradaRegistro): string {
   const autor = e.usuario_eliminado ? `${e.usuario} (${t.usr_eliminado_marca})` : e.usuario;
   e = { ...e, usuario: autor };
   switch (e.accion) {
+    case "verificacion_tecnica": return d.fase === "alta"
+      ? t.reg_verificacion_alta(String(d.script ?? ""), String(d.base ?? ""))
+      : t.reg_verificacion_baja(String(d.resultado ?? ""), d.cifras != null ? f.recuento(Number(d.cifras)) : null);
     case "invitacion": return t.reg_invitacion(e.usuario, quien, t.roles[d.rol as Rol] ?? String(d.rol));
     case "alta_directa": return t.reg_alta_directa(e.usuario, quien, t.roles[d.rol as Rol] ?? String(d.rol));
     case "reenvio_invitacion": return t.reg_reenvio(e.usuario, quien);
@@ -281,8 +285,15 @@ function describir(e: EntradaRegistro): string {
           : k === "etapa" ? t.etapas[v as keyof typeof t.etapas] ?? String(v)
           : `${k}: ${v}`).join(", "));
     }
-    case "informe_responsable": return t.reg_informe_responsable(e.usuario, String(d.ambito ?? d.tipo ?? ""))
-      + (d.version === "completa" ? ` · ${t.version_completa_corta}` : d.version === "jefatura" ? ` · ${t.version_jefatura_corta}` : "");
+    case "informe_responsable": {
+      const version = d.version === "completa" ? ` · ${t.version_completa_corta}` : d.version === "jefatura" ? ` · ${t.version_jefatura_corta}`
+        : d.version === "tutor" ? ` · ${t.version_tutor_corta}` : d.version === "responsable" ? ` · ${t.version_responsable_corta}` : "";
+      if (d.tipo === "tutoria") return t.reg_informe_tutoria(e.usuario, String(d.ambito ?? "")) + version;
+      if (d.tipo === "servicio") return t.reg_informe_servicio(e.usuario, String(d.ambito ?? "")) + version;
+      return t.reg_informe_responsable(e.usuario, String(d.ambito ?? d.tipo ?? "")) + version;
+    }
+    case "responsable_servicio": return t.reg_responsable_servicio(e.usuario, String(d.nombre ?? ""), String(d.servicio ?? ""));
+    case "responsable_servicio_quitar": return t.reg_responsable_servicio_quitar(e.usuario, String(d.nombre ?? ""), String(d.servicio ?? ""));
     case "exportacion": {
       const filtros = Object.entries((d.filtros ?? {}) as Record<string, string>).map(([k, v]) => `${k}: ${v}`).join(" · ");
       return t.reg_exportacion(e.usuario, t.exp_vistas[String(d.vista)] ?? String(d.vista), String(d.formato).toUpperCase(), filtros);

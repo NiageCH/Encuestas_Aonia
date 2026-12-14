@@ -302,6 +302,17 @@ body:has(.en-aviso-validacion)::before { top: 34px; }
 .doc-table th, .doc-table td, .en-lista-puntos li > span, .en-bar > span:first-child, .en-comun-t { overflow-wrap: normal; word-break: normal; hyphens: manual; }
 .doc-table td:first-child { min-width: 14rem; }
 .en-tabla-prof th:not(:first-child), .en-tabla-prof td.n { min-width: 4.5rem; }
+/* Detalle por pregunta del informe del profesor/a: encabezados largos en varias líneas, la etapa encima de su par y las notas */
+.en-tabla-prof thead th, .en-tabla-prof thead th:not(:first-child) { white-space: normal; vertical-align: bottom; }
+.en-tabla-prof thead th:not(:first-child) { max-width: 9rem; }
+/* Por pares hay hasta seis columnas de cifras: la marca «menos de 5» va debajo de la cifra para que quepan */
+.en-tabla-pares td.n .en-menos5 { display: block; width: max-content; margin: .15rem 0 0 auto; }
+.en-tabla-pares th:not(:first-child), .en-tabla-pares td.n { min-width: 4rem; }
+.en-tabla-pares td:first-child { min-width: 11rem; }
+.en-tabla-prof thead tr + tr th { text-align: right; }
+.en-tabla-prof th.en-th-etapa { text-align: center; border-bottom: 1px solid var(--line); }
+.en-notas-tabla { margin: .7rem 0 0; padding-left: 1.1rem; font-size: .82rem; color: var(--muted); }
+.en-notas-tabla li + li { margin-top: .2rem; }
 .en-lista-puntos li > span:not(.en-orden) { min-width: 9rem; }
 /* Accesos: pestañas (personas y actividad, descargas) y registro de descargas */
 .en-acc-pestanas { display: flex; flex-wrap: wrap; gap: .3rem; border-bottom: 1px solid var(--line); margin: 1rem 0 1.2rem; }
@@ -372,3 +383,14 @@ body:has(.en-aviso-validacion)::before { top: 34px; }
 
 /* Acceso con Microsoft (§7.11): título de las cuentas con contraseña, debajo del botón de Microsoft. */
 .en-acceso-otras { font-size: 1rem; margin: 1.4rem 0 .5rem; }
+
+/* Informes de tutoría y de servicios (§7.12 y §7.13) */
+.en-tabla-resumen .en-n { display: block; color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.en-tabla-resumen td.n .en-menos5 { display: block; width: max-content; margin: .15rem 0 0 auto; }
+.en-tabla-resumen th:not(:first-child), .en-tabla-resumen td.n { min-width: 5.5rem; }
+.en-tabla-resumen tr.en-fila-secundaria td:first-child { padding-left: 1.4rem; color: var(--muted); }
+.en-referencia { margin-top: .6rem; }
+.en-responsable { margin: .5rem 0; }
+.en-form-responsable { display: grid; gap: .5rem; max-width: 420px; margin-top: .4rem; }
+.en-form-responsable label { display: grid; gap: .2rem; font-size: .88rem; font-weight: 600; }
+.en-muestra { border-left: 4px solid var(--en-neutro, var(--line)); }
