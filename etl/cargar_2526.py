@@ -237,16 +237,21 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ensayo", action="store_true", help="convierte y resume, sin tocar la base de datos")
     ap.add_argument("--remoto", action="store_true", help="permite una DATABASE_URL que no sea local")
+    ap.add_argument("--fuentes", type=Path, help="otra carpeta de ficheros (p. ej. etl/ejemplos/encuesta_facil); "
+                    "el informe va a carga_ejemplo.md")
     args = ap.parse_args()
 
-    dic, cuestionarios = convertir_todo(RAIZ / "datos_locales" / "fuentes")
+    dic, cuestionarios = convertir_todo(args.fuentes or RAIZ / "datos_locales" / "fuentes")
     carpeta = RAIZ / "datos_locales" / "informes"
-    carpeta.mkdir(exist_ok=True)
-    (carpeta / "carga_2526.md").write_text(informe(dic, cuestionarios))
+    carpeta.mkdir(parents=True, exist_ok=True)
+    nombre_informe = "carga_ejemplo.md" if args.fuentes else "carga_2526.md"
+    (carpeta / nombre_informe).write_text(informe(dic, cuestionarios))
     print(f"Convertidos {len(cuestionarios)} cuestionarios, {len(dic.preguntas)} preguntas en el diccionario.")
-    print("Informe: datos_locales/informes/carga_2526.md")
+    print(f"Informe: datos_locales/informes/{nombre_informe}")
     if args.ensayo:
         return
+    if args.fuentes:
+        sys.exit("Con --fuentes solo se admite --ensayo: los ficheros de ejemplo no se cargan en la base de datos.")
 
     import psycopg
     with psycopg.connect(url_bd(args.remoto)) as conn:

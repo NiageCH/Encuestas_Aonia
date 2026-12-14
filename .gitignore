@@ -23,6 +23,8 @@ __pycache__/
 *.csv
 *.xlsx
 !etl/plantillas/*.xlsx
+!etl/ejemplos/encuesta_facil/*.csv
+!etl/ejemplos/encuesta_facil/*.xlsx
 *.zip
 
 # Sistema
