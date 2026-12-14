@@ -15,6 +15,31 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 | 9. Administración de usuarios y registro | Hecho en local |
 | 10. Despliegue | Plan preparado (`docs/DESPLIEGUE.md`); pendiente de las decisiones y cuentas de Rodrigo |
 
+## Renumeración de las migraciones (14/12/2026)
+
+Las 16 migraciones de la Fase 2 pasan de `20261028000026` a `041` a `20261214000052` a `067`, por encima de las de `main` (hasta la 50). Las de `main` 30, 31 y 32 tenían la misma marca que tres de estas, y `supabase db push` las habría confundido. Los nombres no cambian. En este documento y en `docs/FASE2_ESPECIFICACION.md`, «migración N» se refiere al número antiguo:
+
+| Antes | Ahora |
+|---|---|
+| 26 | 52 |
+| 27 | 53 |
+| 28 | 54 |
+| 29 | 55 |
+| 30 | 56 |
+| 31 | 57 |
+| 32 | 58 |
+| 33 | 59 |
+| 34 | 60 |
+| 35 | 61 |
+| 36 | 62 |
+| 37 | 63 |
+| 38 | 64 |
+| 39 | 65 |
+| 40 | 66 |
+| 41 | 67 |
+
+**Antes de unir la rama a `main`:** sale del `main` del 28/10/2026 y le faltan 24 commits (migraciones 30 a 50). Sus migraciones vuelven a crear 8 funciones que `main` cambió después: `privado.celdas`, `privado.clases`, `privado.media_alumnos_departamentos`, `privado.resolver`, `public.informe_profesor`, `public.listar_profesores`, `public.registrar_descarga` y `public.resultados_profesor`. Con la numeración nueva se aplicarían sin errores, pero sustituirían las versiones de `main` y se perderían, entre otras cosas, el criterio de Dirección (30), la supresión conjunta (46) y lo que llega al navegador (47). Hay que unir `main` en la rama, rehacer esas funciones partiendo de la versión de `main` con el cambio de la Fase 2, y pasar los tests, la validación y la verificación de informes (`docs/TRASPASO.md` §6 y §7). No se ha unido a `main`.
+
 ## Paso 1 · Repositorio (13/10/2026)
 
 - Repositorio git en `main`, remoto `origin` en `NiageCH/Encuestas_Aonia` (privado).
@@ -239,7 +264,7 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - CSV con los enunciados exactamente como están guardados; mayúscula inicial solo en la web y los PDF.
 - Tablas sin celdas partidas palabra a palabra: anchos de columna en los PDF según su contenido, rangos sin partir, anchos mínimos y filas apiladas en móvil.
 - Propuestas aprobadas y aplicadas (27/10/2026): notas sin interpretaciones, jefaturas, persona responsable directa, rol «Administración», menú «Accesos», «Te damos la bienvenida», «Colegio» con mayúscula, «Mayor valoración» primero, rangos sin partir también en la web, plantilla Excel de asignación, mensajes del servidor (migración 20261027000028, que solo cambia textos, y Edge Function `admin-usuarios`), especificación, README y documentos de despliegue. 337 tests de base y 44 del frontend; validación de 2025/26 sin diferencias.
-- En fase2: migración 20261028000036 (la misma lista de mensajes, para las funciones que la Fase 2 vuelve a crear), hoja «Alumnado» en la plantilla de la asignación (se siguen leyendo las que dicen «Alumnos»), pantallas de responsables y departamentos con «jefatura» y `docs/FASE2_ESPECIFICACION.md` revisada. 621 tests de base y 83 del frontend.
+- En fase2: migración 20261214000062, antes 20261028000036 (la misma lista de mensajes, para las funciones que la Fase 2 vuelve a crear), hoja «Alumnado» en la plantilla de la asignación (se siguen leyendo las que dicen «Alumnos»), pantallas de responsables y departamentos con «jefatura» y `docs/FASE2_ESPECIFICACION.md` revisada. 621 tests de base y 83 del frontend.
 - Desplegada el 27/10/2026: copia previa de la nube, migración 20261027000028, función `admin-usuarios`, 337 tests en la nube, validación y recuento sin diferencias, web publicada desde `b743c86` (el commit `705998c` solo arregla un test).
 
 ## Protección de PDF y CSV y registro de descargas (rama `proteccion-descargas`, 27/10/2026, aprobada el 28/10/2026)

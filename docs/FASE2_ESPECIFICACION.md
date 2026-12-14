@@ -1,5 +1,7 @@
 # Fase 2 · Gestión y publicación de encuestas
 
+> **14/12/2026:** las migraciones de la Fase 2 se han renumerado de la 26 a la 41 a la 52 a la 67 (tabla en `docs/PROGRESO.md`). Aquí se conservan los números antiguos.
+
 Especificación para construir la gestión de encuestas sobre el modelo de datos de la Fase 1. Estado: **aprobada por Rodrigo el 26/10/2026**, con los ajustes incorporados (dispositivos compartidos, cambio de escala marcado y decisiones del §11). Se construye en la rama `fase2`, en local: primero banco de preguntas, editor, estados, duplicado de 2025/26 y vista previa; la publicación y el formulario, después.
 
 Todo lo de la Fase 1 sigue vigente (`CLAUDE.md` y `docs/ESPECIFICACION.md`): mínimo de 5 con supresión complementaria, sin datos identificativos, respuestas individuales solo dentro de RPC agregadas, nada de datos del Colegio en git y textos sin guiones largos como puntuación.

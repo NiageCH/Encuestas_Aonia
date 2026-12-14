@@ -1,5 +1,5 @@
 -- Revisión de lenguaje (docs/GLOSARIO.md): ninguna función del servidor conserva un mensaje con los términos descartados
--- (migración 20261027000028 y, en fase2, 20261028000036).
+-- (migración 20261027000028 y, en fase2, 20261214000062; era la 20261028000036).
 begin;
 -- pgTAP, como en fixtures/datos_ejemplo.psql (en la nube no está instalado; se deshace con el rollback)
 set local role postgres;
