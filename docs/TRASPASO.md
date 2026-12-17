@@ -126,7 +126,7 @@ Todos en `etl/`. Leen de `datos_locales/` (fuera de git) y cargan en una sola tr
 |---|---|---|---|
 | 1 | `cargar_2526.py` | Exportaciones de Encuesta Fácil en `datos_locales/fuentes/` | Cuestionarios, preguntas y respuestas de 2025/26. Repetible: borra antes el curso |
 | 2 | `convertir_alexia_2526.py` | Listado de Alexia de grupos, asignaturas y docentes | Lo pasa al formato de la plantilla de asignación |
-| 3 | `cargar_asignaciones.py RUTA.xlsx` | Plantilla `etl/plantillas/asignacion_docente_2526.xlsx` rellena | Qué docente da cada asignatura en cada grupo. Lo que no casa va a un informe |
+| 3 | `cargar_asignaciones.py RUTA.xlsx` (vista previa) y después `--aplicar` (con encuestas publicadas o cerradas, también `--motivo "…"`) | Plantilla `etl/plantillas/asignacion_docente_2526.xlsx` rellena o el listado de Alexia | Qué docente da cada asignatura en cada grupo. Lo que no casa va a un informe. Desde la Fase 2 también se hace en la pantalla «Asignación docente» de cada curso, con la misma comprobación |
 | 4 | `cargar_responsables.py` | `datos_locales/responsables_2526.xlsx` | Jefaturas de departamento y del Equipo de Individuación |
 | 5 | `cargar_abiertas_2526.py` | Las mismas exportaciones | Respuestas abiertas, tal cual y sin enlace con las cerradas. Después de `cargar_2526.py`, que las borra |
 | 6 | `cargar_informes_2526.py` | `etl/informes_2526.py` | Qué preguntas van en los informes de tutoría y de servicios |
