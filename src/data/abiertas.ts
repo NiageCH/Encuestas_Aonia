@@ -2,7 +2,7 @@
 // el servidor). Los textos llegan tal cual, sueltos y en orden aleatorio: sin nada que los enlace con las respuestas
 // cerradas de la misma persona.
 
-import { CURSO, supabase } from "./cliente";
+import { curso, supabase } from "./cliente";
 import type { Colectivo } from "./resultados";
 
 export interface PreguntaAbierta {
@@ -19,7 +19,7 @@ export interface PreguntaAbierta {
 }
 
 export async function preguntasAbiertas(): Promise<PreguntaAbierta[]> {
-  const { data, error } = await supabase.rpc("abiertas_preguntas", { p_curso: CURSO });
+  const { data, error } = await supabase.rpc("abiertas_preguntas", { p_curso: curso() });
   if (error) throw error;
   return (data ?? []) as PreguntaAbierta[];
 }
@@ -42,13 +42,13 @@ export interface ResultadoAbiertas {
 
 /** Las respuestas de una pregunta con los filtros del colectivo. Queda en el registro de actividad. */
 export async function respuestasAbiertas(filtro: FiltroAbiertas): Promise<ResultadoAbiertas> {
-  const { data, error } = await supabase.rpc("abiertas", { p_filtro: { curso: CURSO, ...filtro } });
+  const { data, error } = await supabase.rpc("abiertas", { p_filtro: { curso: curso(), ...filtro } });
   if (error) throw error;
   return data as ResultadoAbiertas;
 }
 
 export async function gruposAbiertas(cuestionario: string): Promise<string[]> {
-  const { data, error } = await supabase.rpc("abiertas_grupos", { p_curso: CURSO, p_cuestionario: cuestionario });
+  const { data, error } = await supabase.rpc("abiertas_grupos", { p_curso: curso(), p_cuestionario: cuestionario });
   if (error) throw error;
   return (data ?? []) as string[];
 }

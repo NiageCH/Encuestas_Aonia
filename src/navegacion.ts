@@ -8,14 +8,21 @@
 //   #/informes/<nivel>                  Informes por persona: direccion · equipos · departamentos · profesores · tutoria ·
 //                                       servicios · envio (envío de los informes, solo administración)
 //   #/abiertas                          Respuestas abiertas: solo Dirección y administración
+//   #/otras                             Otras encuestas (las que no son de satisfacción), si hay alguna
+//   #/encuestas[/<id>]                  Gestión de encuestas (Fase 2): solo administradores
+//   #/campana/<curso>                   Campaña de un curso: participación para todos; preparación, solo administradores
 //   #/usuarios[/descargas]              Solo administradores: personas y actividad, o el registro de descargas
 //
-// Filtros en la dirección (navegar al detalle, 30/10/2026): «?clave=valor&…», solo las claves de PARAMETROS de cada
-// pantalla. «volver» guarda la dirección de la que se llegó al pulsar un elemento (banda «Detalle», con «Volver»).
+// Detrás de «?», primero el curso elegido en el selector de las vistas de resultados e informes (curso=2026-27) y
+// después los filtros de cada pantalla (navegar al detalle, 30/10/2026): solo las claves de PARAMETROS. «volver» guarda
+// la dirección de la que se llegó al pulsar un elemento (banda «Detalle», con «Volver»).
 
 export type Rol = "administrador" | "direccion" | "coordinacion";
-export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/informes" | "/usuarios";
+export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/campana" | "/usuarios";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores" | "tutoria" | "servicios" | "envio";
+/** Pestañas del editor de una encuesta. */
+export type Pestana = "contenido" | "enlaces" | "publicacion" | "seguimiento";
+export const PESTANAS: Pestana[] = ["contenido", "enlaces", "publicacion", "seguimiento"];
 
 /** De arriba abajo en la jerarquía del colegio, la tutoría y los servicios y, al final, el envío de los informes. */
 export const NIVELES: Nivel[] = ["direccion", "equipos", "departamentos", "profesores", "tutoria", "servicios", "envio"];
@@ -23,11 +30,21 @@ export const NIVELES: Nivel[] = ["direccion", "equipos", "departamentos", "profe
 export interface Ruta {
   seccion: Seccion;
   nivel?: Nivel;
+  /** Cuestionario abierto en el editor de encuestas, y su pestaña (por defecto, Contenido). */
+  id?: number;
+  pestana?: Pestana;
+  /** Curso de la asignación docente («2026/27»). */
+  curso?: string;
+  /** Curso elegido en el selector de las vistas de resultados («2026/27»). */
+  cursoVista?: string;
   /** En Accesos: la pestaña del registro de descargas. */
   descargas?: boolean;
   /** Filtros y detalle en la dirección («?clave=valor»), en el orden de PARAMETROS. */
   filtro?: Record<string, string>;
 }
+
+/** Secciones con resultados de un curso: las que llevan el selector de curso. */
+export const CON_CURSO: Seccion[] = ["/", "/alumnos", "/familias", "/personal", "/abiertas", "/informes"];
 
 /** Claves que acepta cada pantalla en la dirección. «ver»: apartado al que bajar; «volver»: de dónde se llegó. */
 const COMUNES = ["ver", "volver"];
@@ -44,12 +61,20 @@ export const PARAMETROS: Record<string, string[]> = {
 
 const clavePantalla = (r: Ruta) => (r.seccion === "/informes" ? `/informes/${r.nivel}` : r.seccion);
 
+/** Dirección sin curso ni filtros. */
+function base(r: Ruta): string {
+  if (r.seccion === "/usuarios" && r.descargas) return "#/usuarios/descargas";
+  if (r.seccion === "/informes") return `#/informes/${r.nivel}`;
+  if (r.seccion === "/asignacion" || r.seccion === "/responsables" || r.seccion === "/campana") return `#${r.seccion}/${(r.curso ?? "").replace("/", "-")}`;
+  if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}${r.pestana && r.pestana !== "contenido" ? `/${r.pestana}` : ""}`;
+  return `#${r.seccion}`;
+}
+
 export function aHash(r: Ruta): string {
-  const base = r.seccion === "/usuarios" && r.descargas ? "#/usuarios/descargas"
-    : r.seccion === "/informes" ? `#/informes/${r.nivel}` : `#${r.seccion}`;
+  const curso = r.cursoVista && CON_CURSO.includes(r.seccion) ? [`curso=${r.cursoVista.replace("/", "-")}`] : [];
   const claves = PARAMETROS[clavePantalla(r)] ?? [];
-  const pares = claves.filter((k) => r.filtro?.[k]).map((k) => `${k}=${encodeURIComponent(r.filtro![k])}`);
-  return pares.length ? `${base}?${pares.join("&")}` : base;
+  const pares = [...curso, ...claves.filter((k) => r.filtro?.[k]).map((k) => `${k}=${encodeURIComponent(r.filtro![k])}`)];
+  return pares.length ? `${base(r)}?${pares.join("&")}` : base(r);
 }
 
 /** Filtros de la dirección que acepta la pantalla de la ruta (las demás claves se descartan). */
@@ -75,7 +100,7 @@ export function nivelesPermitidos(rol: Rol): Nivel[] {
 }
 
 export function permitida(r: Ruta, rol: Rol): boolean {
-  if (r.seccion === "/usuarios") return rol === "administrador";
+  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion" || r.seccion === "/responsables") return rol === "administrador";
   if (r.seccion === "/personal" || r.seccion === "/abiertas") return rol !== "coordinacion";
   if (r.seccion === "/informes") return !!r.nivel && nivelesPermitidos(rol).includes(r.nivel);
   return true;
@@ -83,7 +108,7 @@ export function permitida(r: Ruta, rol: Rol): boolean {
 
 /** Secciones del menú de arriba que ve cada rol, en orden. */
 export function menu(rol: Rol): Seccion[] {
-  const todas: Seccion[] = ["/", "/alumnos", "/familias", "/personal", "/abiertas", "/informes", "/usuarios"];
+  const todas: Seccion[] = ["/", "/alumnos", "/familias", "/personal", "/abiertas", "/informes", "/otras", "/encuestas", "/usuarios"];
   return todas.filter((s) => s === "/informes" || permitida({ seccion: s }, rol));
 }
 
@@ -94,18 +119,27 @@ const informes = (nivel: Nivel | undefined, rol: Rol): Ruta => {
 
 /** Lee la dirección, aplica las antiguas y lleva a cada rol a la ruta permitida más cercana. */
 export function leerRuta(hash: string, rol: Rol): Ruta {
-  const [camino, ...resto] = hash.replace(/^#/, "").split("?");
-  const r = rutaSinFiltro(camino.split("/").filter(Boolean), rol);
-  // Una dirección antigua o no permitida lleva a otra pantalla: sus filtros no valen allí.
-  const pedida = "#" + camino.replace(/\/$/, "");
-  return pedida === aHash(r) ? leerFiltro(r, resto.join("?")) : r;
+  const [camino, ...partesConsulta] = hash.replace(/^#/, "").split("?");
+  const consulta = partesConsulta.join("?");
+  let r = leerSeccion(camino.split("/").filter(Boolean), rol);
+  // Una dirección antigua o no permitida lleva a otra pantalla: sus filtros no valen allí. El curso sí.
+  if ("#" + camino.replace(/\/$/, "") === base(r)) r = leerFiltro(r, consulta);
+  const c = /(?:^|&)curso=(\d{4}-\d{2})(&|$)/.exec(consulta);
+  return c && CON_CURSO.includes(r.seccion) ? { ...r, cursoVista: c[1].replace("-", "/") } : r;
 }
 
-function rutaSinFiltro(partes: string[], rol: Rol): Ruta {
+/** Curso que muestran las vistas: el de la dirección, si no el último elegido y si no el último con alguna encuesta
+ *  cerrada (la lista viene ordenada). Siempre uno de la lista; sin cursos, null. */
+export function elegirCurso(enDireccion: string | undefined, recordado: string | null, cursos: string[]): string | null {
+  for (const c of [enDireccion, recordado]) if (c && cursos.includes(c)) return c;
+  return cursos.length ? cursos[cursos.length - 1] : null;
+}
+
+function leerSeccion(partes: string[], rol: Rol): Ruta {
   const nivel = (x: string | undefined) => (NIVELES.includes(x as Nivel) ? (x as Nivel) : undefined);
   // Direcciones antiguas
   if (partes[0] === "profesorado") return informes("profesores", rol);
-  if (partes[0] === "responsables") return informes("direccion", rol);
+  if (partes[0] === "responsables" && !/^\d{4}-\d{2}$/.test(partes[1] ?? "")) return informes("direccion", rol);
   if (partes[0] === "personal" && partes[1] === "informes") return informes(nivel(partes[2]), rol);
   // Actuales
   if (partes[0] === "informes") return informes(nivel(partes[1]), rol);
@@ -113,7 +147,23 @@ function rutaSinFiltro(partes: string[], rol: Rol): Ruta {
     // La coordinación solo tiene los informes de sus profesores.
     return rol === "coordinacion" ? informes("profesores", rol) : { seccion: "/personal" };
   }
+  if (partes[0] === "campana") {
+    // La ven todos los perfiles: el servidor decide qué encuestas (la coordinación, las de su etapa) y la preparación.
+    const curso = /^\d{4}-\d{2}$/.test(partes[1] ?? "") ? partes[1].replace("-", "/") : undefined;
+    return curso ? { seccion: "/campana", curso } : { seccion: "/" };
+  }
+  if (partes[0] === "asignacion" || partes[0] === "responsables") {
+    const curso = /^\d{4}-\d{2}$/.test(partes[1] ?? "") ? partes[1].replace("-", "/") : undefined;
+    const r: Ruta = curso ? { seccion: `/${partes[0]}` as Seccion, curso } : { seccion: "/encuestas" };
+    return permitida(r, rol) ? r : { seccion: "/" };
+  }
+  if (partes[0] === "encuestas") {
+    const id = Number(partes[1]);
+    const pestana = PESTANAS.includes(partes[2] as Pestana) ? (partes[2] as Pestana) : undefined;
+    const r: Ruta = Number.isInteger(id) && id > 0 ? { seccion: "/encuestas", id, ...(pestana ? { pestana } : {}) } : { seccion: "/encuestas" };
+    return permitida(r, rol) ? r : { seccion: "/" };
+  }
   const r: Ruta = partes[0] === "usuarios" && partes[1] === "descargas" ? { seccion: "/usuarios", descargas: true }
-    : ["alumnos", "familias", "abiertas", "usuarios"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
+    : ["alumnos", "familias", "abiertas", "usuarios", "otras"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
   return permitida(r, rol) ? r : { seccion: "/" };
 }

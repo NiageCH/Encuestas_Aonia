@@ -251,8 +251,9 @@ Asignación docente y responsables (orden de carga: encuestas, conversión, asig
 .venv/bin/python etl/convertir_alexia_2526.py                         # listado de Alexia + revisión del Colegio → plantilla (datos_locales/)
 .venv/bin/python etl/cargar_responsables.py                           # jefaturas de departamento y del Equipo de Individuación (datos_locales/)
 .venv/bin/python etl/crear_plantilla_asignacion.py                    # plantilla para el Colegio (etl/plantillas/)
-.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx --ensayo         # valida y lista lo que no casa
-.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx                  # carga (sustituye las del curso)
+.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx                  # vista previa e informe (no cambia nada)
+.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx --aplicar        # aplica si no hay errores (sustituye las del curso)
+.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx --aplicar --motivo "…"   # con encuestas publicadas o cerradas (solo Niage)
 .venv/bin/python etl/cargar_abiertas_2526.py --ensayo                  # respuestas abiertas: solo el recuento por pregunta, sin textos
 .venv/bin/python etl/cargar_abiertas_2526.py                           # carga (después de cargar_2526.py, que las borra al recargar)
 .venv/bin/python etl/cargar_informes_2526.py                           # preguntas de los informes de tutoría y de servicios (etl/informes_2526.py)
@@ -267,7 +268,7 @@ Asignación docente y responsables (orden de carga: encuestas, conversión, asig
 ```sh
 npm run db:test                         # base de datos local
 npx supabase test db --linked           # la nube (los tests usan su propio curso inventado y no dejan nada)
-npm test                                # frontend: navegación y CSV de exportación (vitest)
+npm test                                # frontend: navegación, CSV de exportación y editor de encuestas (vitest)
 ```
 
 | Fichero | Qué comprueba |
@@ -285,6 +286,11 @@ npm test                                # frontend: navegación y CSV de exporta
 | `11_exportacion.sql` | Registro de cada exportación (vista, formato y filtros) y quién puede exportar qué |
 | `12_coordinacion_e_ids.sql` | Identificador aleatorio de las respuestas; referencia del Colegio en Familias para la coordinación sin poder repartirla ni pedir otra etapa |
 | `13_estado_vacio.sql` | «¿Hay resultados cargados?»: lista vacía solo si de verdad no hay; error (no «sin datos») para una cuenta de administración sin doble factor, un acceso desactivado o sin perfil |
+| `12_fase2_editor.sql` | Fase 2: estados, duplicado de cursos, editor, banco de preguntas con versiones, condiciones y permisos; los resultados solo ven cuestionarios cerrados |
+| `13_fase2_publicacion.sql` | Fase 2: enlaces por grupo, publicación, formulario sin sesión, recepción con sus protecciones (trampa, reto, tiempo mínimo, ráfagas, tope), seguimiento sin resultados y cierre automático |
+| `13_fase2_editor.sql` | Fase 2: estados, duplicado de cursos, editor, banco de preguntas con versiones, condiciones y permisos; los resultados solo ven cuestionarios cerrados |
+| `14_fase2_publicacion.sql` | Fase 2: enlaces por grupo, publicación, formulario sin sesión, recepción con sus protecciones (trampa, reto, tiempo mínimo, ráfagas, tope), seguimiento sin resultados y cierre automático |
+| `15_fase2_otras.sql` | Fase 2: tipo de encuesta; una «otra» no cambia la Fase 1 ni los informes por profesor, se consulta sola y nunca por asignatura ni docente; una de satisfacción por colectivo y curso; etiquetas de escala |
 
 Los datos de `supabase/tests/fixtures/datos_ejemplo.psql` son **inventados** y están diseñados para provocar cada caso.
 
@@ -329,6 +335,8 @@ docker restart supabase_rest_encuestas-cis-sfp supabase_edge_runtime_encuestas-c
 
 ```sh
 python3 supabase/scripts/probar_invitacion_local.py
+python3 supabase/scripts/probar_formulario_local.py   # Fase 2: formulario y envío de punta a punta
+python3 supabase/scripts/preparar_prueba_fase2.py     # Fase 2: grupos y borradores de 2026/27 para probar a mano (solo local)
 ```
 
 Copia completa de la nube y prueba de restauración en una base local aparte (antes de cualquier cambio que toque datos de la nube):

@@ -9,6 +9,7 @@ import * as f from "../formato";
 import { t } from "../i18n";
 import { base, C, Cabecera, MarcaAgua, Pie, textoOculto } from "./comun";
 import type { SelloDescarga } from "../exportacion/modelo";
+import { curso } from "../data/cliente";
 
 const s = StyleSheet.create({
   kpis: { flexDirection: "row", gap: 8, marginTop: 12 },
@@ -130,7 +131,7 @@ export function InformeNivelPdf({ eyebrow, titulo, subtitulo, secciones, alumnos
     <Document title={`${eyebrow} · ${titulo}`} author="Colegio Internacional de Sevilla, San Francisco de Paula" subject={t.desc_asunto} language="es">
       <Page size="A4" style={base.pagina}>
         <MarcaAgua />
-        <Cabecera subtitulo={version ? `${t.pdf_cab_resp} · ${conMinimo ? t.version_jefatura_corta : t.version_completa_corta}` : t.pdf_cab_resp} />
+        <Cabecera subtitulo={version ? `${t.pdf_cab_resp(curso())} · ${conMinimo ? t.version_jefatura_corta : t.version_completa_corta}` : t.pdf_cab_resp(curso())} />
         <View style={base.cuerpo}>
           <Text style={base.eyebrow}>{eyebrow}</Text>
           <Text style={base.titulo}>{titulo}</Text>

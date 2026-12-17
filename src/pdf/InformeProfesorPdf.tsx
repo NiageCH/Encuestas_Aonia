@@ -10,6 +10,7 @@ import * as f from "../formato";
 import { t } from "../i18n";
 import { base, C, Cabecera, MarcaAgua, Pie, textoOculto } from "./comun";
 import type { SelloDescarga } from "../exportacion/modelo";
+import { curso } from "../data/cliente";
 
 const s = StyleSheet.create({
   kpis: { flexDirection: "row", gap: 8, marginTop: 12 },
@@ -97,13 +98,13 @@ export function InformeProfesorPdf({ profesor, informe, sello }: DatosInformePdf
   const version = completa ? t.version_completa : t.version_docente;
 
   return (
-    <Document title={`${t.prof_informe} · ${profesor.nombre} ${profesor.apellidos}`} author="Colegio Internacional de Sevilla, San Francisco de Paula" subject={t.desc_asunto} language="es">
+    <Document title={`${t.prof_informe(curso())} · ${profesor.nombre} ${profesor.apellidos}`} author="Colegio Internacional de Sevilla, San Francisco de Paula" subject={t.desc_asunto} language="es">
       <Page size="A4" style={base.pagina}>
         <MarcaAgua />
-        <Cabecera subtitulo={`${t.pdf_cab_sub} · ${completa ? t.version_completa_corta : t.version_docente_corta}`} />
+        <Cabecera subtitulo={`${t.pdf_cab_sub(curso())} · ${completa ? t.version_completa_corta : t.version_docente_corta}`} />
 
         <View style={base.cuerpo}>
-          <Text style={base.eyebrow}>{t.prof_informe}</Text>
+          <Text style={base.eyebrow}>{t.prof_informe(curso())}</Text>
           <Text style={base.titulo}>{profesor.nombre} {profesor.apellidos}</Text>
           {profesor.departamento && <Text style={base.muted}>{t.prof_departamento}: {profesor.departamento}</Text>}
           <Text style={s.version}>{version}{completa ? ` · ${t.pdf_version_completa_nota}` : ""}</Text>

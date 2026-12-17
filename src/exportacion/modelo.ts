@@ -17,7 +17,7 @@ export interface Tabla {
   notas?: string[];
 }
 
-export type VistaExportable = "inicio" | "alumnos" | "familias" | "personal" | "descargas" | "abiertas";
+export type VistaExportable = "inicio" | "alumnos" | "familias" | "personal" | "otras" | "descargas" | "abiertas";
 
 /** Quién descargó, cuándo y con qué código: lo pone el servidor (registrar_descarga) y va en el pie de cada página del PDF
  *  y en la cabecera del CSV. */

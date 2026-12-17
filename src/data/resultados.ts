@@ -2,7 +2,7 @@
 // individuales, y lo que llega ya trae aplicados permisos, mínimo de 5 y supresión
 // complementaria.
 
-import { CURSO, supabase } from "./cliente";
+import { curso, supabase } from "./cliente";
 import { mayusculaInicial, textosConMayuscula } from "../formato";
 
 export type Motivo = "menos_de_5" | "complementaria" | "sin_datos";
@@ -58,7 +58,7 @@ export type Metrica =
 
 export async function resultados(filtro: Filtro, metrica: Metrica, dimensiones: string[] = []): Promise<Resultado> {
   const { data, error } = await supabase.rpc("resultados", {
-    p_filtro: { curso: CURSO, ...filtro },
+    p_filtro: { curso: curso(), ...filtro },
     p_metrica: metrica,
     p_dimensiones: dimensiones,
   });
@@ -79,7 +79,10 @@ export async function cuestionarios(colectivo: Colectivo): Promise<Cuestionario[
     .from("cuestionario")
     .select("codigo, titulo, etapa, respuestas_incompletas, idiomas_cargados, curso!inner(nombre)")
     .eq("colectivo", colectivo)
-    .eq("curso.nombre", CURSO)
+    .eq("curso.nombre", curso())
+    // Las vistas de la Fase 1 solo muestran las encuestas de satisfacción cerradas (las demás, en «Otras encuestas»).
+    .eq("tipo", "satisfaccion")
+    .eq("estado", "cerrada")
     .order("id");
   if (error) throw error;
   return (data ?? []).map(({ codigo, titulo, etapa, respuestas_incompletas, idiomas_cargados }) => ({
@@ -90,9 +93,24 @@ export async function cuestionarios(colectivo: Colectivo): Promise<Cuestionario[
 /** Colectivos con algún cuestionario cargado en el curso (para el estado vacío). Lo responde el servidor exigiendo un
  *  perfil activo y el doble factor del administrador: si no los hay, da error en lugar de una lista vacía. */
 export async function colectivosCargados(): Promise<Colectivo[]> {
-  const { data, error } = await supabase.rpc("colectivos_cargados", { p_curso: CURSO });
+  const { data, error } = await supabase.rpc("colectivos_cargados", { p_curso: curso() });
   if (error) throw error;
   return (data ?? []) as Colectivo[];
+}
+
+export interface CursoConResultados {
+  curso: string;
+  cerradas: number;
+  abiertas: number;
+  /** La campaña se hizo en la plataforma (tiene enlaces de respuesta): hay página «Campaña». */
+  campana: boolean;
+}
+
+/** Cursos con alguna encuesta de satisfacción cerrada que ve el perfil, del más antiguo al más reciente. */
+export async function cursosConResultados(): Promise<CursoConResultados[]> {
+  const { data, error } = await supabase.rpc("cursos_con_resultados");
+  if (error) throw error;
+  return (data ?? []) as CursoConResultados[];
 }
 
 export interface Bloque {
@@ -107,7 +125,7 @@ export async function bloques(cuestionario: string): Promise<Bloque[]> {
     .from("bloque")
     .select("codigo, nombre, orden, entra_en_media, cuestionario!inner(codigo, curso!inner(nombre))")
     .eq("cuestionario.codigo", cuestionario)
-    .eq("cuestionario.curso.nombre", CURSO)
+    .eq("cuestionario.curso.nombre", curso())
     .order("orden");
   if (error) throw error;
   return (data ?? []).map(({ codigo, nombre, orden, entra_en_media }) => ({ codigo, nombre, orden, entra_en_media }));
@@ -122,7 +140,7 @@ export interface DetallePregunta {
 /** Cada pregunta de un bloque (por su código), en el orden del cuestionario. */
 export async function detallePreguntas(filtro: Filtro, bloque: string, dimensiones: string[] = []): Promise<DetallePregunta[]> {
   const { data, error } = await supabase.rpc("detalle_preguntas", {
-    p_filtro: { curso: CURSO, ...filtro },
+    p_filtro: { curso: curso(), ...filtro },
     p_bloque: bloque,
     p_dimensiones: dimensiones,
   });
@@ -139,7 +157,7 @@ export async function ubicacionPreguntas(colectivo: Colectivo): Promise<Record<s
     .from("pregunta_cuestionario")
     .select("pregunta!inner(codigo_diccionario), bloque!inner(codigo), cuestionario!inner(id, codigo, etapa, colectivo, curso!inner(nombre))")
     .eq("cuestionario.colectivo", colectivo)
-    .eq("cuestionario.curso.nombre", CURSO);
+    .eq("cuestionario.curso.nombre", curso());
   if (error) throw error;
   type Fila = { pregunta: { codigo_diccionario: string }; bloque: { codigo: string }; cuestionario: { id: number; codigo: string; etapa: string | null } };
   const r: Record<string, (Ubicacion & { id: number })[]> = {};
@@ -162,7 +180,7 @@ export async function opciones(pregunta: string): Promise<Record<string, string>
 /** Recuento informativo de personas por idioma en personal (cifras exactas, §5): no existe
  *  ningún resultado desagregado por idioma. */
 export async function recuentoIdiomas(): Promise<Record<string, number>> {
-  const { data, error } = await supabase.rpc("recuento_idiomas", { p_curso: CURSO });
+  const { data, error } = await supabase.rpc("recuento_idiomas", { p_curso: curso() });
   if (error) throw error;
   return (data ?? {}) as Record<string, number>;
 }
@@ -199,7 +217,7 @@ export interface Profesor {
 
 /** Profesores con docencia en el curso (la coordinación solo recibe los de su etapa). */
 export async function listarProfesores(): Promise<Profesor[]> {
-  const { data, error } = await supabase.rpc("listar_profesores", { p_curso: CURSO });
+  const { data, error } = await supabase.rpc("listar_profesores", { p_curso: curso() });
   if (error) throw error;
   return (data ?? []) as Profesor[];
 }
@@ -207,7 +225,7 @@ export async function listarProfesores(): Promise<Profesor[]> {
 /** Docentes que dan una asignatura en un cuestionario (y en un grupo): solo identificadores, para limitar la lista del
  *  profesorado al pulsar una asignatura en Alumnado. La coordinación solo recibe los de su etapa. */
 export async function profesoresDeClase(filtro: { cuestionario: string; asignatura: string; grupo?: string }): Promise<number[]> {
-  const { data, error } = await supabase.rpc("profesores_de_clase", { p_curso: CURSO, p_filtro: filtro });
+  const { data, error } = await supabase.rpc("profesores_de_clase", { p_curso: curso(), p_filtro: filtro });
   if (error) throw error;
   return (data ?? []) as number[];
 }
@@ -238,7 +256,7 @@ export interface ResultadoProfesor {
 
 /** Resultados de un profesor en las encuestas de alumnos (§7.2 y §5.3). */
 export async function resultadosProfesor(docente: number, metrica: Metrica = { tipo: "bloque", codigo: "profesorado" }): Promise<ResultadoProfesor> {
-  const { data, error } = await supabase.rpc("resultados_profesor", { p_curso: CURSO, p_docente: docente, p_metrica: metrica });
+  const { data, error } = await supabase.rpc("resultados_profesor", { p_curso: curso(), p_docente: docente, p_metrica: metrica });
   if (error) throw error;
   return data as ResultadoProfesor;
 }
@@ -251,7 +269,7 @@ export async function preguntasProfesorado(cuestionarios: string[]): Promise<Pre
     .from("pregunta_cuestionario")
     .select("orden, pregunta!inner(codigo_diccionario, texto_es), bloque!inner(codigo), cuestionario!inner(codigo, curso!inner(nombre))")
     .eq("bloque.codigo", "profesorado")
-    .eq("cuestionario.curso.nombre", CURSO)
+    .eq("cuestionario.curso.nombre", curso())
     .in("cuestionario.codigo", cuestionarios)
     .order("orden");
   if (error) throw error;
@@ -276,7 +294,7 @@ export type InformeProfesor = ResultadoProfesor & {
 /** Informe de un profesor en pantalla (bloque, cada pregunta y cada pregunta en cada clase), con la versión del rol: la
  *  completa para Dirección y administración, la docente para la coordinación. No queda en el registro. */
 export async function detalleProfesor(docente: number): Promise<InformeProfesor> {
-  const { data, error } = await supabase.rpc("detalle_profesor", { p_curso: CURSO, p_docente: docente });
+  const { data, error } = await supabase.rpc("detalle_profesor", { p_curso: curso(), p_docente: docente });
   if (error) throw error;
   return textosConMayuscula(data as InformeProfesor);
 }
@@ -284,7 +302,7 @@ export async function detalleProfesor(docente: number): Promise<InformeProfesor>
 /** Informe de un profesor (bloque, cada pregunta y cada pregunta en cada clase) para el PDF. Queda en el registro de
  *  actividad, con la versión y si forma parte de un lote. */
 export async function informeProfesor(docente: number, lote = false, version: VersionInforme = "completa"): Promise<InformeProfesor> {
-  const { data, error } = await supabase.rpc("informe_profesor", { p_curso: CURSO, p_docente: docente, p_lote: lote, p_version: version });
+  const { data, error } = await supabase.rpc("informe_profesor", { p_curso: curso(), p_docente: docente, p_lote: lote, p_version: version });
   if (error) throw error;
   return textosConMayuscula(data as InformeProfesor);
 }
@@ -302,7 +320,7 @@ export interface InformeResponsable {
 /** Informe de responsables por ámbito (§7.3). Solo administración y dirección. Con
  *  registrar = true (PDF), la generación queda en el registro de actividad. */
 export async function informeResponsable(tipo: TipoResponsable, ambito: string | null = null, registrar = false): Promise<InformeResponsable> {
-  const { data, error } = await supabase.rpc("informe_responsable", { p_curso: CURSO, p_tipo: tipo, p_ambito: ambito, p_registrar: registrar });
+  const { data, error } = await supabase.rpc("informe_responsable", { p_curso: curso(), p_tipo: tipo, p_ambito: ambito, p_registrar: registrar });
   if (error) throw error;
   return textosConMayuscula(data as InformeResponsable);
 }
@@ -315,7 +333,7 @@ export interface MediaDepartamentoAlumnos {
 
 /** Media de los profesores de un departamento según los alumnos (solo combinaciones visibles). */
 export async function mediaDepartamentoAlumnos(departamento: string): Promise<MediaDepartamentoAlumnos> {
-  const { data, error } = await supabase.rpc("media_departamento_alumnos", { p_curso: CURSO, p_departamento: departamento });
+  const { data, error } = await supabase.rpc("media_departamento_alumnos", { p_curso: curso(), p_departamento: departamento });
   if (error) throw error;
   return data as MediaDepartamentoAlumnos;
 }
@@ -324,7 +342,7 @@ export interface Jefe { id: number; nombre: string; apellidos: string; departame
 
 /** Jefes de departamento con sus departamentos oficiales. */
 export async function listarJefes(): Promise<Jefe[]> {
-  const { data, error } = await supabase.rpc("listar_jefes", { p_curso: CURSO });
+  const { data, error } = await supabase.rpc("listar_jefes", { p_curso: curso() });
   if (error) throw error;
   return (data ?? []) as Jefe[];
 }
@@ -334,7 +352,7 @@ export async function listarJefes(): Promise<Jefe[]> {
 export async function jefaturaPorDepartamento(): Promise<Record<string, Jefe>> {
   const [jefes, deps, eq] = await Promise.all([
     listarJefes(),
-    supabase.from("departamento").select("id, nombre, curso!inner(nombre)").eq("curso.nombre", CURSO),
+    supabase.from("departamento").select("id, nombre, curso!inner(nombre)").eq("curso.nombre", curso()),
     supabase.from("departamento_equivalencia").select("departamento_encuesta_id, departamento_id"),
   ]);
   if (deps.error) throw deps.error;
@@ -377,7 +395,7 @@ export interface InformeJefe {
 export type VersionJefatura = "completa" | "jefatura";
 
 export async function informeJefe(persona: number, registrar = false, version: VersionJefatura = "completa"): Promise<InformeJefe> {
-  const { data, error } = await supabase.rpc("informe_jefe_departamento", { p_curso: CURSO, p_persona: persona, p_registrar: registrar, p_version: version });
+  const { data, error } = await supabase.rpc("informe_jefe_departamento", { p_curso: curso(), p_persona: persona, p_registrar: registrar, p_version: version });
   if (error) throw error;
   return textosConMayuscula(data as InformeJefe);
 }
@@ -389,7 +407,7 @@ export interface GrupoEquipo {
 
 /** Resultados del Equipo de Individuación por tramo: los visibles por separado y los ocultos juntos. */
 export async function listarEquipo(version: VersionJefatura = "completa"): Promise<GrupoEquipo[]> {
-  const { data, error } = await supabase.rpc("listar_equipo", { p_curso: CURSO, p_version: version });
+  const { data, error } = await supabase.rpc("listar_equipo", { p_curso: curso(), p_version: version });
   if (error) throw error;
   return (data ?? []) as GrupoEquipo[];
 }
@@ -398,7 +416,7 @@ export async function listarEquipo(version: VersionJefatura = "completa"): Promi
 export interface InformeEquipo { tramos: string[]; total: Fila; preguntas: DetallePregunta[]; version: VersionJefatura }
 
 export async function informeEquipo(tramos: string[], registrar = false, version: VersionJefatura = "completa"): Promise<InformeEquipo> {
-  const { data, error } = await supabase.rpc("informe_equipo", { p_curso: CURSO, p_tramos: tramos, p_registrar: registrar, p_version: version });
+  const { data, error } = await supabase.rpc("informe_equipo", { p_curso: curso(), p_tramos: tramos, p_registrar: registrar, p_version: version });
   if (error) throw error;
   return textosConMayuscula(data as InformeEquipo);
 }
@@ -407,7 +425,7 @@ export interface Punto { codigo: string; texto: string; n: number; media: number
 
 /** Aspectos con mayor y menor valoración de un colectivo: preguntas de 1 a 6 con 5 o más valoraciones. */
 export async function puntosColectivo(colectivo: Colectivo): Promise<{ mejora: Punto[]; fuertes: Punto[] }> {
-  const { data, error } = await supabase.rpc("puntos_colectivo", { p_filtro: { curso: CURSO, colectivo } });
+  const { data, error } = await supabase.rpc("puntos_colectivo", { p_filtro: { curso: curso(), colectivo } });
   if (error) throw error;
   return data as { mejora: Punto[]; fuertes: Punto[] };
 }
@@ -416,7 +434,35 @@ export interface BloqueComparado { bloque: string; nombre: string; no_recomienda
 
 /** Media de cada bloque entre quienes no recomendarían el Colegio (0 a 6) y quienes sí (9 y 10). */
 export async function comparacionRecomendacion(colectivo: Colectivo): Promise<BloqueComparado[]> {
-  const { data, error } = await supabase.rpc("comparacion_recomendacion", { p_curso: CURSO, p_colectivo: colectivo });
+  const { data, error } = await supabase.rpc("comparacion_recomendacion", { p_curso: curso(), p_colectivo: colectivo });
   if (error) throw error;
   return (data ?? []) as BloqueComparado[];
+}
+
+export interface PreguntaOtra {
+  codigo: string; texto: string; tipo: "escala" | "recomendacion" | "seleccion_multiple" | "opcion_unica";
+  min: number | null; max: number | null; etiquetas: { es: string[]; en?: string[] } | null; por_asignatura: boolean;
+}
+export interface OtraEncuesta {
+  codigo: string; curso: string; titulo: string; colectivo: Colectivo; etapa: string | null;
+  bloques: { codigo: string; nombre: string; entra_en_media: boolean; preguntas: PreguntaOtra[] }[];
+}
+
+/** Encuestas cerradas que no son de satisfacción y que el usuario puede ver («Otras encuestas»). */
+export async function otrasEncuestas(): Promise<OtraEncuesta[]> {
+  const { data, error } = await supabase.rpc("otras_encuestas");
+  if (error) throw error;
+  return textosConMayuscula((data ?? []) as OtraEncuesta[]);
+}
+
+/** Resultados de una encuesta concreta de cualquier curso (vista genérica): mismo motor y mismas reglas. */
+export async function resultadosDe(curso: string, filtro: Filtro, metrica: Metrica, dimensiones: string[] = []): Promise<Resultado> {
+  const { data, error } = await supabase.rpc("resultados", { p_filtro: { ...filtro, curso }, p_metrica: metrica, p_dimensiones: dimensiones });
+  if (error) throw error;
+  return data as Resultado;
+}
+export async function detalleDe(curso: string, filtro: Filtro, bloque: string): Promise<DetallePregunta[]> {
+  const { data, error } = await supabase.rpc("detalle_preguntas", { p_filtro: { ...filtro, curso }, p_bloque: bloque, p_dimensiones: [] });
+  if (error) throw error;
+  return textosConMayuscula(data as DetallePregunta[]);
 }

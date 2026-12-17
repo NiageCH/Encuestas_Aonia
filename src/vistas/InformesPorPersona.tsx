@@ -24,6 +24,8 @@ import type { SeccionPedida } from "../pdf/generar";
 import { EnvioInformes } from "./Envio";
 import { InformesProfesor } from "./Profesores";
 import { NivelServicios, NivelTutoria } from "./TutoriaServicios";
+import { CabeceraCurso } from "../componentes/SelectorCurso";
+import { curso } from "../data/cliente";
 
 export function InformesPorPersona({ perfil, nivel }: { perfil: Perfil; nivel: Nivel }) {
   const niveles = nivelesPermitidos(perfil.rol);
@@ -32,7 +34,7 @@ export function InformesPorPersona({ perfil, nivel }: { perfil: Perfil; nivel: N
   return (
     <div className="page">
       <Migas actual={t.nav_informes} />
-      <p className="eyebrow">{t.alu_eyebrow}</p>
+      <CabeceraCurso />
       <h1>🗂️ {t.nav_informes}</h1>
       <p className="lead">{perfil.rol === "coordinacion" ? t.per_coord_lead : t.ipp_lead}</p>
       {niveles.length > 1 && (
@@ -116,7 +118,7 @@ function NivelEquipos() {
             {g ? (
               <>
                 <div className="card">
-                  <p className="eyebrow">{t.resp_informe}</p>
+                  <p className="eyebrow">{t.resp_informe(curso())}</p>
                   <h3 className="en-prof-nombre">{tituloEquipo(g.tramos)}</h3>
                   {g.responsables.length > 0 && <p className="en-hint">{t.eq_responsables}: {responsablesEquipo(g)}</p>}
                   <p className="en-version">{t.jefe_version_pantalla}</p>
@@ -190,7 +192,7 @@ function InformeDeJefe({ jefe, departamento }: { jefe: Jefe; departamento?: stri
   return (
     <>
       <div className="card">
-        <p className="eyebrow">{t.resp_informe}</p>
+        <p className="eyebrow">{t.resp_informe(curso())}</p>
         <h3 className="en-prof-nombre">{jefe.nombre} {jefe.apellidos}</h3>
         <p className="en-hint">{t.jefe_departamentos(inf.departamentos)}</p>
         <p className="en-version">{t.jefe_version_pantalla}</p>
@@ -311,7 +313,7 @@ function BotonPdfNivel(props: { nombre: string; titulo: string; subtitulo: strin
     setEstado("generando");
     try {
       const { descargarInformeNivel } = await import("../pdf/generar");
-      await descargarInformeNivel({ ...props, eyebrow: t.resp_informe });
+      await descargarInformeNivel({ ...props, eyebrow: t.resp_informe(curso()) });
       setEstado("");
     } catch {
       setEstado("error");

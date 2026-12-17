@@ -5,7 +5,7 @@
 // informeEnlace y descargaEnlace.
 
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { CURSO, supabase } from "./cliente";
+import { curso, supabase } from "./cliente";
 import type { InformeEquipo, InformeJefe, InformeProfesor } from "./resultados";
 import type { InformeServicio, InformeTutoria } from "./tutoriaServicios";
 import { textosConMayuscula } from "../formato";
@@ -44,14 +44,14 @@ export interface Destinatario {
 export interface VistaPrevia { modo: "pruebas" | "activo"; dias: number; destinatarios: Destinatario[] }
 
 export async function vistaPrevia(seleccion: Seleccion, correoPrueba: string): Promise<VistaPrevia> {
-  const { data, error } = await supabase.rpc("admin_envio_destinatarios", { p_curso: CURSO, p_seleccion: seleccion, p_correo_prueba: correoPrueba || null });
+  const { data, error } = await supabase.rpc("admin_envio_destinatarios", { p_curso: curso(), p_seleccion: seleccion, p_correo_prueba: correoPrueba || null });
   if (error) throw error;
   return data as VistaPrevia;
 }
 
 /** ¿Tendría cada destinatario algún resultado visible en su versión? Por tandas (el informe del profesor/a tarda). */
 export async function visibles(claves: string[]): Promise<Record<string, boolean>> {
-  const { data, error } = await supabase.rpc("admin_envio_visibles", { p_curso: CURSO, p_claves: claves });
+  const { data, error } = await supabase.rpc("admin_envio_visibles", { p_curso: curso(), p_claves: claves });
   if (error) throw error;
   return (data ?? {}) as Record<string, boolean>;
 }
@@ -75,7 +75,7 @@ const MAX_TANDAS = 20;
 export async function enviar(seleccion: Seleccion, correoPrueba: string, excluir: string[] = [],
                              alAvanzar?: (enviados: number, total: number) => void): Promise<{ enlaces: number; enviados: number; errores: number }> {
   const { data, error } = await supabase.rpc("admin_envio_crear", {
-    p_curso: CURSO, p_seleccion: seleccion, p_correo_prueba: correoPrueba || null, p_excluir: excluir,
+    p_curso: curso(), p_seleccion: seleccion, p_correo_prueba: correoPrueba || null, p_excluir: excluir,
   });
   if (error) throw error;
   const creado = data as { envio: string; enlaces: number };
@@ -97,7 +97,7 @@ export async function enviar(seleccion: Seleccion, correoPrueba: string, excluir
 export interface Jefatura { id: number; nombre: string; apellidos: string; departamentos: string[]; tramos: string[] }
 
 export async function jefaturas(): Promise<Jefatura[]> {
-  const { data, error } = await supabase.rpc("admin_jefaturas", { p_curso: CURSO });
+  const { data, error } = await supabase.rpc("admin_jefaturas", { p_curso: curso() });
   if (error) throw error;
   return (data ?? []) as Jefatura[];
 }
@@ -109,7 +109,7 @@ export interface EnlaceEnviado {
 }
 
 export async function enviados(): Promise<EnlaceEnviado[]> {
-  const { data, error } = await supabase.rpc("admin_envios", { p_curso: CURSO });
+  const { data, error } = await supabase.rpc("admin_envios", { p_curso: curso() });
   if (error) throw error;
   return (data ?? []) as EnlaceEnviado[];
 }

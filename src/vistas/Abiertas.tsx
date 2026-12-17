@@ -3,6 +3,7 @@
 // Los textos van tal cual y sueltos: nada los enlaza con las respuestas cerradas de la misma persona. Cada consulta y
 // cada exportación quedan en el registro (la exportación, con su código y la marca de confidencialidad).
 
+import { curso } from "../data/cliente";
 import { useEffect, useMemo, useState } from "react";
 import { Exportar } from "../componentes/Exportar";
 import { Migas } from "../componentes/Marco";
@@ -105,7 +106,7 @@ export function Abiertas() {
   return (
     <div className="page">
       <Migas actual={t.abi_titulo} />
-      <p className="eyebrow">{t.abi_eyebrow}</p>
+      <p className="eyebrow">{t.abi_eyebrow(curso())}</p>
       <h1>💬 {t.abi_titulo}</h1>
       <p className="lead">{t.abi_lead}</p>
       <p className="notice en-alerta">{t.abi_aviso}</p>

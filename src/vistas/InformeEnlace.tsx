@@ -4,6 +4,7 @@
 // registradas en el servidor. Si el enlace ha caducado o no vale, lo dice y remite a Dirección. El cuerpo de cada
 // informe se usa también en la muestra del envío («Ver como lo recibe»).
 
+import { curso, fijarCurso } from "../data/cliente";
 import { useEffect, useRef, useState } from "react";
 import { DetallePorClase } from "../componentes/DetallePorClase";
 import { TablaPreguntasProfesor } from "../componentes/TablaPreguntasProfesor";
@@ -37,6 +38,8 @@ export function InformeEnlacePagina({ token }: { token: string }) {
     return <div className="page"><h1>{t.enl_titulo}</h1><p className="notice en-alerta">{t.enl_caducado(fechaHora(datos.caduca))}</p></div>;
   }
 
+  // El curso del informe es el del enlace (no el del selector de las vistas): textos, PDF y nombres de fichero.
+  fijarCurso(datos.curso);
   if (datos.tipo === "tutoria" || datos.tipo === "servicio") return <PaginaResumen token={token} datos={datos} />;
   if (datos.tipo !== "profesor") return <PaginaJefatura token={token} datos={datos} />;
   return <PaginaProfesor token={token} caduca={datos.caduca} profesor={datos.profesor} informe={datos.informe} />;
@@ -58,7 +61,7 @@ function PaginaProfesor({ token, caduca, profesor, informe }: { token: string; c
 
   return (
     <div className="page en-informe">
-      <p className="eyebrow">{t.prof_informe}</p>
+      <p className="eyebrow">{t.prof_informe(curso())}</p>
       <h1>{profesor.nombre} {profesor.apellidos}</h1>
       {profesor.departamento && <p className="en-hint">{t.prof_departamento}: {profesor.departamento}</p>}
       <p className="en-version">{t.version_docente}</p>
@@ -144,7 +147,7 @@ function PaginaJefatura({ token, datos }: { token: string; datos: Extract<Inform
 
   return (
     <div className="page en-informe">
-      <p className="eyebrow">{t.resp_informe}</p>
+      <p className="eyebrow">{t.resp_informe(curso())}</p>
       <h1>{nombre}</h1>
       <p className="en-hint">{dep ? t.jefe_departamentos(dep.departamentos) : t.resp_equipo}</p>
       <p className="en-version">{t.version_jefatura}</p>

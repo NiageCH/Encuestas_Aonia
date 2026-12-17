@@ -54,7 +54,7 @@ python3 supabase/scripts/probar_invitacion_local.py   # prueba invitaciones, con
 .venv/bin/python etl/verificar_informes_2526.py   # recálculo independiente de todos los informes, completa y destinatario (--remoto: la nube); tras cada carga y cada cambio en los informes
 .venv/bin/python etl/borrar_2526.py            # borra el curso 2025/26 (sin --confirmar solo muestra el recuento)
 .venv/bin/python etl/convertir_alexia_2526.py      # listado de Alexia → plantilla de asignación (datos_locales/)
-.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx  # asignación de profesores (plantilla en etl/plantillas/)
+.venv/bin/python etl/cargar_asignaciones.py RUTA.xlsx [--aplicar [--motivo "…"]]  # asignación de profesores: vista previa; aplica con la misma comprobación que la pantalla
 .venv/bin/python etl/cargar_abiertas_2526.py         # respuestas abiertas de 2025/26 (--ensayo: solo el recuento, sin textos)
 npx supabase functions serve                         # en local, para probar la Edge Function nueva enviar-informes (correo al buzón de pruebas)
 .venv/bin/python etl/cargar_responsables.py          # jefes de departamento y del Equipo de Individuación (datos_locales/)

@@ -25,12 +25,16 @@ import {
   informeServicio, informeTutoria, type InformeServicio, type InformeTutoria, type VersionServicio, type VersionTutoria,
 } from "../data/tutoriaServicios";
 import { protegerPdf } from "./proteger";
+import { curso } from "../data/cliente";
 
-/** Informe_2526_Apellidos_Nombre.pdf (la versión docente, la que recibe el docente) o
+/** 2025/26 -> 2526, para los nombres de fichero. */
+const corto = () => curso().replace(/\D/g, "").slice(2);
+
+/** Informe_2526_Apellidos_Nombre.pdf (con el curso elegido; la versión docente, la que recibe el docente) o
  *  Informe_2526_Apellidos_Nombre_completo.pdf, sin acentos ni caracteres raros. */
 export function nombreFichero(p: Profesor, version: VersionInforme = "docente"): string {
-  const limpio = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
-  return `Informe_2526_${limpio(p.apellidos)}_${limpio(p.nombre)}${version === "completa" ? "_completo" : ""}.pdf`;
+  const limpio = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return `Informe_${corto()}_${limpio(p.apellidos)}_${limpio(p.nombre)}${version === "completa" ? "_completo" : ""}.pdf`;
 }
 
 /** El PDF ya protegido (src/pdf/proteger.ts). */
@@ -45,7 +49,7 @@ function pdfProfesor(p: Profesor, informe: InformeProfesor, sello: SelloDescarga
   const doc = createElement(InformeProfesorPdf, {
     profesor: { nombre: p.nombre, apellidos: p.apellidos, departamento: p.departamento }, informe, sello,
   });
-  return pdfProtegido(doc, `${t.prof_informe} · ${nombreDe(p)}`);
+  return pdfProtegido(doc, `${t.prof_informe(curso())} · ${nombreDe(p)}`);
 }
 
 function descargar(blob: Blob, nombre: string) {
@@ -91,7 +95,7 @@ export async function descargarLote(profesores: Profesor[], version: VersionInfo
   }
   if (datos.length === 0) return 0;
   const sale = datos[0][1].version;
-  const archivo = `Informes_profesorado_2526${sale === "completa" ? "_completos" : ""}.zip`;
+  const archivo = `Informes_profesorado_${corto()}${sale === "completa" ? "_completos" : ""}.zip`;
   const zipSello = await registrarDescarga("zip", {
     objeto: t.desc_zip_objeto(datos.length), archivo, version: sale, informes: datos.map(([p]) => ({ objeto: nombreDe(p), docente: p.id })),
   });
@@ -114,7 +118,7 @@ export interface SeccionPedida {
 const limpio = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 async function descargarNivel(nombre: string, datos: Omit<DatosNivelPdf, "sello">, registro: RegistroNivel): Promise<void> {
-  const archivo = `Informe_2526_${limpio(nombre)}${datos.version === "completa" ? "_completo" : ""}.pdf`;
+  const archivo = `Informe_${corto()}_${limpio(nombre)}${datos.version === "completa" ? "_completo" : ""}.pdf`;
   const sello = await registrarDescarga(registro.tipo, { ...registro, archivo });
   const doc = createElement(InformeNivelPdf, { ...datos, sello });
   descargar(await pdfProtegido(doc, `${datos.eyebrow} · ${datos.titulo}`), archivo);
@@ -140,7 +144,7 @@ export function datosJefe(inf: InformeJefe, nombre: string): Omit<DatosNivelPdf,
   }));
   const alumnos: AlumnosDepartamentoPdf[] = [{ titulo: tituloAlumnosJefe(inf.alumnos.departamentos), ...textoAlumnos(inf.alumnos.media) }];
   return {
-    eyebrow: t.resp_informe, titulo: nombre, subtitulo: t.jefe_departamentos(inf.departamentos),
+    eyebrow: t.resp_informe(curso()), titulo: nombre, subtitulo: t.jefe_departamentos(inf.departamentos),
     secciones, alumnos, sinSecciones: t.jefe_sin_reuniones, version: inf.version,
   };
 }
@@ -148,7 +152,7 @@ export function datosJefe(inf: InformeJefe, nombre: string): Omit<DatosNivelPdf,
 /** Lo que va en el PDF de una jefatura del Equipo de Individuación (también desde su enlace personal). */
 export function datosEquipo(inf: InformeEquipo, responsables?: GrupoEquipo["responsables"]): Omit<DatosNivelPdf, "sello"> {
   return {
-    eyebrow: t.resp_informe, titulo: tituloEquipo(inf.tramos),
+    eyebrow: t.resp_informe(curso()), titulo: tituloEquipo(inf.tramos),
     subtitulo: responsables?.length ? `${t.eq_responsables}: ${responsablesEquipo({ tramos: inf.tramos, responsables })}` : t.resp_equipo,
     secciones: [{
       titulo: t.resp_equipo, subtitulo: t.eq_sub_tramo, etiquetas: t.escala_acuerdo_per, informe: inf,
@@ -179,7 +183,7 @@ export async function descargarInformeEquipo(g: GrupoEquipo, version: VersionJef
 /** Desde el enlace personal de una jefatura (sin cuenta): la versión para la jefatura, anotada a su nombre. */
 export async function descargarJefaturaEnlace(token: string, nombre: string, datos: Omit<DatosNivelPdf, "sello">, archivoBase: string): Promise<void> {
   const { descargaEnlace } = await import("../data/envio");
-  const archivo = `Informe_2526_${limpio(archivoBase)}.pdf`;
+  const archivo = `Informe_${corto()}_${limpio(archivoBase)}.pdf`;
   const sello = await descargaEnlace(token, archivo);
   const doc = createElement(InformeNivelPdf, { ...datos, sello });
   descargar(await pdfProtegido(doc, `${datos.eyebrow} · ${nombre}`), archivo);
@@ -205,7 +209,7 @@ export function datosServicio(inf: InformeServicio): Omit<DatosResumenPdf, "sell
 }
 
 async function descargarResumen(base: string, datos: Omit<DatosResumenPdf, "sello">, registro: Omit<Parameters<typeof registrarDescarga>[1], "archivo"> & { tipo: TipoDescarga }) {
-  const archivo = `Informe_2526_${limpio(base)}${datos.version === "completa" ? "_completo" : ""}.pdf`;
+  const archivo = `Informe_${corto()}_${limpio(base)}${datos.version === "completa" ? "_completo" : ""}.pdf`;
   const { tipo, ...resto } = registro;
   const sello = await registrarDescarga(tipo, { ...resto, archivo, version: datos.version });
   descargar(await pdfProtegido(createElement(InformeResumenPdf, { ...datos, sello }), `${datos.eyebrow} · ${datos.titulo}`), archivo);
@@ -228,7 +232,7 @@ export async function descargarInformeServicio(servicio: number, version: Versio
 /** Desde el enlace personal del tutor/a o del responsable (sin cuenta): su versión, anotada a su nombre. */
 export async function descargarResumenEnlace(token: string, datos: Omit<DatosResumenPdf, "sello">, archivoBase: string): Promise<void> {
   const { descargaEnlace } = await import("../data/envio");
-  const archivo = `Informe_2526_${limpio(archivoBase)}.pdf`;
+  const archivo = `Informe_${corto()}_${limpio(archivoBase)}.pdf`;
   const sello = await descargaEnlace(token, archivo);
   descargar(await pdfProtegido(createElement(InformeResumenPdf, { ...datos, sello }), `${datos.eyebrow} · ${datos.titulo}`), archivo);
 }

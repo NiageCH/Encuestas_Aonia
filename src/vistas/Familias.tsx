@@ -9,7 +9,7 @@ import {
 import { Exportar } from "../componentes/Exportar";
 import { BandaDetalle, useBajarA, useNavegacion } from "../componentes/Detalle";
 import { Migas } from "../componentes/Marco";
-import { CURSO } from "../data/cliente";
+import { curso } from "../data/cliente";
 import { textoParteOculta } from "../etiquetas";
 import {
   bloques as cargarBloques, cuestionarios as cargarCuestionarios, detallePreguntas, opciones, resultados,
@@ -22,6 +22,7 @@ import {
 import * as f from "../formato";
 import { t } from "../i18n";
 import { leyendaAnonimato } from "../criterio";
+import { CabeceraCurso } from "../componentes/SelectorCurso";
 
 const ETAPAS = ["infantil", "primaria", "pai", "bachillerato"] as const;
 type Etapa = (typeof ETAPAS)[number];
@@ -158,7 +159,7 @@ export function Familias({ perfil }: { perfil: Perfil }) {
   return (
     <div className="page">
       <Migas actual={t.fam_titulo} />
-      <p className="eyebrow">{t.alu_eyebrow}</p>
+      <CabeceraCurso />
       <h1>👪 {t.fam_titulo}</h1>
       <p className="lead">{t.fam_lead}</p>
 
@@ -187,7 +188,7 @@ export function Familias({ perfil }: { perfil: Perfil }) {
         <>
           {datos.personas.suprimido && etapa && (
             <p className="notice en-alerta">
-              {textoParteOculta(datos.personas.motivo, CURSO, "familias", t.etapas[etapa])}
+              {textoParteOculta(datos.personas.motivo, curso(), "familias", t.etapas[etapa])}
               {datos.referencia ? ` ${t.fam_ver_referencia}` : ""}
             </p>
           )}
