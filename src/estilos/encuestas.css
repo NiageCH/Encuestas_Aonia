@@ -641,3 +641,8 @@ summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decorat
 .en-etiquetas-bloque summary { cursor: pointer; font-weight: 700; color: var(--en-texto); }
 .en-etiquetas-bloque form { margin-top: .5rem; }
 .en-enlace-campana { margin: -.4rem 0 1rem; font-weight: 600; }
+
+/* Evolución entre cursos: un curso con otra escala va aparte, con su aviso */
+.en-evo-aparte { margin: .6rem 0; padding: .4rem .6rem; border-left: 3px solid var(--en-neutro); background: var(--en-neutro-suave); }
+.en-evo-aparte .notice { margin: .3rem 0 0; }
+.en-evo-fila-aparte td { background: var(--en-neutro-suave); }

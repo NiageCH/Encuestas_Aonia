@@ -8,6 +8,7 @@
 //   #/informes/<nivel>                  Informes por persona: direccion · equipos · departamentos · profesores · tutoria ·
 //                                       servicios · envio (envío de los informes, solo administración)
 //   #/abiertas                          Respuestas abiertas: solo Dirección y administración
+//   #/evolucion                         Evolución entre cursos (Fase 3): todos los roles, con su criterio de anonimato
 //   #/otras                             Otras encuestas (las que no son de satisfacción), si hay alguna
 //   #/encuestas[/<id>]                  Gestión de encuestas (Fase 2): solo administradores
 //   #/campana/<curso>                   Campaña de un curso: participación para todos; preparación, solo administradores
@@ -18,7 +19,7 @@
 // la dirección de la que se llegó al pulsar un elemento (banda «Detalle», con «Volver»).
 
 export type Rol = "administrador" | "direccion" | "coordinacion";
-export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/campana" | "/usuarios";
+export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/evolucion" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/campana" | "/usuarios";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores" | "tutoria" | "servicios" | "envio";
 /** Pestañas del editor de una encuesta. */
 export type Pestana = "contenido" | "enlaces" | "publicacion" | "seguimiento";
@@ -108,7 +109,7 @@ export function permitida(r: Ruta, rol: Rol): boolean {
 
 /** Secciones del menú de arriba que ve cada rol, en orden. */
 export function menu(rol: Rol): Seccion[] {
-  const todas: Seccion[] = ["/", "/alumnos", "/familias", "/personal", "/abiertas", "/informes", "/otras", "/encuestas", "/usuarios"];
+  const todas: Seccion[] = ["/", "/alumnos", "/familias", "/personal", "/abiertas", "/evolucion", "/informes", "/otras", "/encuestas", "/usuarios"];
   return todas.filter((s) => s === "/informes" || permitida({ seccion: s }, rol));
 }
 
@@ -164,6 +165,6 @@ function leerSeccion(partes: string[], rol: Rol): Ruta {
     return permitida(r, rol) ? r : { seccion: "/" };
   }
   const r: Ruta = partes[0] === "usuarios" && partes[1] === "descargas" ? { seccion: "/usuarios", descargas: true }
-    : ["alumnos", "familias", "abiertas", "usuarios", "otras"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
+    : ["alumnos", "familias", "abiertas", "evolucion", "usuarios", "otras"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
   return permitida(r, rol) ? r : { seccion: "/" };
 }

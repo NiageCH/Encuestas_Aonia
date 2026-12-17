@@ -1,0 +1,13 @@
+{
+  "_nota": "Curso inventado de prueba (etl/ejemplos/generar_curso.py). Una pregunta redactada de otra forma y la recomendación de las familias de 0 a 10.",
+  "preguntas": {
+    "alu.profesorado.el_profesor_explica_los_contenidos_con_claridad": "alu.profesorado.el_profesor_explica_con_claridad",
+    "fam.recomendacion": "fam.recomendacion_1a10"
+  },
+  "escalas_recomendacion": {
+    "FAM": [
+      0,
+      10
+    ]
+  }
+}

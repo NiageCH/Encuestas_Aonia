@@ -458,3 +458,27 @@ Decisiones de Rodrigo del 04/11/2026 (especificación §7.11, regla 5 de CLAUDE.
   - registrar la aplicación de Microsoft;
   - elegir la variante de doble factor (acceso condicional o valores predeterminados de seguridad);
   - crear las cuentas de prueba.
+
+## Integración de Fase 1, Fase 2 y acceso con Microsoft (rama `integracion`, 17/12/2026, sin publicar)
+
+Una sola versión con las tres fases para el Colegio. En cada paso: tests pgTAP, verificación independiente de informes y validación de 2025/26.
+
+| Paso | Qué | Tests | Verificación |
+|---|---|---|---|
+| 0 | Rama desde main (`fase1-v1.0`) | 924 | 0 diferencias |
+| 1 | Unión de fase2; `resolver` y `celdas` solo con encuestas cerradas (migración 68) | 924 (12 ficheros con fallos explicados) | 350 (esperadas) |
+| 2 | Funciones de informes y profesorado de main con el filtro de cerradas y de satisfacción; departamento por curso | 1008 (2 ficheros: `registrar_descarga`) | 0 |
+| 3 | `registrar_descarga` con las vistas nuevas | 1008/1008 | 0 |
+| 4 | Tests de fase2 adaptados a la regla del 28/10 (Dirección ve «menos de 5») | 1008/1008 | 0 |
+| 5 | Web: curso en la dirección, menús unidos, `curso()` en datos y PDF | 136 web; vistas iguales a main en 14 pantallas | 0 |
+| 6 | Prueba de una campaña 2026/27 en local: sin resultados mientras está abierta; al cerrar, Dirección con «menos de 5» y coordinación con supresión y complementaria | todos | 0 |
+| 7 | Unión de `acceso-microsoft` (informe por enlace con la sesión de Microsoft) | 1042/1042 | 0 |
+| 8 | Fase 3: carga de cursos anteriores y evolución (`docs/FASE3_HISTORICO.md`) | ver abajo | 0 |
+
+Regla de la integración: toda función de resultados usa solo encuestas cerradas; los informes con nombre de persona, solo las de satisfacción.
+
+## Fase 3: histórico y evolución (rama `integracion`, 17/12/2026)
+
+Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccionario (versiones de texto, cambios de escala),
+función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
+a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.

@@ -70,6 +70,9 @@ export function useAyuda() {
   const ultimo = useRef<string[]>([]);
   const puntero = useRef("");
   const ocultar = useCallback(() => { if (!actual.current?.tactil) setEstado(null); }, [setEstado, actual]);
+  // Si el elemento desaparece con el puntero encima (cambia un filtro o un indicador), no llega el mouseleave: su
+  // tarjeta se cierra al desmontarse.
+  useEffect(() => () => { if (actual.current && actual.current.lineas === ultimo.current) setEstado(null); }, [setEstado, actual]);
   return useCallback((lineas: string[], destino?: string) => ({
     tabIndex: 0,
     "aria-label": [...lineas, ...(destino ? [t.det_pulsa] : [])].join(". "),

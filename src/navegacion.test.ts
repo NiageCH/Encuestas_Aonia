@@ -5,11 +5,11 @@ const ir = (hash: string, rol: "administrador" | "direccion" | "coordinacion") =
 
 describe("menú de arriba", () => {
   it("Informes por persona va después de Personal y antes de Usuarios", () => {
-    expect(menu("administrador")).toEqual(["/", "/alumnos", "/familias", "/personal", "/abiertas", "/informes", "/otras", "/encuestas", "/usuarios"]);
-    expect(menu("direccion")).toEqual(["/", "/alumnos", "/familias", "/personal", "/abiertas", "/informes", "/otras"]);
+    expect(menu("administrador")).toEqual(["/", "/alumnos", "/familias", "/personal", "/abiertas", "/evolucion", "/informes", "/otras", "/encuestas", "/usuarios"]);
+    expect(menu("direccion")).toEqual(["/", "/alumnos", "/familias", "/personal", "/abiertas", "/evolucion", "/informes", "/otras"]);
   });
   it("la coordinación no ve Personal ni Usuarios, sí Informes por persona", () => {
-    expect(menu("coordinacion")).toEqual(["/", "/alumnos", "/familias", "/informes", "/otras"]);
+    expect(menu("coordinacion")).toEqual(["/", "/alumnos", "/familias", "/evolucion", "/informes", "/otras"]);
   });
 });
 

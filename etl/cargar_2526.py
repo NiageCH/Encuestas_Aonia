@@ -51,26 +51,39 @@ def url_bd(remoto: bool) -> str:
     return url
 
 
-def cargar(conn, dic: Diccionario, cuestionarios: List[Cuestionario]) -> list:
-    """Carga todo y devuelve el resumen de la atribución a docentes (solo cifras)."""
+def cargar(conn, dic: Diccionario, cuestionarios: List[Cuestionario], curso_nombre: str = CURSO, historico: bool = False) -> list:
+    """Carga todo y devuelve el resumen de la atribución a docentes (solo cifras).
+
+    historico (cursos anteriores, etl/cargar_curso.py): no cambia el texto de las preguntas que ya existen, solo borra
+    antes los cuestionarios de la ETL de ese curso (nunca encuestas creadas en la plataforma) y no atribuye docentes
+    (el listado de Alexia es de 2025/26)."""
     from atribucion_2526 import ALEXIA, atribuir, leer_alexia, nombre_y_apellidos
-    alexia = leer_alexia() if ALEXIA.exists() else None
+    alexia = leer_alexia() if ALEXIA.exists() and not historico else None
     resumen_atrib = []
     with conn.cursor() as cur:
-        cur.execute("insert into public.curso (nombre) values (%s) on conflict (nombre) do nothing", (CURSO,))
-        cur.execute("select id from public.curso where nombre = %s", (CURSO,))
+        cur.execute("insert into public.curso (nombre) values (%s) on conflict (nombre) do nothing", (curso_nombre,))
+        cur.execute("select id from public.curso where nombre = %s", (curso_nombre,))
         curso = cur.fetchone()[0]
 
         # Carga repetible: fuera lo anterior del curso (las respuestas caen en cascada).
-        cur.execute("delete from public.cuestionario where curso_id = %s", (curso,))
+        if historico:
+            cur.execute("""select count(*) from public.cuestionario where curso_id = %s and codigo = any(%s)
+                           and (estado <> 'cerrada' or origen_id is not null)""", (curso, [c.codigo for c in cuestionarios]))
+            if cur.fetchone()[0]:
+                raise ValueError(f"{curso_nombre} tiene encuestas de la plataforma con los mismos códigos: no se cargan encima")
+            cur.execute("delete from public.cuestionario where curso_id = %s and codigo = any(%s)",
+                        (curso, [c.codigo for c in cuestionarios]))
+        else:
+            cur.execute("delete from public.cuestionario where curso_id = %s", (curso,))
 
         # Diccionario
         for p in dic.preguntas.values():
             cur.execute(
                 """insert into public.pregunta (codigo_diccionario, texto_es, tipo, escala_min, escala_max, escala_pendiente)
                    values (%s, %s, %s, %s, %s, %s)
-                   on conflict (codigo_diccionario) do update set texto_es = excluded.texto_es,
-                     escala_pendiente = excluded.escala_pendiente
+                   on conflict (codigo_diccionario) do update set texto_es = """
+                + ("public.pregunta.texto_es" if historico else "excluded.texto_es") + """,
+                     escala_pendiente = """ + ("public.pregunta.escala_pendiente" if historico else "excluded.escala_pendiente") + """
                    returning tipo::text, escala_min, escala_max""",
                 (p.codigo, p.texto, p.tipo, p.escala_min, p.escala_max, p.escala_pendiente))
             if cur.fetchone() != (p.tipo, p.escala_min, p.escala_max):

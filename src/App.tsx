@@ -18,6 +18,7 @@ import { Abiertas } from "./vistas/Abiertas";
 import { Alumnos } from "./vistas/Alumnos";
 import { DobleFactor } from "./vistas/DobleFactor";
 import { Encuestas } from "./vistas/Encuestas";
+import { Evolucion } from "./vistas/Evolucion";
 import { Familias } from "./vistas/Familias";
 import { Formulario } from "./vistas/Formulario";
 import { OtrasEncuestas } from "./vistas/OtrasEncuestas";
@@ -39,7 +40,7 @@ const CURSO_INICIAL = "2025/26";
 
 const TEXTO_MENU: Record<Seccion, string> = {
   "/": t.nav_inicio, "/alumnos": t.nav_alumnos, "/familias": t.nav_familias, "/personal": t.nav_personal,
-  "/informes": t.nav_informes, "/abiertas": t.nav_abiertas, "/asignacion": t.nav_encuestas, "/responsables": t.nav_encuestas, "/campana": t.nav_encuestas, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
+  "/informes": t.nav_informes, "/abiertas": t.nav_abiertas, "/evolucion": t.nav_evolucion, "/asignacion": t.nav_encuestas, "/responsables": t.nav_encuestas, "/campana": t.nav_encuestas, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
 };
 
 export function App() {
@@ -188,6 +189,7 @@ export function App() {
     : ruta.seccion === "/familias" ? (hay("familias") ? <Familias perfil={perfil} /> : vacia(t.nav_familias, "familias"))
     : ruta.seccion === "/personal" ? <Personal />
     : ruta.seccion === "/abiertas" ? <Abiertas />
+    : ruta.seccion === "/evolucion" ? <Evolucion perfil={perfil} />
     : ruta.seccion === "/informes" ? <InformesPorPersona perfil={perfil} nivel={ruta.nivel ?? "profesores"} />
     : ruta.seccion === "/encuestas" ? <Encuestas id={ruta.id} pestana={ruta.pestana} />
     : ruta.seccion === "/asignacion" ? <Asignacion curso={ruta.curso!} />
