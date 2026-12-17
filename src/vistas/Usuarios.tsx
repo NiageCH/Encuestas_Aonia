@@ -7,7 +7,7 @@ import {
   actualizarUsuario, eliminarUsuario, invitar, reenviarInvitacion, registro as cargarRegistro, usuarios as cargarUsuarios,
   type EntradaRegistro, type Usuario,
 } from "../data/admin";
-import type { Perfil, Rol } from "../data/sesion";
+import { accesoMicrosoft, type Perfil, type Rol } from "../data/sesion";
 import * as f from "../formato";
 import { t } from "../i18n";
 import { aHash } from "../navegacion";
@@ -201,11 +201,15 @@ function Invitar({ accion }: { accion: (fn: () => Promise<void>, ok: string) => 
   const [rol, setRol] = useState<Rol>("direccion");
   const [etapa, setEtapa] = useState("primaria");
   const [enviando, setEnviando] = useState(false);
+  // Con el acceso con Microsoft (§7.11), el Colegio no recibe invitación: se le da acceso y entra con Microsoft.
+  const [microsoft, setMicrosoft] = useState(false);
+  useEffect(() => { accesoMicrosoft().then(setMicrosoft); }, []);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setEnviando(true);
-    await accion(() => invitar(nombre.trim(), correo.trim(), rol, rol === "coordinacion" ? etapa : null), t.usr_ok_invitado(correo.trim()));
+    await accion(() => invitar(nombre.trim(), correo.trim(), rol, rol === "coordinacion" ? etapa : null),
+      microsoft ? t.usr_ok_acceso(correo.trim()) : t.usr_ok_invitado(correo.trim()));
     setEnviando(false);
     setNombre(""); setCorreo("");
   }
@@ -213,8 +217,8 @@ function Invitar({ accion }: { accion: (fn: () => Promise<void>, ok: string) => 
   return (
     <form className="card en-form en-invitar" onSubmit={enviar}>
       <p className="eyebrow">{t.usr_nuevo}</p>
-      <h3 style={{ margin: 0 }}>{t.usr_invitar}</h3>
-      <p className="en-hint" style={{ margin: 0 }}>{t.usr_invitar_lead}</p>
+      <h3 style={{ margin: 0 }}>{microsoft ? t.usr_dar_acceso : t.usr_invitar}</h3>
+      <p className="en-hint" style={{ margin: 0 }}>{microsoft ? t.usr_dar_acceso_lead : t.usr_invitar_lead}</p>
       <label>{t.usr_nombre}<input required value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" /></label>
       <label>{t.correo}<input type="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="off" /></label>
       <fieldset className="en-roles">

@@ -4,6 +4,10 @@
 // POST { accion: "invitar", nombre, correo, rol, etapa }  -> invita y crea el perfil
 // POST { accion: "reenviar", id }                         -> reenvía la invitación pendiente
 //
+// Con el acceso con Microsoft (§7.11), las cuentas del Colegio no reciben invitación: se crea la cuenta sin contraseña y
+// la persona entra con Microsoft (se une sola por el correo). Solo Niage y la cuenta de emergencia reciben invitación.
+// Si el correo ya tiene una cuenta «solo informe» (un docente al que se envió su informe), se le da el perfil.
+//
 // El correo lo envía Supabase Auth (en local, al buzón de pruebas; en producción, por Brevo).
 // SITIO_URL: dirección de la aplicación a la que lleva el enlace de la invitación.
 
@@ -69,8 +73,35 @@ Deno.serve(async (req) => {
 
     // Antes de invitar: si el correo ya existe, no se invita (Supabase reenviaría al usuario
     // existente) y, sobre todo, no se deshace nada que no se haya creado en esta llamada.
+    const { data: acceso } = await admin.rpc("acceso_cuenta", { p_correo: correo });
+    const conMicrosoft = !!acceso?.microsoft && !acceso?.contrasena;
     const { data: existente } = await admin.rpc("admin_id_por_correo", { p_correo: correo });
-    if (existente) return respuesta(409, { error: "Ya existe un acceso con ese correo" });
+    if (existente) {
+      const { data: suPerfil } = await admin.from("usuario_perfil").select("id").eq("id", existente).maybeSingle();
+      const { data: cuenta } = await admin.auth.admin.getUserById(String(existente));
+      if (suPerfil || !conMicrosoft || cuenta.user?.app_metadata?.solo_informe !== true) {
+        return respuesta(409, { error: "Ya existe un acceso con ese correo" });
+      }
+      const { error: errorPerfil } = await admin.rpc("admin_registrar_invitacion", {
+        p_admin: sesion.user.id, p_usuario: existente, p_nombre: nombre, p_rol: rol, p_etapa: etapa, p_reenvio: false,
+      });
+      if (errorPerfil) return respuesta(400, { error: "No se ha podido crear el perfil" });
+      await admin.auth.admin.updateUserById(String(existente), { app_metadata: { solo_informe: false }, user_metadata: { nombre } });
+      return respuesta(200, { id: existente, microsoft: true });
+    }
+
+    if (conMicrosoft) {
+      const { data: creada, error: errorAlta } = await admin.auth.admin.createUser({ email: correo, email_confirm: true, user_metadata: { nombre } });
+      if (errorAlta || !creada.user) return respuesta(400, { error: "No se ha podido dar el acceso" });
+      const { error: errorPerfil } = await admin.rpc("admin_registrar_invitacion", {
+        p_admin: sesion.user.id, p_usuario: creada.user.id, p_nombre: nombre, p_rol: rol, p_etapa: etapa, p_reenvio: false,
+      });
+      if (errorPerfil) {
+        await admin.auth.admin.deleteUser(creada.user.id);
+        return respuesta(400, { error: "No se ha podido crear el perfil" });
+      }
+      return respuesta(200, { id: creada.user.id, microsoft: true });
+    }
 
     const { data, error } = await admin.auth.admin.inviteUserByEmail(correo, { redirectTo: SITIO, data: { nombre } });
     if (error || !data.user) {
@@ -94,6 +125,8 @@ Deno.serve(async (req) => {
     const { data: u, error } = await admin.auth.admin.getUserById(id);
     if (error || !u.user?.email) return respuesta(404, { error: "Acceso no encontrado" });
     if (u.user.last_sign_in_at) return respuesta(409, { error: "Esta persona ya ha entrado: no necesita invitación" });
+    const { data: acceso } = await admin.rpc("acceso_cuenta", { p_correo: u.user.email });
+    if (acceso?.microsoft && !acceso?.contrasena) return respuesta(409, { error: "Entra con su cuenta de Microsoft del Colegio: no necesita invitación" });
     const { data: perfil } = await admin.from("usuario_perfil").select("nombre, rol, etapa, activo").eq("id", id).maybeSingle();
     if (!perfil?.activo) return respuesta(409, { error: "El acceso está desactivado" });
     const { error: errorInv } = await admin.auth.admin.inviteUserByEmail(u.user.email, { redirectTo: SITIO, data: { nombre: perfil.nombre } });

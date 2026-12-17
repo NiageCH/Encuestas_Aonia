@@ -64,7 +64,7 @@ Petición de Mark: el informe que recibe cada docente lleva también cada pregun
 - **Probado:** 608 tests de la base (nuevos: 31, 32 y 33) y 71 de la web. Capturas en `datos_locales/capturas_clases/`.
 - **Queda, sin cambiar (bajo):** la coordinación lee de la tabla de cuestionarios el número de respuestas incompletas de todos (cifras de todo el cuestionario, no de personas).
 
-## Renumeración de las migraciones (14/12/2026)
+## Fase 2: renumeración de las migraciones (14/12/2026)
 
 Las 16 migraciones de la Fase 2 pasan de `20261028000026` a `041` a `20261214000052` a `067`, por encima de las de `main` (hasta la 50). Las de `main` 30, 31 y 32 tenían la misma marca que tres de estas, y `supabase db push` las habría confundido. Los nombres no cambian. En este documento y en `docs/FASE2_ESPECIFICACION.md`, «migración N» se refiere al número antiguo:
 
@@ -88,6 +88,13 @@ Las 16 migraciones de la Fase 2 pasan de `20261028000026` a `041` a `20261214000
 | 41 | 67 |
 
 **Antes de unir la rama a `main`:** sale del `main` del 28/10/2026 y le faltan 24 commits (migraciones 30 a 50). Sus migraciones vuelven a crear 8 funciones que `main` cambió después: `privado.celdas`, `privado.clases`, `privado.media_alumnos_departamentos`, `privado.resolver`, `public.informe_profesor`, `public.listar_profesores`, `public.registrar_descarga` y `public.resultados_profesor`. Con la numeración nueva se aplicarían sin errores, pero sustituirían las versiones de `main` y se perderían, entre otras cosas, el criterio de Dirección (30), la supresión conjunta (46) y lo que llega al navegador (47). Hay que unir `main` en la rama, rehacer esas funciones partiendo de la versión de `main` con el cambio de la Fase 2, y pasar los tests, la validación y la verificación de informes (`docs/TRASPASO.md` §6 y §7). No se ha unido a `main`.
+
+## Acceso con Microsoft: renumeración e integración con main (14/12/2026)
+
+- `20261104000044_acceso_microsoft.sql` pasa a `20261214000051_acceso_microsoft.sql`, por encima de las migraciones de `main` (hasta la 50), para que `supabase db push` no la salte ni choque.
+- **`main` unida a la rama** (hasta `fase1-v1.0`). La migración 51 volvía a crear `public.informe_enlace` y `public.descarga_enlace` con la versión del 04/11/2026, sin tutoría ni servicios: con `main` debajo fallaban 3 tests (`35_tutoria_servicios_envio`, 43, 44 y 46). Ahora parten de la versión de la migración 49 y solo añaden la comprobación de la sesión de Microsoft. `privado.exigir_o_enlace` no cambió en `main` después de la 32: se queda con el cambio de Microsoft (con el ajuste del enlace, también con sesión).
+- Conflictos resueltos: la función `enviar-informes` (cuentas «solo informe» de Microsoft dentro del envío por tandas), la pantalla del enlace (Microsoft y los informes de tutoría y servicios), Usuarios y estilos.
+- **Probado:** todas las migraciones desde cero y 709 tests de la base (los 675 de `main` y los 34 de Microsoft), tipos sin errores y 85 tests de la web. Queda integrable con `main`; no se ha unido. Sigue faltando la prueba real con la organización del Colegio.
 
 ## Paso 1 · Repositorio (13/10/2026)
 
@@ -434,7 +441,7 @@ Decisiones de Rodrigo del 04/11/2026 (especificación §7.11, regla 5 de CLAUDE.
 - Se publica con el paso a producción en las cuentas del Colegio.
 
 **Hecho:**
-- migración 44, con el interruptor `privado.configuracion_acceso.microsoft` (apagado por defecto), el gancho `privado.gancho_acceso` y el enlace del informe con Microsoft;
+- migración 51 (era la 44 hasta el 14/12/2026), con el interruptor `privado.configuracion_acceso.microsoft` (apagado por defecto), el gancho `privado.gancho_acceso` y el enlace del informe con Microsoft;
 - las Edge Functions (cuenta «solo informe» al enviar; «Dar acceso» sin invitación para el Colegio);
 - la web: «Entrar con Microsoft», el enlace del informe y Usuarios;
 - la guía para sistemas con las dos variantes de doble factor (`docs/MICROSOFT_SISTEMAS.md`);

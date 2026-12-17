@@ -3,6 +3,7 @@
 // de su servicio (todas con el mínimo de 5 y la complementaria), con el PDF. Cada apertura y cada descarga quedan
 // registradas en el servidor. Si el enlace ha caducado o no vale, lo dice y remite a Dirección. El cuerpo de cada
 // informe se usa también en la muestra del envío («Ver como lo recibe»).
+// Con el acceso con Microsoft (§7.11), pide antes iniciar sesión con la cuenta de Microsoft a la que llegó el correo.
 
 import { curso, fijarCurso } from "../data/cliente";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +12,10 @@ import { TablaPreguntasProfesor } from "../componentes/TablaPreguntasProfesor";
 import { etapasDelInforme } from "../data/tablaProfesor";
 import { Barra } from "../componentes/Graficos";
 import { Oculto } from "../componentes/Oculto";
+import { errorVuelta } from "../data/cliente";
 import { informeEnlace, type InformeEnlace } from "../data/envio";
+import { entrarConMicrosoft, salir } from "../data/sesion";
+import { textoErrorMicrosoft } from "./Acceso";
 import type { InformeServicio, InformeTutoria } from "../data/tutoriaServicios";
 import { CuerpoServicio, CuerpoTutoria } from "./TutoriaServicios";
 import type { InformeEquipo, InformeJefe, InformeProfesor } from "../data/resultados";
@@ -34,6 +38,7 @@ export function InformeEnlacePagina({ token }: { token: string }) {
   if (error || datos?.estado === "no_valido") return <div className="page"><h1>{t.enl_titulo}</h1><p className="notice en-alerta">{t.enl_no_valido}</p></div>;
   if (datos?.estado === "limitado") return <div className="page"><h1>{t.enl_titulo}</h1><p className="notice en-alerta">{t.enl_limitado}</p></div>;
   if (!datos) return <div className="page"><p className="en-cargando">{t.cargando}</p></div>;
+  if (datos.estado === "microsoft" || datos.estado === "otra_cuenta") return <PedirMicrosoft token={token} otra={datos.estado === "otra_cuenta"} />;
   if (datos.estado === "caducado") {
     return <div className="page"><h1>{t.enl_titulo}</h1><p className="notice en-alerta">{t.enl_caducado(fechaHora(datos.caduca))}</p></div>;
   }
@@ -43,6 +48,29 @@ export function InformeEnlacePagina({ token }: { token: string }) {
   if (datos.tipo === "tutoria" || datos.tipo === "servicio") return <PaginaResumen token={token} datos={datos} />;
   if (datos.tipo !== "profesor") return <PaginaJefatura token={token} datos={datos} />;
   return <PaginaProfesor token={token} caduca={datos.caduca} profesor={datos.profesor} informe={datos.informe} />;
+}
+
+function PedirMicrosoft({ token, otra }: { token: string; otra: boolean }) {
+  const [yendo, setYendo] = useState(false);
+  const [error, setError] = useState(otra ? null : textoErrorMicrosoft(errorVuelta));
+  async function ir() {
+    setYendo(true);
+    setError(null);
+    try {
+      if (otra) await salir();
+      await entrarConMicrosoft(token);
+    } catch { setError(t.ms_error); setYendo(false); }
+  }
+  return (
+    <div className="page narrow">
+      <h1>{t.enl_titulo}</h1>
+      <p className={otra ? "notice en-alerta" : "lead"}>{otra ? t.enl_otra_cuenta : t.enl_microsoft}</p>
+      <p className="en-botonera">
+        <button type="button" className="btn primary" onClick={ir} disabled={yendo}>{yendo ? t.ms_yendo : otra ? t.enl_cambiar_cuenta : t.ms_entrar}</button>
+      </p>
+      {error && <p className="en-error" role="alert">{error}</p>}
+    </div>
+  );
 }
 
 type Persona = { nombre: string; apellidos: string; departamento: string | null };

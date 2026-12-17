@@ -394,7 +394,7 @@ Funciones del mockup `referencia/mockups/Mockup_Encuestas_5_admin_usuarios.png`;
 - RPC y tablas: migración 20261028000032. Tests: `supabase/tests/27_envio_informes.sql`.
 
 ### 7.11 Acceso con Microsoft (Entra ID) (decidido el 04/11/2026)
-Decisiones de Rodrigo del 04/11/2026. Construido en la rama `acceso-microsoft` (migración 44); **se publica con el paso a producción en las cuentas del Colegio, no antes**. Un solo interruptor en la base de datos, `privado.configuracion_acceso.microsoft` (apagado por defecto: todo sigue como en §7.5 y §7.10).
+Decisiones de Rodrigo del 04/11/2026. Construido en la rama `acceso-microsoft` (migración 51; era la 44 hasta el 14/12/2026); **se publica con el paso a producción en las cuentas del Colegio, no antes**. Un solo interruptor en la base de datos, `privado.configuracion_acceso.microsoft` (apagado por defecto: todo sigue como en §7.5 y §7.10).
 
 - **Proveedor de Microsoft en Supabase Auth, limitado a la organización del Colegio:** la aplicación registrada en Entra ID es de una sola organización, el proveedor apunta a su inquilino (`https://login.microsoftonline.com/<id de la organización>`) y, además, la aplicación de empresa tiene la **asignación obligatoria**: solo entran las personas o grupos que añada sistemas.
 - **Quién entra.** Correo y contraseña, solo las cuentas de Niage (@niage.es, @niage.eu) y la **cuenta de emergencia** del Colegio (`privado.configuracion_acceso.correos_contrasena`), que es de administración, con contraseña y nuestro doble factor, y sirve si falla Microsoft o caduca el secreto. El resto del Colegio, solo con Microsoft.

@@ -20,6 +20,36 @@ export async function entrar(correo: string, contrasena: string): Promise<void> 
   guardarVersion();
 }
 
+/** Si el acceso con Microsoft está encendido (§7.11). Sin conexión, se da por apagado: queda el formulario de siempre. */
+export async function accesoMicrosoft(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("acceso_microsoft");
+  return !error && data === true;
+}
+
+// El informe del enlace personal que se estaba abriendo: se guarda antes de ir a Microsoft y se retoma al volver.
+const CLAVE_INFORME = "encuestas.informe_pendiente";
+
+/** Inicio de sesión con Microsoft (Entra ID, solo la organización del Colegio). Vuelve a la web con la sesión. */
+export async function entrarConMicrosoft(informe?: string): Promise<void> {
+  try {
+    if (informe) sessionStorage.setItem(CLAVE_INFORME, informe); else sessionStorage.removeItem(CLAVE_INFORME);
+  } catch { /* sin almacenamiento: al volver se queda en Inicio */ }
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "azure",
+    options: { scopes: "openid email profile", redirectTo: window.location.origin + window.location.pathname, queryParams: { prompt: "select_account" } },
+  });
+  if (error) throw error;
+}
+
+/** El informe pendiente de abrir al volver de Microsoft (una sola vez). */
+export function tomarInformePendiente(): string | null {
+  try {
+    const token = sessionStorage.getItem(CLAVE_INFORME);
+    sessionStorage.removeItem(CLAVE_INFORME);
+    return token && /^[A-Za-z0-9_-]{40,}$/.test(token) ? token : null;
+  } catch { return null; }
+}
+
 export async function salir(): Promise<void> {
   await supabase.auth.signOut();
 }

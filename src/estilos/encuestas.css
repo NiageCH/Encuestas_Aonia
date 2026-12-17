@@ -622,6 +622,9 @@ summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decorat
 .en-prof-buscador .en-filters { grid-template-columns: 1fr; gap: .35rem; }
 .en-prof-buscador .en-filters .en-input { width: 100%; }
 
+/* Acceso con Microsoft (§7.11): título de las cuentas con contraseña, debajo del botón de Microsoft. */
+.en-acceso-otras { font-size: 1rem; margin: 1.4rem 0 .5rem; }
+
 /* Informes de tutoría y de servicios (§7.12 y §7.13) */
 .en-tabla-resumen .en-n { display: block; color: var(--muted); font-size: .78rem; white-space: nowrap; }
 .en-tabla-resumen td.n .en-menos5 { display: block; width: max-content; margin: .15rem 0 0 auto; }

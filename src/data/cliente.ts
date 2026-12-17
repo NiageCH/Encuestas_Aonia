@@ -18,6 +18,13 @@ export const tipoEnlace: "invite" | "recovery" | null = (() => {
   return tipo === "invite" || tipo === "recovery" ? tipo : null;
 })();
 
+// Vuelta de Microsoft sin sesión (rechazada por el servidor o cancelada): llega con «error_description» en el «#».
+export const errorVuelta: string | null = (() => {
+  const p = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  return p.get("error") ? (p.get("error_description") ?? p.get("error")) : null;
+})();
+if (errorVuelta) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+
 export const supabase = createClient(url, clave, {
   auth: { persistSession: true, autoRefreshToken: true },
 });

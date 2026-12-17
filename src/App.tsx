@@ -8,7 +8,7 @@ import { estadoDeError, hayResultados, nivelAcceso, puedeVerResultados, type Est
 import { Marco, type Enlace } from "./componentes/Marco";
 import { fijarCurso, tipoEnlace } from "./data/cliente";
 import { ProveedorCurso } from "./componentes/SelectorCurso";
-import { alCambiarSesion, mfaAdminObligatorio, miPerfil, salir, sesionActual, type Perfil } from "./data/sesion";
+import { alCambiarSesion, mfaAdminObligatorio, miPerfil, salir, sesionActual, tomarInformePendiente, type Perfil } from "./data/sesion";
 import { colectivosCargados, cursosConResultados, otrasEncuestas, type Colectivo, type CursoConResultados } from "./data/resultados";
 import { t } from "./i18n";
 import { aHash, CON_CURSO, elegirCurso, leerRuta, menu, type Seccion } from "./navegacion";
@@ -71,6 +71,12 @@ export function App() {
     return alCambiarSesion(setSesion);
   }, []);
 
+  // Vuelta de Microsoft desde el enlace personal de un docente (§7.11): se retoma el informe que se estaba abriendo.
+  const [informePendiente] = useState(tomarInformePendiente);
+  useEffect(() => {
+    if (informePendiente && sesion !== undefined) window.location.hash = `#/informe/${informePendiente}`;
+  }, [informePendiente, sesion]);
+
   useEffect(() => {
     if (!sesion) { setPerfil(sesion === null ? null : undefined); return; }
     miPerfil(sesion.user.id).then(setPerfil).catch(() => setPerfil(null));
@@ -125,6 +131,9 @@ export function App() {
 
   // Enlace personal de un docente (§7.10): sin cuenta, antes de cualquier comprobación de sesión.
   const enlace = /^#\/informe\/([A-Za-z0-9_-]{40,})$/.exec(hash);
+  if (informePendiente && !enlace) {
+    return <Marco ruta="" enlaces={[]}><div className="page"><p className="en-cargando">{t.cargando}</p></div></Marco>;
+  }
   if (enlace) {
     return <Marco ruta="" enlaces={[]}><ProveedorAyuda><InformeEnlacePagina token={enlace[1]} /></ProveedorAyuda></Marco>;
   }

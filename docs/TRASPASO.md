@@ -175,11 +175,11 @@ npm run db:test                                   # 675 tests; los de anonimato 
 
 | Rama | Estado | Qué falta |
 |---|---|---|
-| `acceso-microsoft` | **Construida y probada en local, sin probar con la organización del Colegio.** Interruptor de acceso, gancho de inicio de sesión que solo deja entrar a quien tiene perfil activo, informe del docente con la cuenta del destinatario y pantallas. Migración renumerada a la 51 (14/12/2026) | Registro de la aplicación en el Entra ID del Colegio (`docs/MICROSOFT_SISTEMAS.md`), cuentas de prueba y un entorno de pruebas con datos de ejemplo. Unir `main` y adaptar sus funciones (abajo) |
+| `acceso-microsoft` | **Construida y probada en local, sin probar con la organización del Colegio.** Interruptor de acceso, gancho de inicio de sesión que solo deja entrar a quien tiene perfil activo, informe del docente con la cuenta del destinatario y pantallas. Migración renumerada a la 51, `main` unida y sus funciones adaptadas: 709 tests en verde (14/12/2026) | Registro de la aplicación en el Entra ID del Colegio (`docs/MICROSOFT_SISTEMAS.md`), cuentas de prueba y un entorno de pruebas con datos de ejemplo |
 | `fase2` | **En local, pendiente de decisiones del Colegio.** Gestión de encuestas: editor con banco de preguntas, enlaces y QR por grupo, formulario sin sesión, asignación docente desde Alexia, página «Campaña» y selector de curso. Dos simulacros completos de 2026/27 sin Niage. Migraciones renumeradas a la 52 y siguientes (14/12/2026) | Decisiones del Colegio (grupos de competencias, materias de Alexia, nombres de asignaturas, clases con 4 o más docentes), aparatos compartidos (sistemas), y que el Colegio valide la Fase 1. Unir `main` y adaptar sus funciones (abajo) |
 
 **Atención al integrarlas.** Las dos ramas salieron de un `main` anterior (04/11 y 28/10) y sus migraciones vuelven a crear funciones que `main` cambió después:
-- `acceso-microsoft`: 3 funciones del enlace personal (`informe_enlace`, `descarga_enlace` y `privado.exigir_o_enlace`), cambiadas en las migraciones 45, 47 y 49.
+- `acceso-microsoft`: **resuelto en la rama el 14/12/2026.** Las dos funciones del enlace personal (`informe_enlace` y `descarga_enlace`) parten ya de la versión de la migración 49.
 - `fase2`: 8 funciones, entre ellas el núcleo del anonimato (`privado.celdas`, `privado.resolver`, `public.informe_profesor`), cambiadas en las migraciones 30 a 50.
 
 Con la numeración nueva se aplican sin errores, pero, aplicadas tal cual, **sus versiones antiguas sustituirían a las de `main`** y se perdería, entre otras cosas, la supresión conjunta de la migración 46. Al integrar cada rama hay que unir `main`, rehacer esas funciones partiendo de la versión actual de `main` y pasar las tres comprobaciones de §6.

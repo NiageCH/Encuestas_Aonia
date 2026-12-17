@@ -1221,19 +1221,18 @@ begin
   end;
 end $function$;
 
--- informe_enlace: departamento del curso en el encabezado del informe.
-CREATE OR REPLACE FUNCTION public.informe_enlace(p_token text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+-- informe_enlace: la versión de acceso-microsoft (migración 51: sesión de Microsoft, tutoría y servicios) con el
+-- departamento del curso en el encabezado del informe (fase2).
+create or replace function public.informe_enlace(p_token text)
+returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_e       privado.enlace_informe;
   v_pr      public.persona_responsable;
   v_dep     text;
   v_curso   text;
   v_informe jsonb;
+  v_ms      jsonb;
 begin
   if privado.enlace_limitado() then
     return jsonb_build_object('estado', 'limitado');
@@ -1246,6 +1245,9 @@ begin
   if v_e.caduca < now() then
     return jsonb_build_object('estado', 'caducado', 'caduca', v_e.caduca);
   end if;
+  -- Con el acceso con Microsoft, solo con la sesión de Microsoft de la cuenta a la que llegó el correo.
+  v_ms := privado.enlace_sin_microsoft(v_e);
+  if v_ms is not null then return v_ms; end if;
   select * into v_pr from public.persona_responsable where id = v_e.persona_id;
   select d.nombre into v_dep from public.departamento d where d.id = privado.departamento_docente(v_pr.id, v_e.curso_id);
   select nombre into v_curso from public.curso where id = v_e.curso_id;
@@ -1266,7 +1268,7 @@ begin
   return jsonb_build_object('estado', 'ok', 'caduca', v_e.caduca, 'curso', v_curso, 'tipo', v_e.tipo,
     'profesor', jsonb_build_object('nombre', v_pr.nombre, 'apellidos', v_pr.apellidos, 'departamento', v_dep),
     'informe', v_informe);
-end $function$;
+end $$;
 
 -- Respuestas abiertas: solo de encuestas cerradas (de cualquier tipo: también las preguntas de texto libre de la Fase 2).
 CREATE OR REPLACE FUNCTION public.abiertas(p_filtro jsonb)
