@@ -25,6 +25,11 @@ export const DESCARTADOS: { patron: RegExp; usar: string }[] = [
   { patron: /muy distint|lo que opina/i, usar: "un texto descriptivo, sin interpretaciones" },
 ];
 
+/** Textos que nombran algo literal de otro sistema y no se cambian, con el motivo. */
+export const EXCEPCIONES: Record<string, string> = {
+  asg_alexia_nota: "«Tutores» es el nombre de la hoja del listado de Alexia",
+};
+
 /** Todos los textos de un diccionario, con su clave: cadenas, listas, objetos y el código de las funciones (sus plantillas). */
 export function textosDe(x: unknown, clave = ""): [string, string][] {
   if (typeof x === "string") return [[clave, x]];

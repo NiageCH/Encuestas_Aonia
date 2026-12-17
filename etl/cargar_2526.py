@@ -27,7 +27,7 @@ sys.path.insert(0, str(RAIZ / "etl"))
 
 from cuestionarios_2526 import CURSO, Cuestionario, Diccionario, convertir_todo  # noqa: E402
 from preguntas_comunes_2526 import cargar_comunes  # noqa: E402
-from departamentos_2526 import EQUIVALENCIAS_ENCUESTA, OFICIALES  # noqa: E402
+from departamentos_2526 import EQUIVALENCIAS_ENCUESTA, OFICIALES, OTROS  # noqa: E402
 
 LOCAL = "postgresql://postgres:postgres@127.0.0.1:55422/postgres"
 
@@ -106,7 +106,7 @@ def cargar(conn, dic: Diccionario, cuestionarios: List[Cuestionario]) -> list:
                         (curso, nombre, nombre in OFICIALES))
             return cur.fetchone()[0]
 
-        for nombre in OFICIALES:
+        for nombre in OFICIALES + [OTROS]:   # «Otros»: docentes sin departamento oficial
             cache[("departamento", nombre)] = departamento(nombre)
         for nombre, oficiales in EQUIVALENCIAS_ENCUESTA.items():
             cache[("departamento", nombre)] = enc = departamento(nombre)

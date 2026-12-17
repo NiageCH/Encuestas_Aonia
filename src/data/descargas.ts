@@ -1,7 +1,7 @@
 // Registro de descargas: antes de crear cada PDF, CSV o ZIP, el servidor lo anota y devuelve el código, el nombre de quien
 // descarga y la hora, que se imprimen en el archivo. La pestaña «Descargas» de Accesos lo consulta (solo administración).
 
-import { CURSO, supabase } from "./cliente";
+import { curso, supabase } from "./cliente";
 import type { SelloDescarga } from "../exportacion/modelo";
 
 export type TipoDescarga = "informe_profesor" | "informe_jefatura" | "informe_equipo" | "informe_direccion" | "informe_tutoria"
@@ -36,7 +36,7 @@ export interface Descarga extends SelloDescarga {
 
 /** Anota la descarga en el servidor y devuelve su sello (y el de cada informe de un ZIP). Si falla, no se descarga. */
 export async function registrarDescarga(tipo: TipoDescarga, datos: DatosDescarga): Promise<Descarga> {
-  const { data, error } = await supabase.rpc("registrar_descarga", { p_tipo: tipo, p_datos: { curso: CURSO, ...datos } });
+  const { data, error } = await supabase.rpc("registrar_descarga", { p_tipo: tipo, p_datos: { curso: curso(), ...datos } });
   if (error) throw error;
   const r = data as Respuesta;
   const fecha = new Date(r.fecha);

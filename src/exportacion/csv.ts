@@ -2,7 +2,7 @@
 // punto y coma y decimales con coma. Primero la cabecera (colegio, curso, vista, filtros, fecha y,
 // si está activa, la franja de validación) y después cada tabla con su título y sus notas.
 
-import { CURSO } from "../data/cliente";
+import { curso } from "../data/cliente";
 import { redondear } from "../formato";
 import { t } from "../i18n";
 import type { Exportacion, SelloDescarga, Valor } from "./modelo";
@@ -51,7 +51,7 @@ export function cabecera(e: Exportacion, sello: SelloDescarga, aviso: boolean): 
     [t.desc_fecha, fechaExportacion(sello.fecha)],
     [t.desc_codigo, sello.codigo],
     [t.exp_colegio, t.colegio],
-    ...(e.sinCurso ? [] : [[t.exp_curso, t.exp_curso_valor(CURSO)] as [string, string]]),
+    ...(e.sinCurso ? [] : [[t.exp_curso, t.exp_curso_valor(curso())] as [string, string]]),
     [t.exp_vista, e.titulo],
     [t.exp_filtros, textoFiltros(e)],
     ...(aviso ? [[t.exp_aviso, t.aviso_validacion] as [string, string]] : []),
@@ -79,6 +79,6 @@ export function aCsv(e: Exportacion, sello: SelloDescarga, aviso: boolean): stri
 export function nombreArchivo(partes: string[], extension: "csv" | "pdf"): string {
   const limpio = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^A-Za-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-  const curso = CURSO.replace(/\D/g, "").slice(2);   // 2025/26 -> 2526
-  return ["Encuestas", curso, ...partes.map(limpio).filter(Boolean)].join("_") + "." + extension;
+  const c = curso().replace(/\D/g, "").slice(2);   // 2025/26 -> 2526
+  return ["Encuestas", c, ...partes.map(limpio).filter(Boolean)].join("_") + "." + extension;
 }

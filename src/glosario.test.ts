@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DESCARTADOS, textosDe } from "./glosario";
+import { DESCARTADOS, EXCEPCIONES, textosDe } from "./glosario";
 import { I18N } from "./i18n";
 
 describe("glosario (docs/GLOSARIO.md)", () => {
   it("ningún texto de la interfaz usa un término descartado", () => {
-    const fallos = textosDe(I18N.es).flatMap(([clave, texto]) =>
+    const fallos = textosDe(I18N.es).filter(([clave]) => !(clave in EXCEPCIONES)).flatMap(([clave, texto]) =>
       DESCARTADOS.filter((d) => d.patron.test(texto)).map((d) => `${clave}: «${texto.slice(0, 90)}» → usar ${d.usar}`));
     expect(fallos).toEqual([]);
   });

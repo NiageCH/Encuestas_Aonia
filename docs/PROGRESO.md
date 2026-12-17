@@ -64,6 +64,31 @@ Petición de Mark: el informe que recibe cada docente lleva también cada pregun
 - **Probado:** 608 tests de la base (nuevos: 31, 32 y 33) y 71 de la web. Capturas en `datos_locales/capturas_clases/`.
 - **Queda, sin cambiar (bajo):** la coordinación lee de la tabla de cuestionarios el número de respuestas incompletas de todos (cifras de todo el cuestionario, no de personas).
 
+## Renumeración de las migraciones (14/12/2026)
+
+Las 16 migraciones de la Fase 2 pasan de `20261028000026` a `041` a `20261214000052` a `067`, por encima de las de `main` (hasta la 50). Las de `main` 30, 31 y 32 tenían la misma marca que tres de estas, y `supabase db push` las habría confundido. Los nombres no cambian. En este documento y en `docs/FASE2_ESPECIFICACION.md`, «migración N» se refiere al número antiguo:
+
+| Antes | Ahora |
+|---|---|
+| 26 | 52 |
+| 27 | 53 |
+| 28 | 54 |
+| 29 | 55 |
+| 30 | 56 |
+| 31 | 57 |
+| 32 | 58 |
+| 33 | 59 |
+| 34 | 60 |
+| 35 | 61 |
+| 36 | 62 |
+| 37 | 63 |
+| 38 | 64 |
+| 39 | 65 |
+| 40 | 66 |
+| 41 | 67 |
+
+**Antes de unir la rama a `main`:** sale del `main` del 28/10/2026 y le faltan 24 commits (migraciones 30 a 50). Sus migraciones vuelven a crear 8 funciones que `main` cambió después: `privado.celdas`, `privado.clases`, `privado.media_alumnos_departamentos`, `privado.resolver`, `public.informe_profesor`, `public.listar_profesores`, `public.registrar_descarga` y `public.resultados_profesor`. Con la numeración nueva se aplicarían sin errores, pero sustituirían las versiones de `main` y se perderían, entre otras cosas, el criterio de Dirección (30), la supresión conjunta (46) y lo que llega al navegador (47). Hay que unir `main` en la rama, rehacer esas funciones partiendo de la versión de `main` con el cambio de la Fase 2, y pasar los tests, la validación y la verificación de informes (`docs/TRASPASO.md` §6 y §7). No se ha unido a `main`.
+
 ## Paso 1 · Repositorio (13/10/2026)
 
 - Repositorio git en `main`, remoto `origin` en `NiageCH/Encuestas_Aonia` (privado).
@@ -263,12 +288,32 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - Preguntas con la primera letra en mayúscula en la web, los PDF y los CSV (se aplica al recibir los datos; el texto guardado no cambia).
 - Puntos fuertes y de mejora: número de orden junto a la pregunta. Tarjetas de Inicio: cifra y escala en una sola línea.
 
+## Fase 2 · Gestión de encuestas (rama `fase2`, en local; 26/10/2026)
+
+- Especificación aprobada con ajustes: `docs/FASE2_ESPECIFICACION.md` (aparato compartido configurable por cuestionario, cambio de escala marcado para la Fase 3, decisiones del §11).
+- Propuesta de cuestionarios 2026/27 para el Colegio en `datos_locales/fase2/` (Excel, resumen y Word para presentar).
+- Hecho: migraciones 26 y 27 (estados, banco de preguntas con versiones, editor, duplicado de cursos; las funciones de resultados solo ven cuestionarios cerrados), pantalla «Encuestas» para administradores con editor y vista previa. Duplicados en local los 8 cuestionarios de 2025/26 en 2026/27.
+- Comprobado: las migraciones aplicadas desde cero dan el mismo esquema que el local (`supabase db diff`); 2025/26 sigue validando igual.
+- Hecho también (migración 28): enlaces por grupo o colectivo, publicación, formulario sin sesión (`#/r/<enlace>`), Edge Function `enviar-respuesta` con protecciones sin servicios externos ni IP, seguimiento sin resultados y cierre automático. Prueba de punta a punta: `python3 supabase/scripts/probar_formulario_local.py`.
+- Hecho también: hoja de códigos QR por grupo (imprimir y proyectar), respuestas reescritas en orden aleatorio al cerrar, ninguna hora guardada en retos ni recuentos. Rama rebasada sobre `fase1-coordinacion` y migraciones renumeradas (26 a 28). 420 tests pgTAP.
+- Hecho también (migraciones 29 y 30): «Nueva encuesta» (desde cero, duplicando o desde una plantilla), tipo de encuesta (satisfacción u «otra»), una sola de satisfacción por colectivo y curso, informes por persona solo de satisfacción, vista «Otras encuestas» con exportación y etiquetas de escala. Validación de 2025/26 idéntica; 459 tests pgTAP y 45 del frontend.
+- Hecho también: solape de PAI (opción 2, migración 31), paleta en las pantallas de la Fase 2, editor en pestañas (Contenido, Enlaces y QR, Publicación y Seguimiento) con lo que falta para publicar arriba y enlazado, y botones Publicar, Compartir enlaces y Ver participación en la lista (27/10/2026).
+- Hecho también: Asignación docente por curso (migración 32): plantilla o listado de Alexia, vista previa, aplicar con registro, bloqueo con encuestas publicadas o cerradas (solo Niage, con motivo), alumnos por grupo y topes; `cargar_asignaciones.py` usa la misma comprobación del servidor. Probado con el listado real de 2025/26. 527 tests de base y 72 del frontend. Detalle en `docs/FASE2_ESPECIFICACION.md` §13.
+- Hecho también: departamento y situación por curso en los informes (migración 33; en 2025/26, sin cambios). Informe de impacto de la correspondencia nueva en 2025/26 (ninguno) y Excel de materias de Alexia para el colegio, en `datos_locales/`. 533 tests de base.
+- Hecho también: grupos concretos en las encuestas de alumnos (por defecto, todos los de los niveles), con «Confirmar grupos» al duplicar, avisos de grupos en dos encuestas de satisfacción o en ninguna, y grupos del curso creados al aplicar la asignación (plantilla o Alexia) o a mano (migración 34). Probado con el listado de Alexia de 2025/26 en un 2026/27 sin grupos: 35 grupos nuevos y la misma asignación de 2025/26 fila a fila. 576 tests de base y 76 del frontend. Detalle en `docs/FASE2_ESPECIFICACION.md` §14.
+- Hecho también: curso nuevo sin Niage (migración 35): al duplicar se copian asignaturas (con su origen), departamentos y responsables; asignaturas nuevas desde la vista previa de Alexia; asignaturas y departamentos a mano; pantalla «Responsables del curso» con vista previa y registro. 617 tests de base y 78 del frontend. Simulacro de campaña completo en local: todo el recorrido sin Niage salvo ver los resultados (informe en `datos_locales/informes/simulacro_campana_2026-27.md`).
+- Hecho tras el simulacro: los mensajes de cierre ya no dicen que los resultados están en la plataforma; cerrar una encuesta pide confirmación con sus respuestas, avisa de que no se deshace y ofrece ampliar el plazo.
+- Hecho también (27/10/2026): selector de curso en vistas e informes (migración 37; por defecto, el último curso con alguna encuesta cerrada) y página «Campaña» por curso (migración 38): participación para administración, dirección y, de su etapa, la coordinación; preparación con pasos, avisos y acciones en bloque solo para administración. 658 tests de base y 92 del frontend. Segundo simulacro completo de 2026/27: preparar, asignar, publicar las 8 en tres acciones en bloque, responder, cerrar y ver los resultados de 2026/27 sin Niage (informe en `datos_locales/informes/simulacro_campana_2026-27_v2.md`). Detalle en `docs/FASE2_ESPECIFICACION.md` §16 y §17.
+- Hecho también (28/10/2026): mismas etiquetas para todo el bloque en las escalas distintas de 1 a 6 (migración 40), enlace fijo de Inicio a la participación de la campaña también tras el cierre (migración 41) y la guía con «saca el listado de Alexia al empezar el curso». Script `supabase/scripts/simular_respuestas_local.py` para probar o enseñar una campaña. Guion de demostración para Mark en `datos_locales/fase2/guion_demo_fase2.md`. La Fase 2 no se despliega hasta que el Colegio valide la Fase 1.
+- Pendiente: revisión en pantalla, aparatos compartidos (sistemas) y las decisiones del colegio (grupos de competencias, materias de Alexia, nombres de asignaturas, clases con 4 o más profesores). No se ha tocado la nube ni `main`.
+
 ## Revisión de lenguaje de Aonia (rama `lenguaje-aonia`, 27/10/2026, desplegada)
 
 - Términos inclusivos y uniformes (alumnado, profesorado, profesor/a, personal) en menús, títulos, filtros, leyendas, avisos, PDF, CSV y nombres de archivo; indicadores renombrados («Aspectos con mayor y menor valoración», «Aspectos más destacados», «Aspectos menos destacados»); recomendación en respuestas favorables, neutras y desfavorables. Glosario en `docs/GLOSARIO.md` y test `src/glosario.test.ts`.
 - CSV con los enunciados exactamente como están guardados; mayúscula inicial solo en la web y los PDF.
 - Tablas sin celdas partidas palabra a palabra: anchos de columna en los PDF según su contenido, rangos sin partir, anchos mínimos y filas apiladas en móvil.
 - Propuestas aprobadas y aplicadas (27/10/2026): notas sin interpretaciones, jefaturas, persona responsable directa, rol «Administración», menú «Accesos», «Te damos la bienvenida», «Colegio» con mayúscula, «Mayor valoración» primero, rangos sin partir también en la web, plantilla Excel de asignación, mensajes del servidor (migración 20261027000028, que solo cambia textos, y Edge Function `admin-usuarios`), especificación, README y documentos de despliegue. 337 tests de base y 44 del frontend; validación de 2025/26 sin diferencias.
+- En fase2: migración 20261214000062, antes 20261028000036 (la misma lista de mensajes, para las funciones que la Fase 2 vuelve a crear), hoja «Alumnado» en la plantilla de la asignación (se siguen leyendo las que dicen «Alumnos»), pantallas de responsables y departamentos con «jefatura» y `docs/FASE2_ESPECIFICACION.md` revisada. 621 tests de base y 83 del frontend.
 - Desplegada el 27/10/2026: copia previa de la nube, migración 20261027000028, función `admin-usuarios`, 337 tests en la nube, validación y recuento sin diferencias, web publicada desde `b743c86` (el commit `705998c` solo arregla un test).
 
 ## Protección de PDF y CSV y registro de descargas (rama `proteccion-descargas`, 27/10/2026, aprobada el 28/10/2026)
@@ -277,7 +322,7 @@ Orden de carga: `cargar_2526.py` → `convertir_alexia_2526.py` → `cargar_asig
 - Registro de descargas (migración 20261027000029): un código único por descarga y por cada informe de un ZIP, inalterable (trigger), pestaña «Descargas» en Accesos con filtros, búsqueda por código y exportación. Detalle en `docs/ESPECIFICACION.md` §7.7.
 - 371 tests de base y 49 del frontend. Capturas en `datos_locales/capturas_descargas/`.
 - Conservación del registro de descargas: dos años desde cada descarga y borrado después (aprobada el 28/10/2026; va en el encargo de tratamiento, `docs/DESPLIEGUE.md`). Pendiente: construir el borrado periódico (hoy el registro no deja borrar nada).
-- Desplegada el 28/10/2026: copia previa `datos_locales/copias/nube_2026-10-28_0830` (comprobada), migración 20261027000029, 371 tests en la nube, validación y recuento sin diferencias, web publicada desde `f2dd38c`. Pendiente: que Rodrigo haga una descarga real en la web publicada y la busque por su código en Accesos › Descargas.
+- Desplegada el 28/10/2026: copia previa `datos_locales/copias/nube_2026-10-28_0830` (comprobada), migración 20261027000029, 371 tests en la nube, validación y recuento sin diferencias, web publicada desde `f2dd38c`. Pendiente: que Rodrigo haga una descarga real en la web publicada y la busque por su código en Accesos › Descargas. Ya está también en `fase2`.
 
 ## Criterio de anonimato de Dirección, respuestas abiertas y envío al profesorado (rama `anonimato-direccion`, 28/10/2026, desplegada el 29/10/2026)
 

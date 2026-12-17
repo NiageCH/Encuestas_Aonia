@@ -21,7 +21,7 @@ npx supabase db reset
 
 echo "== Carga de 2025/26 (local)"
 DATABASE_URL=$LOCAL .venv/bin/python etl/cargar_2526.py | tail -2
-DATABASE_URL=$LOCAL .venv/bin/python etl/cargar_asignaciones.py datos_locales/asignacion_2526_desde_alexia.xlsx | tail -1
+DATABASE_URL=$LOCAL .venv/bin/python etl/cargar_asignaciones.py datos_locales/asignacion_2526_desde_alexia.xlsx --aplicar --motivo "Carga local de 2025/26 (preparar_local.sh)" | tail -2
 DATABASE_URL=$LOCAL .venv/bin/python etl/cargar_responsables.py
 DATABASE_URL=$LOCAL .venv/bin/python etl/cargar_abiertas_2526.py | tail -3
 DATABASE_URL=$LOCAL .venv/bin/python etl/cargar_informes_2526.py
