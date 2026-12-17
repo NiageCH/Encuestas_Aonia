@@ -2,7 +2,7 @@
 -- respuestas con sus protecciones (sin IP ni servicios externos), seguimiento sin resultados y cierre.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(63);
+select plan(64);
 
 set local role postgres;
 -- Prueba de trabajo fácil para los tests (en producción, 14 bits).
@@ -218,8 +218,12 @@ select is((select estado::text from public.cuestionario where id = pg_temp.cid('
 select is((select count(*)::int from privado.respuesta where cuestionario_id = pg_temp.cid('PAI_T')), 4, 'al cerrar se conservan todas las respuestas (reescritas en orden aleatorio)');
 select pg_temp.como('direccion'); set local role authenticated;
 select lives_ok($$ select public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') $$, 'al cerrar, los resultados aparecen');
-select is((public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') -> 'total' ->> 'suprimido')::boolean, true,
-  'y con 4 respuestas salen ocultos por el mínimo de 5');
+-- Criterio del 28/10/2026 (§5.0): Dirección ve también los de menos de 5, con la marca; la coordinación, ocultos.
+select is((public.resultados('{"curso":"2001/02","colectivo":"alumnos"}', '{"tipo":"personas"}') -> 'total' ->> 'menos_de_5')::boolean, true,
+  'con 4 respuestas, Dirección los ve con la marca «menos de 5»');
+set local role postgres; select pg_temp.como('coord_pai'); set local role authenticated;
+select is((public.resultados('{"curso":"2001/02","colectivo":"alumnos","etapa":"pai"}', '{"tipo":"personas"}') -> 'total' ->> 'suprimido')::boolean, true,
+  'y la coordinación los ve ocultos por el mínimo de 5');
 
 select * from finish();
 rollback;

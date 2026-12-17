@@ -4,6 +4,8 @@ begin;
 select plan(6);
 
 set local role postgres;
+-- Desde main (migración 47), la tabla de personas no se lee con la sesión: el id se toma antes, como postgres.
+select id as uno_id from public.persona_responsable where correo = 'docente.uno@ejemplo.test' \gset
 create temp table antes as select public.listar_profesores('2000/01') as v from (select pg_temp.como('direccion')) x;
 grant select on antes to authenticated;
 insert into public.curso (nombre) values ('2001/02');
@@ -24,9 +26,9 @@ select is((select e ->> 'situacion' from nuevo), 'baja', 'y su situación en ese
 select is((select e ->> 'departamento' from jsonb_array_elements(public.listar_profesores('2000/01')) e where e ->> 'apellidos' = 'Uno'), 'Ciencias',
   'en el curso anterior, el de siempre (el de la ficha, que es de ese curso)');
 select is(public.listar_profesores('2000/01'), (select v from antes), 'la lista de profesores del curso anterior no cambia en nada');
-select is((public.resultados_profesor('2001/02', (select id from public.persona_responsable where correo = 'docente.uno@ejemplo.test')) -> 'docente' ->> 'situacion'), 'baja',
+select is((public.resultados_profesor('2001/02', :uno_id) -> 'docente' ->> 'situacion'), 'baja',
   'el informe del profesor muestra la situación del curso');
-select is((public.resultados_profesor('2000/01', (select id from public.persona_responsable where correo = 'docente.uno@ejemplo.test')) -> 'docente' ->> 'situacion'), 'alta',
+select is((public.resultados_profesor('2000/01', :uno_id) -> 'docente' ->> 'situacion'), 'alta',
   'y en el curso anterior, la de siempre');
 
 select * from finish();

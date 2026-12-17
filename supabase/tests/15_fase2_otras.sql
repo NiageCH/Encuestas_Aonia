@@ -9,12 +9,14 @@ set local role postgres;
 select is((select count(*)::int from public.cuestionario where tipo <> 'satisfaccion'), 0, 'las encuestas cargadas son de satisfacción');
 
 -- Lo que da hoy la Fase 1 (antes de añadir encuestas «otra»)
+-- Desde main (migración 47), la tabla de personas no se lee con la sesión: el id se toma antes, como postgres.
+select id as uno_id from public.persona_responsable where correo = 'docente.uno@ejemplo.test' \gset
 select pg_temp.como('direccion'); set local role authenticated;
 create temp table antes as select
   public.resultados('{"curso":"2000/01","colectivo":"familias"}', '{"tipo":"personas"}') as fam_personas,
   public.resultados('{"curso":"2000/01","colectivo":"familias"}', '{"tipo":"pregunta","codigo":"centro_ambiente"}') as fam_ambiente,
   public.resultados('{"curso":"2000/01","colectivo":"alumnos","etapa":"pai"}', '{"tipo":"bloque","codigo":"profesorado"}', '{grupo}') as alu_prof,
-  public.resultados_profesor('2000/01', (select id from public.persona_responsable where correo = 'docente.uno@ejemplo.test')) as profesor,
+  public.resultados_profesor('2000/01', :uno_id) as profesor,
   public.listar_profesores('2000/01') as profesores;
 
 -- Dos encuestas «otra» cerradas en el mismo curso: de familias (con una pregunta de la de satisfacción) y de alumnos
@@ -52,7 +54,7 @@ select is(public.resultados('{"curso":"2000/01","colectivo":"familias"}', '{"tip
   'ni la pregunta que comparte con ella');
 select is(public.resultados('{"curso":"2000/01","colectivo":"alumnos","etapa":"pai"}', '{"tipo":"bloque","codigo":"profesorado"}', '{grupo}'), (select alu_prof from antes),
   'alumnos: el profesorado por grupo de la etapa no cambia');
-select is(public.resultados_profesor('2000/01', (select id from public.persona_responsable where correo = 'docente.uno@ejemplo.test')), (select profesor from antes),
+select is(public.resultados_profesor('2000/01', :uno_id), (select profesor from antes),
   'el informe del profesor sale solo de las encuestas de satisfacción');
 select is(public.listar_profesores('2000/01'), (select profesores from antes), 'y la lista de profesores tampoco cambia');
 

@@ -422,3 +422,959 @@ begin
   return query execute format('select * from (%s) t order by 1 nulls first, 2 nulls first', v_sql)
   using p_cuest, v_cod, v_pregunta.id, v_tramos, v_deps, v_grupo, v_asig_id;
 end $$;
+
+-- Paso 2 -------------------------------------------------------------------------------------------------------------
+
+-- clases: main (47) + fase2 (56): solo encuestas de satisfacción cerradas.
+CREATE OR REPLACE FUNCTION privado.clases(p_curso smallint, p_docentes integer[], p_metrica jsonb, p_etapa text DEFAULT NULL::text)
+ RETURNS TABLE(docente_id integer, cuestionario text, etapa text, grupo text, asignatura text, tipo text, docentes_clase integer, motivo text, n integer, datos jsonb)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_c        record;
+  v_minimo   integer := privado.minimo();
+  v_vis      integer[];
+  v_a        record;
+  a_k1 text[]; a_k2 text[]; a_g1 boolean[]; a_g2 boolean[]; a_n integer[]; a_d jsonb[];
+  v_mot      text[];
+  b_k1 text[]; b_g1 boolean[]; b_n integer[]; b_d jsonb[];
+  b_mot      text[];
+  v_gid      integer;
+  v_aid      integer;
+  v_doc      integer[];
+  v_atr      integer[];
+  v_todos    integer[];
+  v_mot_t    text;
+  v_d        integer;
+  i integer; j integer;
+begin
+  for v_c in
+    select c.id, c.codigo, c.etapa from public.cuestionario c
+    where c.curso_id = p_curso and c.estado = 'cerrada' and c.tipo = 'satisfaccion' and c.colectivo = 'alumnos' and (p_etapa is null or c.etapa = p_etapa)
+      and (exists (select 1 from public.asignacion_docente ad join public.grupo g on g.id = ad.grupo_id
+                   where ad.curso_id = p_curso and ad.docente_id = any(p_docentes) and g.etapa = c.etapa
+                     and exists (select 1 from privado.respuesta r where r.cuestionario_id = c.id and r.grupo_id = g.id))
+           or exists (select 1 from privado.respuesta_docente rd join privado.respuesta r on r.id = rd.respuesta_id
+                      where r.cuestionario_id = c.id and rd.docente_id = any(p_docentes)))
+    order by c.id
+  loop
+    select array_agg(x.k1), array_agg(x.k2), array_agg(x.agg1), array_agg(x.agg2), array_agg(x.n), array_agg(x.datos), array_agg(x.motivo)
+      into a_k1, a_k2, a_g1, a_g2, a_n, a_d, v_mot
+    from privado.celdas_suprimidas(array[v_c.id], array['grupo', 'asignatura'], p_metrica) x;
+
+    for i in 1 .. coalesce(cardinality(a_n), 0) loop
+      continue when a_g1[i] or a_g2[i];
+      select g.id into v_gid from public.grupo g where g.curso_id = p_curso and g.nombre = a_k1[i];
+      select a.id into v_aid from public.asignatura a where a.curso_id = p_curso and a.nombre = a_k2[i];
+      select array_agg(ad.docente_id order by ad.docente_id) into v_doc
+      from public.asignacion_docente ad
+      where ad.curso_id = p_curso and ad.grupo_id = v_gid and ad.asignatura_id = v_aid;
+      -- Docentes atribuidos por nombre en esta clase (pueden no ser los titulares de Alexia).
+      select array_agg(distinct rd.docente_id) into v_atr
+      from privado.respuesta_docente rd join privado.respuesta r on r.id = rd.respuesta_id
+      where r.cuestionario_id = v_c.id and r.grupo_id = v_gid and rd.asignatura_id = v_aid;
+      -- Sin titular en Alexia para esta clase (las optativas): va por cuestionario, más abajo.
+      continue when v_doc is null;
+      v_todos := array(select distinct x from unnest(coalesce(v_doc, '{}') || coalesce(v_atr, '{}')) x order by x);
+      continue when cardinality(v_todos) = 0 or not (v_todos && p_docentes);
+
+      if v_atr is null and cardinality(v_doc) = 1 then
+        return query select v_doc[1], v_c.codigo, v_c.etapa, a_k1[i], a_k2[i], 'propia'::text, 1, v_mot[i], a_n[i], a_d[i];
+        continue;
+      end if;
+
+      if v_atr is null then
+        return query select x, v_c.codigo, v_c.etapa, a_k1[i], a_k2[i], 'compartida'::text, cardinality(v_doc), v_mot[i], a_n[i], a_d[i]
+                     from unnest(v_doc) x where x = any(p_docentes);
+        continue;
+      end if;
+
+      select array_agg(y.k1), array_agg(y.agg1), array_agg(y.n), array_agg(y.datos), array_agg(y.motivo)
+        into b_k1, b_g1, b_n, b_d, b_mot
+      from privado.celdas_suprimidas(array[v_c.id], array['docente_atribuido'],
+             p_metrica || jsonb_build_object('grupo_id', v_gid, 'asignatura_id', v_aid)) y;
+      continue when b_n is null;
+      -- Cada docente nombrado recibe su subconjunto. Un titular al que no nombró nadie (por
+      -- ejemplo, de baja) no recibe nada de esta clase.
+      -- Docentes de la clase que se pueden nombrar: los titulares y los nombrados por al menos el mínimo de alumnos.
+      v_vis := array(select x from unnest(v_todos) x
+                     where x = any(v_doc) or (select count(distinct r.id) from privado.respuesta_docente rd
+                                              join privado.respuesta r on r.id = rd.respuesta_id
+                                              where r.cuestionario_id = v_c.id and r.grupo_id = v_gid and rd.asignatura_id = v_aid
+                                                and rd.docente_id = x) >= v_minimo);
+      foreach v_d in array v_vis loop
+        continue when not v_d = any(p_docentes);
+        j := null;
+        for k in 1 .. cardinality(b_n) loop
+          if not b_g1[k] and b_k1[k] = v_d::text then j := k; end if;
+        end loop;
+        continue when j is null;
+        return query select v_d, v_c.codigo, v_c.etapa, a_k1[i], a_k2[i], 'atribuida'::text, cardinality(v_vis),
+                            case when v_mot[i] is not null then coalesce(b_mot[j], 'complementaria') else b_mot[j] end, b_n[j], b_d[j];
+      end loop;
+    end loop;
+
+    -- Asignaturas atribuidas sin asignación por grupo (optativas): por cuestionario.
+    for v_a in
+      select distinct rd.asignatura_id, a.nombre
+      from privado.respuesta_docente rd
+      join privado.respuesta r on r.id = rd.respuesta_id
+      join public.asignatura a on a.id = rd.asignatura_id
+      where r.cuestionario_id = v_c.id and rd.docente_id = any(p_docentes)
+        and not exists (select 1 from public.asignacion_docente ad join public.grupo g on g.id = ad.grupo_id
+                        where ad.curso_id = p_curso and ad.asignatura_id = rd.asignatura_id and g.etapa = v_c.etapa)
+    loop
+      -- Estado de la asignatura entera en la tabla del cuestionario (margen de la columna).
+      v_mot_t := null;
+      for i in 1 .. coalesce(cardinality(a_n), 0) loop
+        if a_g1[i] and not a_g2[i] and a_k2[i] = v_a.nombre then v_mot_t := v_mot[i]; end if;
+      end loop;
+      select array_agg(y.k1), array_agg(y.agg1), array_agg(y.n), array_agg(y.datos), array_agg(y.motivo)
+        into b_k1, b_g1, b_n, b_d, b_mot
+      from privado.celdas_suprimidas(array[v_c.id], array['docente_atribuido'],
+             p_metrica || jsonb_build_object('asignatura_id', v_a.asignatura_id)) y;
+      continue when b_n is null;
+      for j in 1 .. cardinality(b_n) loop
+        continue when b_g1[j];
+        continue when b_k1[j] = '(sin dato)';
+        continue when not b_k1[j]::integer = any(p_docentes);
+        continue when (select count(distinct rd2.respuesta_id) from privado.respuesta_docente rd2
+                         join privado.respuesta r2 on r2.id = rd2.respuesta_id
+                        where r2.cuestionario_id = v_c.id and rd2.asignatura_id = v_a.asignatura_id
+                          and rd2.docente_id = b_k1[j]::integer) < v_minimo;
+        return query select b_k1[j]::integer, v_c.codigo, v_c.etapa, null::text, v_a.nombre, 'atribuida'::text,
+                            (select count(*)::integer from (
+                               select rd2.docente_id from privado.respuesta_docente rd2
+                               join privado.respuesta r2 on r2.id = rd2.respuesta_id
+                              where r2.cuestionario_id = v_c.id and rd2.asignatura_id = v_a.asignatura_id
+                              group by rd2.docente_id having count(distinct r2.id) >= v_minimo) z),
+                            case when v_mot_t is not null then coalesce(b_mot[j], 'complementaria') else b_mot[j] end,
+                            b_n[j], b_d[j];
+      end loop;
+    end loop;
+  end loop;
+end $function$;
+
+-- listar_profesores: main (47) + fase2 (59): departamento y situación del curso. Las encuestas que cuentan las filtra atribucion_visible.
+CREATE OR REPLACE FUNCTION public.listar_profesores(p_curso text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_perfil public.usuario_perfil := permisos.exigir();
+begin
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'id', pr.id, 'nombre', pr.nombre, 'apellidos', pr.apellidos,
+             'departamento', dep.nombre, 'situacion', privado.situacion_docente(pr.id, (select id from public.curso where nombre = p_curso)))
+           order by pr.apellidos, pr.nombre)
+    from public.persona_responsable pr
+    left join public.departamento dep on dep.id = privado.departamento_docente(pr.id, (select id from public.curso where nombre = p_curso))
+    where exists (
+        select 1 from public.asignacion_docente ad
+        join public.curso cu on cu.id = ad.curso_id
+        join public.grupo g on g.id = ad.grupo_id
+        where ad.docente_id = pr.id and cu.nombre = p_curso
+          and (v_perfil.rol <> 'coordinacion' or g.etapa = v_perfil.etapa))
+      or privado.atribucion_visible(pr.id, (select id from public.curso where nombre = p_curso),
+                                    case when v_perfil.rol = 'coordinacion' then v_perfil.etapa end)
+  ), '[]');
+end $function$;
+
+-- media_alumnos_departamentos: main (30) + fase2 (59): departamento del curso.
+create or replace function privado.media_alumnos_departamentos(p_curso text, p_departamentos text[])
+returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_curso      smallint;
+  v_docs       integer[];
+  v_f          record;
+  v_suma       numeric := 0;
+  v_nval       integer := 0;
+  v_visibles   integer := 0;
+  v_excluidas  integer := 0;
+  v_compartidas integer := 0;
+  v_menos5     integer := 0;
+begin
+  select id into v_curso from public.curso where nombre = p_curso;
+
+  select array_agg(distinct pr.id) into v_docs
+  from public.persona_responsable pr
+  join public.departamento d on d.id = privado.departamento_docente(pr.id, v_curso)
+  where d.curso_id = v_curso and d.nombre = any(p_departamentos)
+    and (exists (select 1 from public.asignacion_docente ad where ad.docente_id = pr.id and ad.curso_id = v_curso)
+         or exists (select 1 from privado.respuesta_docente rd where rd.docente_id = pr.id));
+
+  if v_docs is null then
+    return jsonb_build_object('profesores', 0,
+      'global', jsonb_build_object('suprimido', true, 'motivo', 'sin_asignacion'), 'combinaciones_excluidas', 0);
+  end if;
+
+  for v_f in select * from privado.clases(v_curso, v_docs, '{"tipo": "bloque", "codigo": "profesorado"}') loop
+    if v_f.tipo = 'compartida' then
+      v_compartidas := v_compartidas + 1;
+    elsif v_f.motivo is null then
+      v_visibles := v_visibles + 1;
+      if v_f.n < 5 then v_menos5 := v_menos5 + 1; end if;
+      v_nval := v_nval + (v_f.datos ->> 'n_valoraciones')::integer;
+      v_suma := v_suma + (v_f.datos ->> 'media')::numeric * (v_f.datos ->> 'n_valoraciones')::integer;
+    else
+      v_excluidas := v_excluidas + 1;
+    end if;
+  end loop;
+
+  return jsonb_build_object(
+    'profesores', cardinality(v_docs),
+    'global', case
+                   -- Ninguna clase propia: no es una supresión por anonimato, sino que todas son compartidas.
+                   when v_visibles = 0 and v_excluidas = 0 and v_compartidas > 0
+                     then jsonb_build_object('suprimido', true, 'motivo', 'solo_compartidas')
+                   when v_visibles = 0 then jsonb_build_object('suprimido', true, 'motivo', 'sin_combinaciones_visibles')
+                   else jsonb_build_object('suprimido', false, 'combinaciones', v_visibles, 'n_valoraciones', v_nval,
+                                           'media', v_suma / nullif(v_nval, 0))
+                        || case when v_menos5 > 0 then jsonb_build_object('menos_de_5', v_menos5) else '{}'::jsonb end end,
+    'combinaciones_excluidas', v_excluidas);
+end $$;
+
+-- informe_profesor: la de main (30, con versión). fase2 creaba otra de 3 parámetros (abajo se elimina); su filtro de satisfacción va en privado.informe_profesor.
+create or replace function public.informe_profesor(p_curso text, p_docente integer, p_lote boolean default false, p_version text default 'completa')
+returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_perfil  public.usuario_perfil := permisos.exigir();
+  v_curso   smallint;
+  v_etapa   text;
+  v_previo  text := current_setting('encuestas.version_docente', true);
+  v_informe jsonb;
+begin
+  if p_version is null or p_version not in ('completa', 'docente') then
+    raise exception 'Versión del informe no válida' using errcode = '22023';
+  end if;
+  -- Permisos y etapa de la coordinación: los mismos que la vista.
+  select id into v_curso from public.curso where nombre = p_curso;
+  v_etapa := privado.etapa_para_docente(v_perfil, v_curso, p_docente);
+
+  if p_version = 'docente' then
+    perform set_config('encuestas.version_docente', 'on', true);
+  end if;
+  v_informe := privado.informe_profesor(v_curso, p_docente, v_etapa);
+  perform set_config('encuestas.version_docente', coalesce(v_previo, ''), true);
+
+  perform privado.registrar('informe_profesor', jsonb_build_object('curso', p_curso, 'docente', p_docente, 'lote', p_lote,
+    'version', v_informe ->> 'version'));
+  return v_informe;
+end $$;
+
+-- resultados_profesor: la de main (47); el cálculo y los filtros de fase2 van en privado.resultados_profesor.
+create or replace function public.resultados_profesor(p_curso text, p_docente integer, p_metrica jsonb default '{"tipo": "bloque", "codigo": "profesorado"}')
+returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_perfil  public.usuario_perfil := permisos.exigir();
+  v_curso   smallint := (select id from public.curso where nombre = p_curso);
+  v_etapa   text;
+  v_r       jsonb;
+begin
+  perform privado.exigir_metrica_publica(p_metrica);
+  if not (p_metrica = '{"tipo": "bloque", "codigo": "profesorado"}'::jsonb
+          or (p_metrica ->> 'tipo' = 'pregunta' and exists (
+                select 1 from public.pregunta_cuestionario pc join public.pregunta p on p.id = pc.pregunta_id
+                join public.bloque b on b.id = pc.bloque_id join public.cuestionario c on c.id = pc.cuestionario_id
+                where c.curso_id = v_curso and b.codigo = 'profesorado' and p.codigo_diccionario = p_metrica ->> 'codigo'))) then
+    raise exception 'Solo el bloque del profesorado y sus preguntas' using errcode = '22023';
+  end if;
+  v_etapa := privado.etapa_para_docente(v_perfil, v_curso, p_docente);
+  if not privado.ve_menos_de_5() and p_metrica ->> 'tipo' = 'pregunta' then
+    select x -> 'resultado' into v_r
+    from jsonb_array_elements(privado.informe_profesor(v_curso, p_docente, v_etapa) -> 'preguntas') x
+    where x ->> 'codigo' = p_metrica ->> 'codigo';
+    if v_r is not null then return v_r; end if;
+  end if;
+  return privado.resultados_profesor(v_curso, p_docente, p_metrica, v_etapa);
+end $$;
+
+-- Funciones de main posteriores a la salida de fase2: solo encuestas cerradas (y de satisfacción en todo lo que lleva nombre de persona).
+CREATE OR REPLACE FUNCTION privado.informe_profesor(p_curso smallint, p_docente integer, p_etapa text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_bloque     jsonb := privado.resultados_profesor(p_curso, p_docente, '{"tipo": "bloque", "codigo": "profesorado"}', p_etapa);
+  v_cuest      text[] := array(select distinct x -> 'clave' ->> 'cuestionario' from jsonb_array_elements(v_bloque -> 'celdas') x);
+  v_preguntas  jsonb := '[]';
+  v_p          record;
+begin
+  for v_p in
+    select p.codigo_diccionario, p.texto_es, min(pc.orden) as orden
+    from public.pregunta_cuestionario pc
+    join public.bloque b on b.id = pc.bloque_id
+    join public.pregunta p on p.id = pc.pregunta_id
+    join public.cuestionario c on c.id = pc.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+    where c.curso_id = p_curso and b.codigo = 'profesorado' and c.codigo = any(v_cuest)
+    group by p.codigo_diccionario, p.texto_es
+    order by min(pc.orden), p.codigo_diccionario
+  loop
+    v_preguntas := v_preguntas || jsonb_build_object(
+      'codigo', v_p.codigo_diccionario,
+      'texto', v_p.texto_es,
+      'resultado', privado.resultados_profesor(p_curso, p_docente,
+                     jsonb_build_object('tipo', 'pregunta', 'codigo', v_p.codigo_diccionario), p_etapa));
+  end loop;
+  if not privado.ve_menos_de_5() then
+    v_preguntas := privado.complementaria_por_clase(v_bloque, v_preguntas);
+  end if;
+  return v_bloque || jsonb_build_object('preguntas', v_preguntas,
+    'version', case when privado.ve_menos_de_5() then 'completa' else 'docente' end);
+end $function$;
+CREATE OR REPLACE FUNCTION privado.resultados_profesor(p_curso smallint, p_docente integer, p_metrica jsonb, p_etapa text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_docente    public.persona_responsable;
+  v_f          record;
+  v_celdas     jsonb := '[]';
+  v_suma       numeric := 0;
+  v_nval       integer := 0;
+  v_nper       integer := 0;
+  v_visibles   integer := 0;
+  v_excluidas  integer := 0;
+  v_compartidas integer := 0;
+  v_menos5     integer := 0;
+  v_etapas     text[] := '{}';
+  v_comp       jsonb := '{}';
+  v_e          text;
+  v_cmp        jsonb;
+  v_completa   boolean := privado.ve_menos_de_5();
+  v_global_doc jsonb;
+  v_previo     text;
+begin
+  select * into v_docente from public.persona_responsable where id = p_docente;
+
+  for v_f in select * from privado.clases(p_curso, array[p_docente], p_metrica, p_etapa) loop
+    v_celdas := v_celdas || (privado.fila(
+      jsonb_build_object('cuestionario', v_f.cuestionario, 'grupo', v_f.grupo, 'asignatura', v_f.asignatura),
+      v_f.motivo, v_f.n, v_f.datos)
+      || jsonb_build_object('etapa', v_f.etapa, 'tipo', v_f.tipo, 'docentes_clase', v_f.docentes_clase));
+
+    if v_f.tipo = 'compartida' then
+      v_compartidas := v_compartidas + 1;
+    elsif v_f.motivo is null then
+      v_visibles := v_visibles + 1;
+      if v_f.n < 5 then v_menos5 := v_menos5 + 1; end if;
+      v_nper := v_nper + coalesce((v_f.datos ->> 'n_personas')::integer, v_f.n);
+      v_nval := v_nval + coalesce((v_f.datos ->> 'n_valoraciones')::integer, 0);
+      v_suma := v_suma + coalesce((v_f.datos ->> 'media')::numeric * (v_f.datos ->> 'n_valoraciones')::integer, 0);
+    else
+      v_excluidas := v_excluidas + 1;
+    end if;
+    -- Referencia de todas las etapas en que tiene clases con esta métrica, también si en una todas quedan ocultas:
+    -- es la media de todo el profesorado de la etapa y no depende del docente.
+    if not v_f.etapa = any(v_etapas) then
+      v_etapas := v_etapas || v_f.etapa;
+    end if;
+  end loop;
+
+  foreach v_e in array v_etapas loop
+    select privado.fila(jsonb_build_object('etapa', v_e), privado.motivo_minimo(x.n), x.n, x.datos)
+      into v_cmp
+    from privado.celdas(
+      array(select c.id from public.cuestionario c where c.curso_id = p_curso and c.estado = 'cerrada' and c.tipo = 'satisfaccion' and c.colectivo = 'alumnos' and c.etapa = v_e),
+      '{}', p_metrica) x;
+    v_comp := v_comp || jsonb_build_object(v_e, v_cmp);
+  end loop;
+  select privado.fila('{}', privado.motivo_minimo(x.n), x.n, x.datos)
+    into v_cmp
+  from privado.celdas(
+    array(select c.id from public.cuestionario c where c.curso_id = p_curso and c.estado = 'cerrada' and c.tipo = 'satisfaccion' and c.colectivo = 'alumnos'),
+    '{}', p_metrica) x;
+  -- 2. Fuera de la versión completa, el Colegio no sale si la métrica está en dos etapas (Colegio menos la propia daría
+  -- la otra). Con una sola, el Colegio es la propia etapa.
+  if v_completa or (select count(distinct c.etapa) from public.cuestionario c
+                    join public.pregunta_cuestionario pc on pc.cuestionario_id = c.id
+                    join public.pregunta p on p.id = pc.pregunta_id join public.bloque b on b.id = pc.bloque_id
+                    where c.curso_id = p_curso and c.estado = 'cerrada' and c.tipo = 'satisfaccion' and c.colectivo = 'alumnos'
+                      and case p_metrica ->> 'tipo' when 'pregunta' then p.codigo_diccionario = p_metrica ->> 'codigo'
+                                                    when 'bloque' then b.codigo = p_metrica ->> 'codigo' else true end) <> 2 then
+    v_comp := v_comp || jsonb_build_object('colegio', v_cmp);
+  end if;
+  -- 2. Fuera de la versión completa, de la comparación solo la media.
+  if not v_completa then
+    select coalesce(jsonb_object_agg(k, (select jsonb_object_agg(e.key, e.value) from jsonb_each(v) e
+                                        where e.key in ('clave', 'suprimido', 'motivo', 'media'))), '{}')
+      into v_comp from jsonb_each(v_comp) x(k, v);
+  end if;
+
+  if v_completa then
+    v_previo := current_setting('encuestas.version_docente', true);
+    perform set_config('encuestas.version_docente', 'on', true);
+    v_global_doc := privado.resultados_profesor(p_curso, p_docente, p_metrica, p_etapa) -> 'global';
+    perform set_config('encuestas.version_docente', coalesce(v_previo, ''), true);
+  end if;
+
+  return jsonb_build_object(
+    'docente', jsonb_build_object('id', v_docente.id, 'nombre', v_docente.nombre, 'apellidos', v_docente.apellidos,
+                                  'situacion', privado.situacion_docente(v_docente.id, p_curso)),
+    'metrica', p_metrica,
+    'celdas', v_celdas,
+    'global', case when v_visibles = 0
+      then jsonb_build_object('suprimido', true, 'motivo', 'sin_combinaciones_visibles')
+      else jsonb_build_object('suprimido', false,
+             'combinaciones', v_visibles,
+             'n_personas_por_asignatura', v_nper,
+             'n_valoraciones', v_nval,
+             'media', case when v_nval > 0 then v_suma / v_nval end)
+           || case when v_menos5 > 0 then jsonb_build_object('menos_de_5', v_menos5) else '{}'::jsonb end
+    end,
+    'combinaciones_excluidas', v_excluidas,
+    'compartidas', v_compartidas,
+    'comparacion', v_comp
+  ) || case when v_completa then jsonb_build_object('global_docente', v_global_doc) else '{}'::jsonb end;
+end $function$;
+CREATE OR REPLACE FUNCTION privado.informe_tutoria(p_curso text, p_grupo integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_curso  smallint := (select id from public.curso where nombre = p_curso);
+  v_g      public.grupo;
+  v_tutor  public.persona_responsable;
+  v_cuest  text;
+  v_preg   jsonb := '[]';
+  v_ref    jsonb := '[]';
+  v_col    text;
+  p        record;
+begin
+  select * into v_g from public.grupo where id = p_grupo and curso_id = v_curso;
+  if v_g.id is null then
+    raise exception 'Grupo no encontrado' using errcode = 'P0002';
+  end if;
+  select pr.* into v_tutor from public.tutoria t join public.persona_responsable pr on pr.id = t.persona_id
+  where t.curso_id = v_curso and t.grupo_id = p_grupo;
+  v_cuest := privado.cuestionario_grupo(p_grupo);
+
+  if v_cuest is not null then
+    for p in
+      select q.codigo_diccionario, q.texto_es
+      from public.tutoria_pregunta tp join public.pregunta q on q.id = tp.pregunta_id
+      where tp.curso_id = v_curso and tp.ambito = 'grupo'
+        and exists (select 1 from public.pregunta_cuestionario pc join public.cuestionario c on c.id = pc.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+                    where pc.pregunta_id = tp.pregunta_id and c.curso_id = v_curso and c.codigo = v_cuest)
+      order by tp.orden, q.codigo_diccionario
+    loop
+      v_preg := v_preg || jsonb_build_object('codigo', p.codigo_diccionario, 'texto', p.texto_es,
+        'grupo', public.resultados(jsonb_build_object('curso', p_curso, 'colectivo', 'alumnos', 'cuestionario', v_cuest, 'grupo', v_g.nombre),
+                                   jsonb_build_object('tipo', 'pregunta', 'codigo', p.codigo_diccionario)) -> 'total',
+        'etapa', public.resultados(jsonb_build_object('curso', p_curso, 'colectivo', 'alumnos', 'etapa', v_g.etapa),
+                                   jsonb_build_object('tipo', 'pregunta', 'codigo', p.codigo_diccionario)) -> 'total');
+    end loop;
+  end if;
+
+  for p in
+    select q.id, q.codigo_diccionario, q.texto_es
+    from public.tutoria_pregunta tp join public.pregunta q on q.id = tp.pregunta_id
+    where tp.curso_id = v_curso and tp.ambito = 'colegio'
+    order by tp.orden, q.codigo_diccionario
+  loop
+    v_col := privado.colectivo_pregunta(v_curso, p.id);
+    continue when v_col is null or v_col = 'alumnos';
+    v_ref := v_ref || jsonb_build_object('codigo', p.codigo_diccionario, 'texto', p.texto_es, 'colectivo', v_col,
+      'total', public.resultados(jsonb_build_object('curso', p_curso, 'colectivo', v_col),
+                                 jsonb_build_object('tipo', 'pregunta', 'codigo', p.codigo_diccionario)) -> 'total');
+  end loop;
+
+  return jsonb_build_object(
+    'grupo', jsonb_build_object('id', v_g.id, 'nombre', v_g.nombre, 'etapa', v_g.etapa, 'cuestionario', v_cuest),
+    'tutor', case when v_tutor.id is not null
+                  then jsonb_build_object('id', v_tutor.id, 'nombre', v_tutor.nombre, 'apellidos', v_tutor.apellidos) end,
+    'preguntas', v_preg,
+    'colegio', v_ref,
+    'version', case when privado.ve_menos_de_5() then 'completa' else 'tutor' end);
+end $function$;
+CREATE OR REPLACE FUNCTION privado.informe_servicio(p_curso text, p_servicio integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_curso  smallint := (select id from public.curso where nombre = p_curso);
+  v_s      public.servicio;
+  v_resp   public.persona_responsable;
+  v_cols   jsonb := '[]';
+  v_preg   jsonb;
+  v_r      jsonb;
+  v_ref    jsonb;
+  v_col    text;
+  p        record;
+begin
+  select * into v_s from public.servicio where id = p_servicio and curso_id = v_curso;
+  if v_s.id is null then
+    raise exception 'Servicio no encontrado' using errcode = 'P0002';
+  end if;
+  select pr.* into v_resp from public.responsable_servicio rs join public.persona_responsable pr on pr.id = rs.persona_id
+  where rs.servicio_id = p_servicio;
+
+  foreach v_col in array array['alumnos', 'familias', 'personal'] loop
+    v_preg := '[]';
+    for p in
+      select q.codigo_diccionario, q.texto_es, sp.principal
+      from public.servicio_pregunta sp join public.pregunta q on q.id = sp.pregunta_id
+      where sp.servicio_id = p_servicio
+        and exists (select 1 from public.pregunta_cuestionario pc join public.cuestionario c on c.id = pc.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+                    where pc.pregunta_id = q.id and c.curso_id = v_curso and c.colectivo = v_col)
+      order by sp.principal desc, sp.orden, q.codigo_diccionario
+    loop
+      v_r := public.resultados(jsonb_build_object('curso', p_curso, 'colectivo', v_col),
+                               jsonb_build_object('tipo', 'pregunta', 'codigo', p.codigo_diccionario),
+                               case when v_col = 'personal' then '{}'::text[] else '{etapa}'::text[] end);
+      v_preg := v_preg || jsonb_build_object('codigo', p.codigo_diccionario, 'texto', p.texto_es, 'principal', p.principal,
+        'total', v_r -> 'total',
+        -- Las respuestas sin etapa no son una parte que se enseñe (§5 punto 6): cuentan en el total y en la supresión.
+        'etapas', coalesce((select jsonb_agg(x order by array_position(array['infantil', 'primaria', 'pai', 'bachillerato'], x -> 'clave' ->> 'etapa'))
+                            from jsonb_array_elements(v_r -> 'partes') x where x -> 'clave' ->> 'etapa' <> '(sin dato)'), '[]'));
+    end loop;
+    continue when jsonb_array_length(v_preg) = 0;
+    v_ref := null;
+    if exists (select 1 from public.bloque b join public.cuestionario c on c.id = b.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+               where c.curso_id = v_curso and c.colectivo = v_col and b.codigo = 'servicios') then
+      v_ref := public.resultados(jsonb_build_object('curso', p_curso, 'colectivo', v_col), '{"tipo": "bloque", "codigo": "servicios"}') -> 'total';
+    end if;
+    v_cols := v_cols || jsonb_build_object('colectivo', v_col, 'preguntas', v_preg, 'servicios', v_ref);
+  end loop;
+
+  return jsonb_build_object(
+    'servicio', jsonb_build_object('id', v_s.id, 'codigo', v_s.codigo, 'nombre', v_s.nombre),
+    'responsable', case when v_resp.id is not null
+                        then jsonb_build_object('id', v_resp.id, 'nombre', v_resp.nombre, 'apellidos', v_resp.apellidos) end,
+    'colectivos', v_cols,
+    'version', case when privado.ve_menos_de_5() then 'completa' else 'responsable' end);
+end $function$;
+CREATE OR REPLACE FUNCTION privado.atribucion_visible(p_docente integer, p_curso smallint, p_etapa text, p_cuest text DEFAULT NULL::text, p_asig text DEFAULT NULL::text, p_grupo text DEFAULT NULL::text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1
+    from privado.respuesta_docente rd
+    join privado.respuesta r on r.id = rd.respuesta_id
+    join public.cuestionario c on c.id = r.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+    join public.asignatura a on a.id = rd.asignatura_id
+    left join public.grupo g on g.id = r.grupo_id
+    where rd.docente_id = p_docente and c.curso_id = p_curso
+      and (p_etapa is null or c.etapa = p_etapa)
+      and (p_cuest is null or c.codigo = p_cuest)
+      and (p_asig is null or a.nombre = p_asig)
+      and (p_grupo is null or g.nombre = p_grupo)
+    group by c.id, rd.asignatura_id,
+             case when exists (select 1 from public.asignacion_docente ad join public.grupo g2 on g2.id = ad.grupo_id
+                               where ad.curso_id = p_curso and ad.asignatura_id = rd.asignatura_id and g2.etapa = c.etapa)
+                  then r.grupo_id end
+    having count(distinct r.id) >= privado.minimo());
+$function$;
+CREATE OR REPLACE FUNCTION privado.tiene_informe(p_curso smallint, p_docente integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.asignacion_docente ad
+    join public.grupo g on g.id = ad.grupo_id
+    join privado.respuesta r on r.grupo_id = g.id
+    join public.cuestionario c on c.id = r.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion' and c.colectivo = 'alumnos' and c.etapa = g.etapa
+    where ad.curso_id = p_curso and ad.docente_id = p_docente)
+  or exists (
+    select 1 from privado.respuesta_docente rd join privado.respuesta r on r.id = rd.respuesta_id
+    join public.cuestionario c on c.id = r.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+    where c.curso_id = p_curso and rd.docente_id = p_docente);
+$function$;
+CREATE OR REPLACE FUNCTION public.listar_servicios(p_curso text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_perfil public.usuario_perfil := permisos.exigir();
+  v_curso  smallint := (select id from public.curso where nombre = p_curso);
+begin
+  if not permisos.ve_todo() then
+    raise exception 'Sin acceso a los informes de servicios' using errcode = '42501';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', s.id, 'codigo', s.codigo, 'nombre', s.nombre,
+             'colectivos', (select coalesce(jsonb_agg(distinct c.colectivo), '[]')
+                            from public.servicio_pregunta sp join public.pregunta_cuestionario pc on pc.pregunta_id = sp.pregunta_id
+                            join public.cuestionario c on c.id = pc.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+                            where sp.servicio_id = s.id and c.curso_id = v_curso),
+             'responsable', case when pr.id is not null then jsonb_strip_nulls(jsonb_build_object('id', pr.id, 'nombre', pr.nombre,
+               'apellidos', pr.apellidos, 'correo', case when v_perfil.rol = 'administrador' then pr.correo end)) end)
+           order by s.orden, s.nombre)
+    from public.servicio s
+    left join public.responsable_servicio rs on rs.servicio_id = s.id
+    left join public.persona_responsable pr on pr.id = rs.persona_id
+    where s.curso_id = v_curso
+  ), '[]');
+end $function$;
+CREATE OR REPLACE FUNCTION public.profesores_de_clase(p_curso text, p_filtro jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_perfil public.usuario_perfil := permisos.exigir();
+  v_cuest  text := p_filtro ->> 'cuestionario';
+  v_asig   text := p_filtro ->> 'asignatura';
+  v_grupo  text := p_filtro ->> 'grupo';
+begin
+  if v_cuest is null or v_asig is null then
+    raise exception 'Faltan el cuestionario y la asignatura' using errcode = '22023';
+  end if;
+  return coalesce((
+    select jsonb_agg(distinct pr.id order by pr.id)
+    from public.persona_responsable pr
+    where exists (
+        -- Asignación: da la asignatura en un grupo con respuestas de ese cuestionario.
+        select 1 from public.asignacion_docente ad
+        join public.curso cu on cu.id = ad.curso_id
+        join public.grupo g on g.id = ad.grupo_id
+        join public.asignatura a on a.id = ad.asignatura_id
+        where ad.docente_id = pr.id and cu.nombre = p_curso and a.nombre = v_asig
+          and (v_grupo is null or g.nombre = v_grupo)
+          and (v_perfil.rol <> 'coordinacion' or g.etapa = v_perfil.etapa)
+          and exists (select 1 from privado.respuesta r join public.cuestionario c on c.id = r.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+                      where r.grupo_id = g.id and c.codigo = v_cuest and c.curso_id = cu.id))
+      -- Atribución: el alumnado de ese cuestionario escribió su nombre para esa asignatura (al menos el mínimo).
+      or privado.atribucion_visible(pr.id, (select id from public.curso where nombre = p_curso),
+                                    case when v_perfil.rol = 'coordinacion' then v_perfil.etapa end, v_cuest, v_asig, v_grupo)
+  ), '[]');
+end $function$;
+CREATE OR REPLACE FUNCTION privado.destinatarios(p_curso smallint, p_seleccion jsonb, p_correo_prueba text)
+ RETURNS TABLE(clave text, persona_id integer, tipo text, tramo text, grupo_id integer, servicio_id integer, informe text, nombre text, apellidos text, departamento text, correo text, destinatario text, aviso text, ya_enviado timestamp with time zone)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_modo     text := (select modo from privado.configuracion_envio);
+  v_prueba   text := nullif(lower(btrim(coalesce(p_correo_prueba, ''))), '');
+  v_sel      jsonb := coalesce(p_seleccion, '{}');
+  v_informes text[];
+  v_filtro   jsonb;
+  v_ftipo    text;
+  v_valores  text[];
+  v_validos  text[];
+  v_docentes integer[] := '{}';
+begin
+  if v_prueba is not null and not privado.correo_niage(v_prueba) then
+    raise exception 'El correo de prueba tiene que ser de Niage (@niage.es o @niage.eu)' using errcode = '22023';
+  end if;
+  if v_modo = 'pruebas' and v_prueba is null then
+    raise exception 'Envío en modo de pruebas: indica un correo de Niage. No se envía nada al profesorado.' using errcode = '22023';
+  end if;
+
+  if v_sel ? 'informe' then
+    v_informes := array[v_sel ->> 'informe'];
+    v_filtro := coalesce(v_sel -> 'filtro', '{"tipo": "todos"}');
+  elsif v_sel ->> 'tipo' = 'jefaturas' then
+    v_informes := array['jefatura_departamento', 'jefatura_equipo'];
+    v_filtro := case when jsonb_array_length(coalesce(v_sel -> 'valores', '[]')) > 0
+                     then jsonb_build_object('tipo', 'persona', 'valores', v_sel -> 'valores') else '{"tipo": "todos"}' end;
+  else
+    v_informes := array['profesor'];
+    v_filtro := v_sel;
+  end if;
+  v_ftipo := coalesce(v_filtro ->> 'tipo', 'todos');
+  v_valores := array(select jsonb_array_elements_text(coalesce(v_filtro -> 'valores', '[]')));
+
+  if cardinality(v_informes) = 1 then
+    v_validos := case v_informes[1]
+      when 'profesor' then array['todos', 'docente', 'departamento', 'etapa', 'tramo']
+      when 'jefatura_departamento' then array['todos', 'persona']
+      when 'jefatura_equipo' then array['todos', 'persona', 'tramo']
+      when 'tutoria' then array['todos', 'etapa', 'grupo', 'persona']
+      when 'servicio' then array['todos', 'servicio'] end;
+    if v_validos is null then
+      raise exception 'Tipo de informe no válido' using errcode = '22023';
+    end if;
+    if not v_ftipo = any(v_validos) then
+      raise exception 'Selección no válida' using errcode = '22023';
+    end if;
+  end if;
+  if v_ftipo <> 'todos' and cardinality(v_valores) = 0 then
+    raise exception 'Elige al menos un valor' using errcode = '22023';
+  end if;
+  if 'profesor' = any(v_informes) then
+    v_docentes := array(select s.docente_id from privado.docentes_seleccion(p_curso, v_filtro) s);
+  end if;
+
+  return query
+  with filas as (
+    select s.docente_id as pid, 'profesor'::text as tipo, null::text as tramo, null::integer as gid, null::integer as sid,
+           null::text as informe, not privado.tiene_informe(p_curso, s.docente_id) as sin_informe, 0 as ord
+    from unnest(v_docentes) s(docente_id)
+    union all
+    select ca.persona_id, 'jefatura_departamento', null, null, null, string_agg(ca.ambito, ', ' order by ca.ambito), false, 0
+    from public.cargo ca
+    where 'jefatura_departamento' = any(v_informes) and ca.curso_id = p_curso and ca.tipo = 'jefe_departamento'
+      and (v_ftipo = 'todos' or ca.persona_id::text = any(v_valores))
+    group by ca.persona_id
+    union all
+    select ca.persona_id, 'jefatura_equipo', ca.ambito, null, null, ca.ambito, false,
+           array_position(array['infantil', 'y1_y5', 'y6_y9', 'y10_y12'], ca.ambito)
+    from public.cargo ca
+    where 'jefatura_equipo' = any(v_informes) and ca.curso_id = p_curso and ca.tipo = 'jefe_equipo'
+      and (v_ftipo = 'todos' or (v_ftipo = 'persona' and ca.persona_id::text = any(v_valores))
+           or (v_ftipo = 'tramo' and ca.ambito = any(v_valores)))
+    union all
+    select t.persona_id, 'tutoria', null, g.id, null, g.nombre,
+           not exists (select 1 from privado.respuesta r join public.cuestionario c on c.id = r.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion'
+                       where r.grupo_id = g.id and c.colectivo = 'alumnos'),
+           array_position(array['infantil', 'primaria', 'pai', 'bachillerato'], g.etapa) * 100
+             + coalesce(nullif(regexp_replace(g.nivel, '\D', '', 'g'), '')::integer, 0)
+    from public.grupo g
+    left join public.tutoria t on t.grupo_id = g.id and t.curso_id = p_curso
+    where 'tutoria' = any(v_informes) and g.curso_id = p_curso
+      and (t.persona_id is not null or exists (select 1 from privado.respuesta r where r.grupo_id = g.id))
+      and (v_ftipo = 'todos' or (v_ftipo = 'etapa' and g.etapa = any(v_valores)) or (v_ftipo = 'grupo' and g.id::text = any(v_valores))
+           or (v_ftipo = 'persona' and t.persona_id::text = any(v_valores)))
+    union all
+    select rs.persona_id, 'servicio', null, null, s.id, s.nombre, false, s.orden::integer
+    from public.servicio s
+    left join public.responsable_servicio rs on rs.servicio_id = s.id
+    where 'servicio' = any(v_informes) and s.curso_id = p_curso
+      and (v_ftipo = 'todos' or s.id::text = any(v_valores))
+  )
+  select concat_ws(':', f.tipo, coalesce(f.pid::text, '-'), coalesce(f.tramo, ''), coalesce(f.gid::text, ''), coalesce(f.sid::text, '')),
+         f.pid, f.tipo, f.tramo, f.gid, f.sid, f.informe, pr.nombre, pr.apellidos, dep.nombre, pr.correo,
+         case when f.pid is null then null when v_prueba is not null then v_prueba else lower(btrim(pr.correo)) end,
+         case when f.pid is null then 'sin_destinatario'
+              when f.sin_informe then 'sin_resultados'
+              when v_prueba is null and coalesce(btrim(pr.correo), '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then 'sin_correo' end,
+         (select max(e.enviado) from privado.enlace_informe e
+          where e.curso_id = p_curso and e.tipo = f.tipo and e.persona_id = f.pid and e.tramo is not distinct from f.tramo
+            and e.grupo_id is not distinct from f.gid and e.servicio_id is not distinct from f.sid
+            and e.anulado is null and e.enviado is not null and e.prueba = (v_prueba is not null))
+  from filas f
+  left join public.persona_responsable pr on pr.id = f.pid
+  left join public.departamento dep on dep.id = privado.departamento_docente(pr.id, p_curso)
+  order by array_position(array['profesor', 'jefatura_departamento', 'jefatura_equipo', 'tutoria', 'servicio'], f.tipo),
+           case when f.tipo in ('tutoria', 'servicio') then null else pr.apellidos end,
+           case when f.tipo in ('tutoria', 'servicio') then null else pr.nombre end,
+           f.ord, f.informe;
+end $function$;
+CREATE OR REPLACE FUNCTION privado.docentes_seleccion(p_curso smallint, p_sel jsonb)
+ RETURNS TABLE(docente_id integer)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_tipo    text := p_sel ->> 'tipo';
+  v_valores text[] := array(select jsonb_array_elements_text(coalesce(p_sel -> 'valores', '[]')));
+begin
+  if v_tipo = 'jefaturas' then
+    return;
+  end if;
+  if v_tipo is null or v_tipo not in ('docente', 'departamento', 'etapa', 'tramo', 'todos') then
+    raise exception 'Selección no válida' using errcode = '22023';
+  end if;
+  if v_tipo <> 'todos' and cardinality(v_valores) = 0 then
+    raise exception 'Elige al menos un valor' using errcode = '22023';
+  end if;
+  return query
+  with docentes as (
+    select distinct ad.docente_id, g.etapa, g.nivel
+    from public.asignacion_docente ad join public.grupo g on g.id = ad.grupo_id
+    where ad.curso_id = p_curso
+    union
+    select distinct rd.docente_id, c.etapa, g.nivel
+    from privado.respuesta_docente rd join privado.respuesta r on r.id = rd.respuesta_id
+    join public.cuestionario c on c.id = r.cuestionario_id and c.estado = 'cerrada' and c.tipo = 'satisfaccion' left join public.grupo g on g.id = r.grupo_id
+    where c.curso_id = p_curso
+  )
+  select distinct d.docente_id
+  from docentes d
+  join public.persona_responsable pr on pr.id = d.docente_id
+  left join public.departamento dep on dep.id = privado.departamento_docente(pr.id, p_curso)
+  where case v_tipo
+    when 'todos' then true
+    when 'docente' then d.docente_id::text = any(v_valores)
+    when 'departamento' then dep.nombre = any(v_valores)
+    when 'etapa' then d.etapa = any(v_valores)
+    else (case when d.nivel ~ '^Y([1-5])$' then 'y1_y5' when d.nivel ~ '^Y([6-9])$' then 'y6_y9'
+               when d.nivel ~ '^Y1[0-2]$' then 'y10_y12' end) = any(v_valores)
+  end;
+end $function$;
+
+-- informe_enlace: departamento del curso en el encabezado del informe.
+CREATE OR REPLACE FUNCTION public.informe_enlace(p_token text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_e       privado.enlace_informe;
+  v_pr      public.persona_responsable;
+  v_dep     text;
+  v_curso   text;
+  v_informe jsonb;
+begin
+  if privado.enlace_limitado() then
+    return jsonb_build_object('estado', 'limitado');
+  end if;
+  v_e := privado.enlace_valido(p_token);
+  if v_e.id is null then
+    perform privado.fallo_enlace('no_valido');
+    return jsonb_build_object('estado', 'no_valido');
+  end if;
+  if v_e.caduca < now() then
+    return jsonb_build_object('estado', 'caducado', 'caduca', v_e.caduca);
+  end if;
+  select * into v_pr from public.persona_responsable where id = v_e.persona_id;
+  select d.nombre into v_dep from public.departamento d where d.id = privado.departamento_docente(v_pr.id, v_e.curso_id);
+  select nombre into v_curso from public.curso where id = v_e.curso_id;
+  insert into privado.apertura_enlace (enlace_id, tipo) values (v_e.id, 'apertura');
+  insert into public.registro_actividad (usuario_id, accion, detalle)
+    values (null, 'apertura_enlace', jsonb_build_object('enlace', v_e.id::text, 'persona', v_pr.id, 'informe', v_e.tipo,
+            'nombre', v_pr.nombre || ' ' || v_pr.apellidos, 'prueba', v_e.prueba));
+  -- Siempre con el mínimo de 5: sin sesión no hay criterio de Dirección, y además se fuerza.
+  perform set_config('encuestas.version_docente', 'on', true);
+  perform set_config('encuestas.enlace', 'on', true);
+  v_informe := case v_e.tipo
+    when 'profesor' then privado.informe_profesor(v_e.curso_id, v_e.persona_id, null)
+    when 'jefatura_departamento' then privado.informe_jefatura_departamento(v_curso, v_e.persona_id) || '{"version": "jefatura"}'
+    when 'jefatura_equipo' then privado.informe_jefatura_equipo(v_curso, array[v_e.tramo], true) || '{"version": "jefatura"}'
+    when 'tutoria' then privado.informe_tutoria(v_curso, v_e.grupo_id)
+    else privado.informe_servicio(v_curso, v_e.servicio_id) end;
+  perform set_config('encuestas.enlace', '', true);
+  return jsonb_build_object('estado', 'ok', 'caduca', v_e.caduca, 'curso', v_curso, 'tipo', v_e.tipo,
+    'profesor', jsonb_build_object('nombre', v_pr.nombre, 'apellidos', v_pr.apellidos, 'departamento', v_dep),
+    'informe', v_informe);
+end $function$;
+
+-- Respuestas abiertas: solo de encuestas cerradas (de cualquier tipo: también las preguntas de texto libre de la Fase 2).
+CREATE OR REPLACE FUNCTION public.abiertas(p_filtro jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_perfil  public.usuario_perfil := privado.exigir_abiertas();
+  v_f       jsonb := coalesce(p_filtro, '{}');
+  v_col     text := v_f ->> 'colectivo';
+  v_curso   smallint := (select id from public.curso where nombre = v_f ->> 'curso');
+  v_validos text[];
+  v_resp    jsonb;
+  v_preg    jsonb;
+  v_n       integer;
+  k         text;
+begin
+  if v_curso is null then
+    raise exception 'Curso no encontrado' using errcode = 'P0002';
+  end if;
+  if v_col is null or v_col not in ('alumnos', 'familias', 'personal') then
+    raise exception 'Colectivo no válido' using errcode = '22023';
+  end if;
+  if coalesce(v_f ->> 'pregunta', '') !~ '^[a-z_]+$' then
+    raise exception 'Pregunta no válida' using errcode = '22023';
+  end if;
+  v_validos := case v_col
+    when 'alumnos' then array['curso', 'colectivo', 'pregunta', 'etapa', 'cuestionario', 'grupo']
+    when 'familias' then array['curso', 'colectivo', 'pregunta', 'etapa']
+    else array['curso', 'colectivo', 'pregunta', 'docente', 'antiguedad'] end;
+  for k in select jsonb_object_keys(v_f) loop
+    if not k = any(v_validos) then
+      raise exception 'Filtro no válido para %: %', v_col, k using errcode = '22023';
+    end if;
+  end loop;
+  if v_f ? 'docente' and v_f ? 'antiguedad' then
+    raise exception 'Los filtros de personal no se combinan: usa uno a la vez' using errcode = '22023';
+  end if;
+  if v_f ? 'docente' and jsonb_typeof(v_f -> 'docente') <> 'boolean' then
+    raise exception 'Filtro docente no válido' using errcode = '22023';
+  end if;
+
+  select jsonb_agg(jsonb_build_object('cuestionario', c.codigo, 'cuestionario_titulo', c.titulo, 'texto', pa.texto, 'nota', pa.nota)
+                   order by c.id)
+    into v_preg
+  from public.pregunta_abierta pa
+  join public.cuestionario c on c.id = pa.cuestionario_id and c.estado = 'cerrada'
+  where c.curso_id = v_curso and c.colectivo = v_col and pa.codigo = v_f ->> 'pregunta'
+    and (not v_f ? 'etapa' or v_col <> 'alumnos' or c.etapa = v_f ->> 'etapa')
+    and (not v_f ? 'cuestionario' or c.codigo = v_f ->> 'cuestionario');
+  if v_preg is null then
+    raise exception 'No hay respuestas abiertas para este filtro' using errcode = 'P0002';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object('texto', ra.texto, 'cuestionario', c.codigo) order by ra.id), '[]'), count(*)
+    into v_resp, v_n
+  from privado.respuesta_abierta ra
+  join public.pregunta_abierta pa on pa.id = ra.pregunta_id
+  join public.cuestionario c on c.id = pa.cuestionario_id and c.estado = 'cerrada'
+  left join public.grupo g on g.id = ra.grupo_id
+  where c.curso_id = v_curso and c.colectivo = v_col and pa.codigo = v_f ->> 'pregunta'
+    and (not v_f ? 'cuestionario' or c.codigo = v_f ->> 'cuestionario')
+    and (not v_f ? 'etapa' or (case when v_col = 'alumnos' then c.etapa = v_f ->> 'etapa' else v_f ->> 'etapa' = any(ra.etapas) end))
+    and (not v_f ? 'grupo' or g.nombre = v_f ->> 'grupo')
+    and (not v_f ? 'docente' or ra.docente = (v_f ->> 'docente')::boolean)
+    and (not v_f ? 'antiguedad' or ra.antiguedad = v_f ->> 'antiguedad');
+
+  perform privado.registrar('abiertas_consulta', jsonb_build_object('filtro', v_f - 'curso', 'curso', v_f ->> 'curso', 'n', v_n));
+  return jsonb_build_object('preguntas', v_preg, 'n', v_n, 'respuestas', v_resp);
+end $function$;
+CREATE OR REPLACE FUNCTION public.abiertas_grupos(p_curso text, p_cuestionario text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform privado.exigir_abiertas();
+  return coalesce((
+    select jsonb_agg(distinct g.nombre order by g.nombre)
+    from privado.respuesta_abierta ra
+    join public.pregunta_abierta pa on pa.id = ra.pregunta_id
+    join public.cuestionario c on c.id = pa.cuestionario_id and c.estado = 'cerrada'
+    join public.curso cu on cu.id = c.curso_id
+    join public.grupo g on g.id = ra.grupo_id
+    where cu.nombre = p_curso and c.codigo = p_cuestionario), '[]');
+end $function$;
+CREATE OR REPLACE FUNCTION public.abiertas_preguntas(p_curso text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform privado.exigir_abiertas();
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'id', pa.id, 'colectivo', c.colectivo, 'cuestionario', c.codigo, 'cuestionario_titulo', c.titulo, 'etapa', c.etapa,
+             'codigo', pa.codigo, 'texto', pa.texto, 'nota', pa.nota,
+             'n', (select count(*) from privado.respuesta_abierta ra where ra.pregunta_id = pa.id))
+           order by c.colectivo, c.id, pa.orden)
+    from public.pregunta_abierta pa
+    join public.cuestionario c on c.id = pa.cuestionario_id and c.estado = 'cerrada'
+    join public.curso cu on cu.id = c.curso_id
+    where cu.nombre = p_curso), '[]');
+end $function$;
+
+-- La informe_profesor de 3 parámetros de fase2 hacía ambigua la llamada con la de main (4 parámetros con valores por defecto).
+drop function if exists public.informe_profesor(text, integer, boolean);
