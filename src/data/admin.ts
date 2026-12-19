@@ -51,8 +51,8 @@ export async function registro(limite = 200): Promise<EntradaRegistro[]> {
   return data as EntradaRegistro[];
 }
 
-async function funcion(cuerpo: Record<string, unknown>): Promise<void> {
-  const { error } = await supabase.functions.invoke("admin-usuarios", { body: cuerpo });
+async function funcion<T = unknown>(cuerpo: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("admin-usuarios", { body: cuerpo });
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const respuesta = await error.context.json().catch(() => ({}));
@@ -60,9 +60,22 @@ async function funcion(cuerpo: Record<string, unknown>): Promise<void> {
     }
     throw new Error("No se ha podido contactar con el servidor");
   }
+  return data as T;
 }
 
-export const invitar = (nombre: string, correo: string, rol: Rol, etapa: string | null) =>
-  funcion({ accion: "invitar", nombre, correo, rol, etapa });
+export const invitar = async (nombre: string, correo: string, rol: Rol, etapa: string | null) => {
+  await funcion({ accion: "invitar", nombre, correo, rol, etapa });
+};
 
-export const reenviarInvitacion = (id: string) => funcion({ accion: "reenviar", id });
+export const reenviarInvitacion = async (id: string) => { await funcion({ accion: "reenviar", id }); };
+
+/** Restablece el doble factor de otra persona (nunca el propio: lo comprueba el servidor), cierra sus sesiones y la avisa
+ *  por correo. `aviso`: si el correo salió. */
+export const restablecerDobleFactor = (id: string) => funcion<{ id: string; aviso: boolean }>({ accion: "restablecer_mfa", id });
+
+/** Administradores activos: la pantalla avisa si son menos de dos (no habría quién restableciera el doble factor). */
+export async function adminsActivos(): Promise<number> {
+  const { data, error } = await supabase.rpc("admin_admins_activos");
+  if (error) throw error;
+  return data as number;
+}

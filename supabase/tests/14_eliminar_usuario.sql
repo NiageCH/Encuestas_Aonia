@@ -2,7 +2,7 @@
 -- administrador, y el registro de actividad conserva las acciones pasadas con el nombre y el correo.
 begin;
 \ir fixtures/datos_ejemplo.psql
-select plan(24);
+select plan(25);
 
 -- Historial previo de Dirección y una invitación pendiente de Coord PAI
 insert into public.registro_actividad (usuario_id, accion, detalle, fecha) values
@@ -85,12 +85,22 @@ select is((select detalle ->> 'nombre' from public.registro_actividad where acci
 select is((select (detalle ->> 'correo') || ' por ' || coalesce(usuario_id::text, '?') from public.registro_actividad where accion = 'invitacion' and detalle ->> 'usuario' = '00000000-0000-0000-0000-00000000000c'),
   'coord.pai@ejemplo.test por 00000000-0000-0000-0000-00000000000a', '«Admin invitó a Coord PAI»: tras eliminar a Coord PAI, conserva su nombre y correo, y el autor sigue siendo Admin');
 
--- Último administrador activo: con otro administrador, se puede eliminar; la regla protege al que queda
-insert into auth.users (id, email, aud, role) values ('00000000-0000-0000-0000-0000000000aa', 'admin2@ejemplo.test', 'authenticated', 'authenticated');
+-- Administradores activos: desde la Fase 2 (18/12/2026) tienen que quedar al menos dos, para que uno pueda restablecer el
+-- doble factor del otro (38_fase2_seguridad_cuentas.sql). Con dos, no se elimina a ninguno; con tres, a uno sí.
+reset role; set local role postgres;
+-- Solo cuentan los administradores de la prueba: la base local puede tener otros (usuarios de prueba de preparar_local.sh).
+update public.usuario_perfil set activo = false where rol = 'administrador' and id <> '00000000-0000-0000-0000-00000000000a';
+insert into auth.users (id, email, aud, role) values ('00000000-0000-0000-0000-0000000000aa', 'admin2@ejemplo.test', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000ab', 'admin3@ejemplo.test', 'authenticated', 'authenticated');
 insert into public.usuario_perfil (id, nombre, rol, activo) values ('00000000-0000-0000-0000-0000000000aa', 'Admin 2', 'administrador', true);
 select pg_temp.como('admin', 'aal2'); set local role authenticated;
+select throws_ok($$ select public.admin_eliminar_usuario('00000000-0000-0000-0000-0000000000aa', 'admin2@ejemplo.test') $$,
+  '23514', null, 'con dos administradores activos, no se puede eliminar a ninguno');
+reset role; set local role postgres;
+insert into public.usuario_perfil (id, nombre, rol, activo) values ('00000000-0000-0000-0000-0000000000ab', 'Admin 3', 'administrador', true);
+select pg_temp.como('admin', 'aal2'); set local role authenticated;
 select lives_ok($$ select public.admin_eliminar_usuario('00000000-0000-0000-0000-0000000000aa', 'admin2@ejemplo.test') $$,
-  'con dos administradores activos, uno puede eliminar al otro (y el que queda no puede eliminarse a sí mismo)');
+  'con tres, uno puede eliminar a otro (y quedan dos)');
 
 select * from finish();
 rollback;

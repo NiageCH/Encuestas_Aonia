@@ -483,6 +483,19 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
+## Fase 2: restablecer el doble factor y dos cuentas de administración (rama `integracion`, 19/12/2026)
+
+- Accesos: «Restablecer doble factor» en cada persona que lo tenga (nunca el propio). Borra sus factores, cierra todas sus
+  sesiones, le avisa por correo (decisión del 17/12/2026) y anota en el registro el restablecimiento y si el aviso salió. Las
+  comprobaciones están en la base de datos (`admin_restablecer_doble_factor`, migración 70): solo administración con su
+  doble factor. El correo sale por la Edge Function `admin-usuarios` con el mismo servidor de correo que `enviar-informes`.
+- Al menos dos cuentas de administración activas: con dos, no se puede desactivar, quitar el rol ni eliminar a ninguna (si
+  no, nadie podría restablecer el doble factor de la que queda). Dar de alta siempre se puede. La pantalla avisa mientras
+  haya menos de dos. Antes de publicar, comprobar que en la nube haya al menos dos activas (la regla no impide publicar, pero mientras haya una sola no se podría restablecer su doble factor).
+- Tests: `38_fase2_seguridad_cuentas.sql` (22) y `14_eliminar_usuario.sql` adaptado; de punta a punta,
+  `supabase/scripts/probar_restablecer_mfa_local.py` (función servida en local y correo en el buzón de pruebas).
+- Batería: 1080 pgTAP, 139 web, 12 ETL, verificación con 0 diferencias, validación sin diferencias.
+
 ## Verificación contra la nube sin colgarse (rama `verificacion-reintentos`, 18/12/2026)
 
 El 17/12/2026, en el paso 6 de §13 (DESPLIEGUE.md), la verificación y la validación contra la nube se quedaron colgadas varias

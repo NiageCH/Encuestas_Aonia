@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { Migas } from "../componentes/Marco";
 import {
-  actualizarUsuario, eliminarUsuario, invitar, reenviarInvitacion, registro as cargarRegistro, usuarios as cargarUsuarios,
+  actualizarUsuario, adminsActivos, eliminarUsuario, invitar, reenviarInvitacion, restablecerDobleFactor, registro as cargarRegistro, usuarios as cargarUsuarios,
   type EntradaRegistro, type Usuario,
 } from "../data/admin";
 import { accesoMicrosoft, type Perfil, type Rol } from "../data/sesion";
@@ -18,14 +18,16 @@ const ETAPAS = ["infantil", "primaria", "pai", "bachillerato"] as const;
 
 export function Usuarios({ perfil, descargas }: { perfil: Perfil; descargas: boolean }) {
   const [lista, setLista] = useState<Usuario[] | null>(null);
+  const [nAdmins, setNAdmins] = useState<number | null>(null);
   const [actividad, setActividad] = useState<EntradaRegistro[] | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function recargar() {
     try {
-      const [u, r] = await Promise.all([cargarUsuarios(), cargarRegistro(100)]);
+      const [u, r, n] = await Promise.all([cargarUsuarios(), cargarRegistro(100), adminsActivos()]);
       setLista(u);
+      setNAdmins(n);
       setActividad(r);
     } catch {
       setError(t.error_datos);
@@ -33,12 +35,13 @@ export function Usuarios({ perfil, descargas }: { perfil: Perfil; descargas: boo
   }
   useEffect(() => { recargar(); }, []);
 
-  async function accion(fn: () => Promise<void>, ok: string) {
+  /** `fn` puede devolver otro mensaje de éxito (por ejemplo, con un aviso parcial). */
+  async function accion(fn: () => Promise<void | string>, ok: string) {
     setAviso(null);
     setError(null);
     try {
-      await fn();
-      setAviso(ok);
+      const otro = await fn();
+      setAviso(typeof otro === "string" ? otro : ok);
       await recargar();
     } catch (e) {
       setError((e as Error).message || t.error_datos);
@@ -66,6 +69,7 @@ export function Usuarios({ perfil, descargas }: { perfil: Perfil; descargas: boo
       {!descargas && !lista && !error && <p className="en-cargando">{t.cargando}</p>}
       {!descargas && lista && (
         <>
+          {nAdmins !== null && nAdmins < 2 && <p className="notice en-alerta" role="status">{t.usr_dos_admins(nAdmins)}</p>}
           <div className="en-kpis">
             <div className="card en-kpi hl"><div className="l">{t.usr_k_activos}</div><div className="v">{activos}</div><div className="d">{t.usr_k_activos_d(lista.length)}</div></div>
             <div className="card en-kpi"><div className="l">{t.usr_k_pendientes}</div><div className="v">{pendientes}</div><div className="d">{t.usr_k_pendientes_d}</div></div>
@@ -107,12 +111,13 @@ export function Usuarios({ perfil, descargas }: { perfil: Perfil; descargas: boo
   );
 }
 
-function FilaUsuario({ u, yo, accion }: { u: Usuario; yo: boolean; accion: (fn: () => Promise<void>, ok: string) => Promise<void> }) {
+function FilaUsuario({ u, yo, accion }: { u: Usuario; yo: boolean; accion: (fn: () => Promise<void | string>, ok: string) => Promise<void> }) {
   const [editando, setEditando] = useState(false);
   const [rol, setRol] = useState<Rol>(u.rol);
   const [etapa, setEtapa] = useState<string | null>(u.etapa);
   const [confirmar, setConfirmar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  const [restableciendo, setRestableciendo] = useState(false);
   const [correoEscrito, setCorreoEscrito] = useState("");
   const coincide = correoEscrito.trim().toLowerCase() === u.correo.toLowerCase();
 
@@ -138,7 +143,7 @@ function FilaUsuario({ u, yo, accion }: { u: Usuario; yo: boolean; accion: (fn: 
       </td>
       <td data-etiqueta={t.usr_estado}><span className={`en-estado en-estado-${u.estado}`}>{u.aviso_90_dias ? t.usr_sin_acceso_90 : t.usr_estados[u.estado]}</span></td>
       <td data-etiqueta={t.usr_ultimo}>{u.ultimo_acceso ? fechaCorta(u.ultimo_acceso) : <small className="en-hint">{t.usr_invitado(fechaCorta(u.invitado))}</small>}</td>
-      <td data-etiqueta={t.usr_mfa}>{u.rol === "administrador" ? (u.doble_factor ? t.usr_mfa_si : t.usr_mfa_no) : "·"}</td>
+      <td data-etiqueta={t.usr_mfa}>{u.rol === "administrador" || u.doble_factor ? (u.doble_factor ? t.usr_mfa_si : t.usr_mfa_no) : "·"}</td>
       <td className="en-acciones"><div className="en-acciones-fila">
         {editando ? (
           <>
@@ -164,11 +169,32 @@ function FilaUsuario({ u, yo, accion }: { u: Usuario; yo: boolean; accion: (fn: 
               <button type="button" className="btn" onClick={() => accion(() => reenviarInvitacion(u.id), t.usr_ok_reenviada)}>{t.usr_reenviar}</button>
             )}
             {!yo && <button type="button" className="btn" onClick={() => setConfirmar(true)}>{u.estado === "desactivado" ? t.usr_reactivar : t.usr_desactivar}</button>}
+            {!yo && u.doble_factor && <button type="button" className="btn" onClick={() => setRestableciendo(true)}>{t.usr_mfa_restablecer}</button>}
             {!yo && <button type="button" className="btn en-btn-peligro" onClick={() => { setEliminando(true); setCorreoEscrito(""); }}>{t.usr_eliminar}</button>}
           </>
         )}
       </div></td>
     </tr>
+    {restableciendo && (
+      <tr className="en-eliminar-fila">
+        <td colSpan={6}>
+          <div className="en-eliminar">
+            <strong>{t.usr_mfa_restablecer_titulo(u.nombre)}</strong>
+            <p>{t.usr_mfa_restablecer_texto(u.rol === "administrador")}</p>
+            <div className="en-acciones-fila">
+              <button type="button" className="btn primary" onClick={async () => {
+                await accion(async () => {
+                  const r = await restablecerDobleFactor(u.id);
+                  return r.aviso ? t.usr_ok_mfa(u.nombre) : t.usr_ok_mfa_sin_aviso(u.nombre);
+                }, t.usr_ok_mfa(u.nombre));
+                setRestableciendo(false);
+              }}>{t.usr_mfa_restablecer_confirmar}</button>
+              <button type="button" className="btn" onClick={() => setRestableciendo(false)}>{t.usr_cancelar}</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+    )}
     {eliminando && (
       <tr className="en-eliminar-fila">
         <td colSpan={6}>
@@ -278,6 +304,8 @@ function describir(e: EntradaRegistro): string {
     case "responsables": return t.reg_responsables(e.usuario, String(d.curso ?? ""), String(d.cambios ?? ""));
     case "alumnos_por_grupo": return t.reg_alumnos(e.usuario, String(d.curso ?? ""), String(d.grupos ?? ""));
     case "eliminacion": return t.reg_eliminacion(e.usuario, quien, String(d.correo ?? ""));
+    case "restablecer_doble_factor": return t.reg_mfa_restablecido(e.usuario, quien, Number(d.sesiones_cerradas ?? 0));
+    case "aviso_doble_factor": return t.reg_mfa_aviso(quien, d.enviado === true);
     case "cambio_rol": {
       const despues = d.despues as Record<string, string>;
       return t.reg_cambio_rol(e.usuario, quien, t.roles[despues.rol as Rol] ?? despues.rol);

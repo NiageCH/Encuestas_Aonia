@@ -3,6 +3,12 @@
 //
 // POST { accion: "invitar", nombre, correo, rol, etapa }  -> invita y crea el perfil
 // POST { accion: "reenviar", id }                         -> reenvía la invitación pendiente
+// POST { accion: "restablecer_mfa", id }                  -> borra su doble factor, cierra sus sesiones y la avisa por correo
+//
+// Restablecer el doble factor (Fase 2, decisión del 17/12/2026): lo hace la RPC admin_restablecer_doble_factor con la sesión
+// de quien lo pide (las comprobaciones son las de la base de datos: administración con doble factor, nunca el propio).
+// Después se avisa por correo a la persona (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS y REMITENTE, los mismos que
+// enviar-informes; en local, el buzón de pruebas) y el registro anota si el aviso salió.
 //
 // Con el acceso con Microsoft (§7.11), las cuentas del Colegio no reciben invitación: se crea la cuenta sin contraseña y
 // la persona entra con Microsoft (se une sola por el correo). Solo Niage y la cuenta de emergencia reciben invitación.
@@ -12,12 +18,49 @@
 // SITIO_URL: dirección de la aplicación a la que lleva el enlace de la invitación.
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const URL_SUPABASE = Deno.env.get("SUPABASE_URL")!;
 const CLAVE_SERVICIO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SITIO = Deno.env.get("SITIO_URL") ?? "http://127.0.0.1:5173";
 const ROLES = ["administrador", "direccion", "coordinacion"];
 const ETAPAS = ["infantil", "primaria", "pai", "bachillerato"];
+const LOCAL = URL_SUPABASE === "http://kong:8000";
+const URL_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+const fecha = (d: Date) =>
+  d.toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** Aviso a la persona cuyo doble factor se ha restablecido. Devuelve el error, o null si salió. */
+async function avisarDobleFactor(correo: string, nombre: string, quien: string, esAdmin: boolean, sitio: string): Promise<string | null> {
+  const remitente = Deno.env.get("REMITENTE") ?? (LOCAL ? "encuestas@niage.eu" : "");
+  const host = Deno.env.get("SMTP_HOST") ?? (LOCAL ? "inbucket" : "");
+  if (!remitente || !host) return "Falta configurar el servidor de correo o el remitente";
+  const puerto = Number(Deno.env.get("SMTP_PORT") ?? (LOCAL ? "1025" : "465"));
+  const transporte = nodemailer.createTransport({
+    host, port: puerto, secure: puerto === 465,
+    auth: Deno.env.get("SMTP_USER") ? { user: Deno.env.get("SMTP_USER"), pass: Deno.env.get("SMTP_PASS") } : undefined,
+  });
+  const siguiente = esAdmin
+    ? "La próxima vez que entres, la plataforma te pedirá configurarlo de nuevo con tu aplicación de autenticación."
+    : "La próxima vez que entres no te lo pedirá; si quieres volver a usarlo, configúralo desde tu cuenta.";
+  const texto = [
+    `Hola, ${nombre}:`, "",
+    `${quien} ha restablecido el doble factor de tu acceso a Encuestas de satisfacción del Colegio el ${fecha(new Date())}.`,
+    "Se han cerrado todas tus sesiones abiertas.", siguiente, "",
+    "Si no lo has pedido tú, avisa cuanto antes a administración o a Dirección.", "",
+    sitio ? `Encuestas de satisfacción: ${sitio}` : "Encuestas de satisfacción",
+  ].join("\n");
+  try {
+    await transporte.sendMail({ from: `Encuestas de satisfacción <${remitente}>`, to: correo,
+      subject: "Se ha restablecido tu doble factor", text: texto });
+    return null;
+  } catch (e) {
+    return String((e as Error)?.message ?? e).slice(0, 200);
+  } finally {
+    transporte.close();
+  }
+}
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -135,6 +178,26 @@ Deno.serve(async (req) => {
       p_admin: sesion.user.id, p_usuario: id, p_nombre: perfil.nombre, p_rol: perfil.rol, p_etapa: perfil.etapa, p_reenvio: true,
     });
     return respuesta(200, { id });
+  }
+
+  if (cuerpo.accion === "restablecer_mfa") {
+    const id = String(cuerpo.id ?? "");
+    // Con la sesión de quien lo pide: la RPC comprueba el rol, el doble factor y que no sea el propio.
+    const comoYo = createClient(URL_SUPABASE, URL_ANON, {
+      auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${jwt}` } },
+    });
+    const { data: hecho, error } = await comoYo.rpc("admin_restablecer_doble_factor", { p_id: id });
+    if (error) return respuesta(400, { error: error.message });
+    const persona = hecho as { nombre: string; correo: string | null; rol: string };
+    const { data: quien } = await admin.from("usuario_perfil").select("nombre").eq("id", sesion.user.id).maybeSingle();
+    const sitio = Deno.env.get("SITIO_URL") ?? (LOCAL ? (req.headers.get("origin") ?? "") : "");
+    const fallo = persona.correo
+      ? await avisarDobleFactor(persona.correo, persona.nombre, quien?.nombre ?? "Administración", persona.rol === "administrador", sitio)
+      : "La cuenta no tiene correo";
+    await admin.rpc("admin_registrar_aviso_doble_factor", {
+      p_admin: sesion.user.id, p_usuario: id, p_enviado: fallo === null, p_error: fallo,
+    });
+    return respuesta(200, { id, aviso: fallo === null });
   }
 
   return respuesta(400, { error: "Acción no válida" });

@@ -50,6 +50,7 @@ npm test             # tests del frontend (vitest)
 .venv/bin/python -m unittest discover -s etl/tests   # tests del ETL (base local): conexión vigilada contra atascos del pooler, registro de la cuenta técnica
 python3 supabase/scripts/probar_mfa_local.py   # prueba el doble factor del administrador
 python3 supabase/scripts/probar_invitacion_local.py   # prueba invitaciones, contraseñas y permisos
+python3 supabase/scripts/probar_restablecer_mfa_local.py   # restablecer el doble factor de otra persona, con el correo de aviso (con functions serve)
 .venv/bin/python etl/cargar_2526.py            # carga 2025/26 (--ensayo: sin tocar la base de datos)
 .venv/bin/python etl/cargar_curso.py --curso 2024/25 --fuentes CARPETA [--correspondencias JSON] [--ensayo]   # curso anterior casado con el diccionario (docs/FASE3_HISTORICO.md)
 .venv/bin/python etl/validar_2526.py           # validación contra el prototipo (--remoto: la nube)

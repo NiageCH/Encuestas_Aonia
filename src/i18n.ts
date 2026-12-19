@@ -685,6 +685,16 @@ export const I18N = {
     usr_eliminar_texto: "Se borran su cuenta, su perfil, su doble factor y sus sesiones abiertas; si tenía una invitación pendiente, deja de servir. No se puede deshacer. Su actividad pasada se conserva en el registro, a su nombre. Si solo debe dejar de entrar durante un tiempo, usa «Desactivar».",
     usr_eliminar_escribe: (c: string) => `Para confirmar, escribe su correo: ${c}`,
     usr_eliminar_confirmar: "Eliminar definitivamente",
+    usr_mfa_restablecer: "Restablecer doble factor",
+    usr_mfa_restablecer_titulo: (n: string) => `¿Restablecer el doble factor de ${n}?`,
+    usr_mfa_restablecer_texto: (admin: boolean) =>
+      `Para quien ha perdido el móvil o cambiado de aplicación. Se borra su doble factor y se cierran todas sus sesiones; le llega un correo avisándole. ${admin ? "Al volver a entrar, la plataforma le pedirá configurarlo de nuevo." : "Al volver a entrar no se le pedirá."} Hazlo solo si te lo ha pedido la propia persona. Queda en el registro.`,
+    usr_mfa_restablecer_confirmar: "Restablecer y avisar por correo",
+    usr_ok_mfa: (n: string) => `Se ha restablecido el doble factor de ${n} y se le ha avisado por correo.`,
+    usr_ok_mfa_sin_aviso: (n: string) => `Se ha restablecido el doble factor de ${n}, pero no se ha podido enviar el correo de aviso: avísale tú.`,
+    usr_dos_admins: (n: number) => n === 1
+      ? "Solo hay una cuenta de administración activa. Da de alta otra: si quien administra pierde el móvil, solo otra cuenta de administración puede restablecer su doble factor."
+      : "No hay ninguna cuenta de administración activa.",
     usr_ok_eliminado: (n: string) => `Se ha eliminado el acceso de ${n}. Su actividad pasada sigue en el registro.`,
     usr_eliminado_marca: "acceso eliminado",
     usr_ok_cambio: "Rol actualizado.",
@@ -755,6 +765,11 @@ export const I18N = {
     reg_desactivacion: (quien: string, a: string) => `${quien} ha desactivado a ${a}`,
     reg_reactivacion: (quien: string, a: string) => `${quien} ha reactivado a ${a}`,
     reg_eliminacion: (quien: string, a: string, correo: string) => `${quien} ha eliminado a ${a} (${correo})`,
+    reg_mfa_restablecido: (quien: string, a: string, sesiones: number) =>
+      `${quien} ha restablecido el doble factor de ${a}${sesiones ? ` y cerrado sus sesiones (${sesiones})` : ""}`,
+    reg_mfa_aviso: (a: string, enviado: boolean) => enviado
+      ? `Aviso por correo a ${a}: su doble factor se ha restablecido`
+      : `No se ha podido avisar por correo a ${a} de que su doble factor se ha restablecido`,
     reg_cambio_rol: (quien: string, a: string, rol: string) => `${quien} ha cambiado el rol de ${a} a ${rol}`,
     reg_informe_profesor: (quien: string) => `${quien} ha generado un informe del profesor/a`,
     reg_informe_lote: (quien: string) => `${quien} ha generado un informe del profesor/a (en lote)`,
