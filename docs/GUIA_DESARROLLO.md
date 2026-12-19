@@ -156,6 +156,7 @@ En una rama desde `main`. Al terminar, todo esto en verde:
 npx tsc --noEmit -p .          # tipos
 npm test                       # web (vitest): navegación, tablas, CSV, glosario, paleta...
 npm run db:test                # base de datos (pgTAP), con la base local recién migrada
+.venv/bin/python -m unittest discover -s etl/tests   # ETL: conexión vigilada y registro de la cuenta técnica (base local)
 ```
 
 Si el cambio toca la base de datos, una migración nueva en `supabase/migrations/` (fecha y número siguiente, por ejemplo `20261111000049_...sql`) y su test en `supabase/tests/`, que intente saltarse la regla: pedir lo de otro rol, despejar una celda oculta restando, abrir un informe ajeno con un enlace. `npx supabase migration up --local` aplica las migraciones nuevas sin borrar los datos; `bash supabase/scripts/preparar_local.sh` lo rehace todo desde cero.
@@ -167,6 +168,8 @@ Si el cambio toca la base de datos, una migración nueva en `supabase/migrations
 ```
 
 Recalcula desde las respuestas, sin funciones de la plataforma, cada cifra de cada informe en las dos versiones y comprueba el motivo de cada celda oculta. Tiene que dar **0 diferencias**. El resultado (solo cifras) queda en `datos_locales/informes/`. Si añades un informe nuevo, añádelo también a este script.
+
+Contra la nube (`--remoto`), la verificación y la validación usan una conexión vigilada (`etl/conexion_vigilada.py`): si el camino hasta el pooler de Supabase se atasca, cortan a los 60 s sin respuesta y reintentan (la verificación, la consulta; la validación, la pasada entera, hasta 3 veces) en lugar de esperar sin fin; al reconectar, terminan en el servidor la sesión cortada, que si no seguiría viva con sus bloqueos. Si se cortan una y otra vez, el problema es la red o Supabase: prueba desde otra red. Un script nuevo que lea la nube durante mucho rato debe conectar con `conectar()` de ese módulo.
 
 Si el cambio toca la carga o los cálculos generales: `.venv/bin/python etl/validar_2526.py` (comparación con los valores de control del prototipo; las diferencias esperadas están explicadas en `docs/PROGRESO.md`).
 
