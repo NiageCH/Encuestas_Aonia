@@ -85,6 +85,7 @@ function ListaEncuestas() {
             <span className="en-botonera">
               <a className="btn primary" href={aHash({ seccion: "/campana", curso })}>🗓️ {t.cam_boton(curso)}</a>
               <a className="btn" href={aHash({ seccion: "/asignacion", curso })}>🧑‍🏫 {t.asg_boton(curso)}</a>
+              <a className="btn" href={aHash({ seccion: "/docentes", curso })}>🧑‍🏫 {t.prf_boton(curso)}</a>
               <a className="btn" href={aHash({ seccion: "/responsables", curso })}>🧭 {t.rsp_boton(curso)}</a>
             </span>
           </div>

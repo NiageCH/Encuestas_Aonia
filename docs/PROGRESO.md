@@ -483,6 +483,19 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
+## Fase 2: Profesorado del curso (rama `integracion`, 21/12/2026)
+
+- Pantalla «Profesorado del curso» (Encuestas → curso → Profesorado; `#/docentes/AAAA-AA`), solo administración. La asignación
+  sigue cargándolo todo de una vez; aquí se da de alta, se corrige o se da de baja a una persona sin subir ficheros.
+- Alta con correo del Colegio (@sfpaula.com, o vacío: el envío la deja fuera y lo avisa); si el correo ya es de alguien de otro
+  curso, es la misma persona. El nombre y el correo se corrigen siempre, también con encuestas publicadas (un correo mal
+  escrito antes del envío). El departamento del curso no se cambia con encuestas publicadas o cerradas, igual que la asignación.
+- Baja (situación del curso) siempre. «Quitar del curso», para altas por error: solo sin valoraciones ni informes enviados en
+  ese curso y sin encuestas publicadas o cerradas; quita sus clases, tutorías y cargos del curso, y borra a la persona si no le
+  queda nada en ningún curso.
+- El aviso «sin correo» del envío de informes enlaza con esta pantalla. Todo queda en el registro de actividad.
+- Migración 71; tests `39_fase2_profesorado.sql` (26).
+
 ## Fase 2: restablecer el doble factor y dos cuentas de administración (rama `integracion`, 19/12/2026)
 
 - Accesos: «Restablecer doble factor» en cada persona que lo tenga (nunca el propio). Borra sus factores, cierra todas sus

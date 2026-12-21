@@ -646,3 +646,8 @@ summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decorat
 .en-evo-aparte { margin: .6rem 0; padding: .4rem .6rem; border-left: 3px solid var(--en-neutro); background: var(--en-neutro-suave); }
 .en-evo-aparte .notice { margin: .3rem 0 0; }
 .en-evo-fila-aparte td { background: var(--en-neutro-suave); }
+
+/* Profesorado del curso (Fase 2) */
+.en-fila-baja td { color: var(--muted); }
+/* Sin color en el texto (regla de la paleta): el aviso va en negrita, con el borde del color de alerta. */
+.en-texto-alerta { font-weight: 700; border-left: 3px solid var(--en-negativo); padding-left: .35rem; }

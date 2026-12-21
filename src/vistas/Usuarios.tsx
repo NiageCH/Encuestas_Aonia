@@ -302,6 +302,10 @@ function describir(e: EntradaRegistro): string {
     case "departamento_creado": return t.reg_departamento(e.usuario, "creado", String(d.departamento ?? ""), String(d.curso ?? ""));
     case "departamento_retirado": return t.reg_departamento(e.usuario, "retirado", String(d.departamento ?? ""), String(d.curso ?? ""));
     case "responsables": return t.reg_responsables(e.usuario, String(d.curso ?? ""), String(d.cambios ?? ""));
+    case "profesorado_alta": return t.reg_prf_alta(e.usuario, String(d.nombre ?? ""), String(d.curso ?? ""));
+    case "profesorado_edicion": return t.reg_prf_edicion(e.usuario, String(d.nombre ?? ""), String(d.curso ?? ""),
+      Object.keys((d.cambios ?? {}) as Record<string, unknown>).map((k) => t.reg_prf_campos[k as keyof typeof t.reg_prf_campos] ?? k));
+    case "profesorado_quitado": return t.reg_prf_quitado(e.usuario, String(d.nombre ?? ""), String(d.curso ?? ""), d.persona_borrada === true);
     case "alumnos_por_grupo": return t.reg_alumnos(e.usuario, String(d.curso ?? ""), String(d.grupos ?? ""));
     case "eliminacion": return t.reg_eliminacion(e.usuario, quien, String(d.correo ?? ""));
     case "restablecer_doble_factor": return t.reg_mfa_restablecido(e.usuario, quien, Number(d.sesiones_cerradas ?? 0));

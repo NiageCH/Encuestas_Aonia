@@ -17,7 +17,9 @@ import { informeEquipo, informeJefe, informeProfesor, listarProfesores, type Pro
 import {
   informeServicio, informeTutoria, listarServicios, listarTutorias, type GrupoTutoria, type Servicio,
 } from "../data/tutoriaServicios";
+import { curso } from "../data/cliente";
 import { t } from "../i18n";
+import { aHash } from "../navegacion";
 import { CuerpoJefatura, CuerpoProfesor } from "./InformeEnlace";
 import { CuerpoServicio, CuerpoTutoria } from "./TutoriaServicios";
 
@@ -261,7 +263,8 @@ export function EnvioInformes() {
           {resumen.length > 0 && (
             <div className="notice en-alerta">
               <p><strong>{t.env_avisos_titulo}</strong></p>
-              <ul className="en-notas-tabla">{resumen.map(([k, n]) => <li key={k}>{t.env_resumen_avisos[k](n)}</li>)}</ul>
+              <ul className="en-notas-tabla">{resumen.map(([k, n]) => <li key={k}>{t.env_resumen_avisos[k](n)}
+                {k === "sin_correo" && <> · <a href={aHash({ seccion: "/docentes", curso: curso() })}>{t.env_completar_correos}</a></>}</li>)}</ul>
             </div>
           )}
           <div className="tbl-wrap">

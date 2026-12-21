@@ -107,7 +107,7 @@ export function Asignacion({ curso }: { curso: string }) {
   return (
     <div className="page">
       <Migas actual={t.nav_encuestas} />
-      <p className="eyebrow"><a href={aHash({ seccion: "/encuestas" })}>← {t.nav_encuestas}</a> · {t.enc_curso(curso)} · <a href={aHash({ seccion: "/responsables", curso })}>{t.rsp_titulo}</a></p>
+      <p className="eyebrow"><a href={aHash({ seccion: "/encuestas" })}>← {t.nav_encuestas}</a> · {t.enc_curso(curso)} · <a href={aHash({ seccion: "/docentes", curso })}>{t.prf_titulo}</a> · <a href={aHash({ seccion: "/responsables", curso })}>{t.rsp_titulo}</a></p>
       <h1>🧑‍🏫 {t.asg_titulo}</h1>
       <p className="lead">{t.asg_lead}</p>
 

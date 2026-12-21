@@ -19,7 +19,7 @@
 // la dirección de la que se llegó al pulsar un elemento (banda «Detalle», con «Volver»).
 
 export type Rol = "administrador" | "direccion" | "coordinacion";
-export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/evolucion" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/campana" | "/usuarios";
+export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/evolucion" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/docentes" | "/campana" | "/usuarios";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores" | "tutoria" | "servicios" | "envio";
 /** Pestañas del editor de una encuesta. */
 export type Pestana = "contenido" | "enlaces" | "publicacion" | "seguimiento";
@@ -66,7 +66,7 @@ const clavePantalla = (r: Ruta) => (r.seccion === "/informes" ? `/informes/${r.n
 function base(r: Ruta): string {
   if (r.seccion === "/usuarios" && r.descargas) return "#/usuarios/descargas";
   if (r.seccion === "/informes") return `#/informes/${r.nivel}`;
-  if (r.seccion === "/asignacion" || r.seccion === "/responsables" || r.seccion === "/campana") return `#${r.seccion}/${(r.curso ?? "").replace("/", "-")}`;
+  if (r.seccion === "/asignacion" || r.seccion === "/responsables" || r.seccion === "/docentes" || r.seccion === "/campana") return `#${r.seccion}/${(r.curso ?? "").replace("/", "-")}`;
   if (r.seccion === "/encuestas" && r.id) return `#/encuestas/${r.id}${r.pestana && r.pestana !== "contenido" ? `/${r.pestana}` : ""}`;
   return `#${r.seccion}`;
 }
@@ -101,7 +101,7 @@ export function nivelesPermitidos(rol: Rol): Nivel[] {
 }
 
 export function permitida(r: Ruta, rol: Rol): boolean {
-  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion" || r.seccion === "/responsables") return rol === "administrador";
+  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion" || r.seccion === "/responsables" || r.seccion === "/docentes") return rol === "administrador";
   if (r.seccion === "/personal" || r.seccion === "/abiertas") return rol !== "coordinacion";
   if (r.seccion === "/informes") return !!r.nivel && nivelesPermitidos(rol).includes(r.nivel);
   return true;
@@ -153,7 +153,7 @@ function leerSeccion(partes: string[], rol: Rol): Ruta {
     const curso = /^\d{4}-\d{2}$/.test(partes[1] ?? "") ? partes[1].replace("-", "/") : undefined;
     return curso ? { seccion: "/campana", curso } : { seccion: "/" };
   }
-  if (partes[0] === "asignacion" || partes[0] === "responsables") {
+  if (partes[0] === "asignacion" || partes[0] === "responsables" || partes[0] === "docentes") {
     const curso = /^\d{4}-\d{2}$/.test(partes[1] ?? "") ? partes[1].replace("-", "/") : undefined;
     const r: Ruta = curso ? { seccion: `/${partes[0]}` as Seccion, curso } : { seccion: "/encuestas" };
     return permitida(r, rol) ? r : { seccion: "/" };
