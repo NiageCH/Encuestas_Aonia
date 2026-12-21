@@ -483,6 +483,14 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
+## Fase 2: revisión de pantallas, primera pasada (rama `integracion`, 21/12/2026)
+
+- Barrido automático de 40 rutas (administración, Dirección y coordinación) en escritorio y móvil: errores de la página,
+  contenido que se sale de lado y textos sin traducir. Sin errores ni textos sin traducir.
+- Corregidos dos desbordes en móvil: el editor de una encuesta (códigos de pregunta largos) y Informes › Tutoría (la
+  columna del informe no se encogía).
+- Pendiente: la revisión con Dirección y administración de textos y flujos, pantalla a pantalla.
+
 ## Fase 2: manuales y guías (rama `integracion`, 21/12/2026)
 
 - `docs/manuales/`: manual de administración (preparar, lanzar, seguir y cerrar una campaña; envío; accesos; avisos;
