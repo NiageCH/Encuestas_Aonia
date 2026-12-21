@@ -629,3 +629,14 @@ En `#/campana/2026-27`, con el botón «Campaña» de cada curso en Encuestas y 
   por el Colegio** (y su delegado de protección de datos, si lo tiene) antes de publicar ninguna encuesta.
 - Límites: 1500 caracteres (bienvenida, difusión, párrafo), 4000 (aviso), 300 (firma).
 
+## 21. Borrado automático por plazos (decisión del inventario: configurable, por defecto respuestas 5 cursos y descargas 2 años; migración 75)
+
+- **Respuestas:** se conservan N cursos escolares desde el suyo (con 5, las de 2025/26 hasta el 31 de agosto de 2030). Al
+  vencer, aviso por correo a administración; 30 días después se borran las respuestas del curso (también las abiertas) y los
+  enlaces y envíos de informes, que llevan correos. Queda la estructura (encuestas, preguntas, grupos, profesorado) y los
+  archivos ya descargados. Si en esos 30 días se amplía el plazo, no se borra nada; si vuelve a vencer, otros 30 días de aviso.
+- **Registro de descargas:** cada entrada se borra a los N años. Es la única vía de borrado que permite su disparador.
+- **Configuración:** Accesos › Avisos › Plazos de conservación, de 1 a 10 en los dos casos, solo administración, en el
+  registro. Cambiar el plazo de las respuestas obliga a revisar el aviso de privacidad (dice «cinco cursos»).
+- **Ejecución:** pg_cron, cada día a las 05:30 UTC, antes del correo de avisos. Cada borrado queda en el registro con sus cifras.
+

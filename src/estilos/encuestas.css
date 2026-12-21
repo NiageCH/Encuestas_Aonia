@@ -670,3 +670,6 @@ summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decorat
 .en-form-privacidad { margin: .2rem 0 .8rem; font-size: .9rem; }
 .en-form-privacidad summary { cursor: pointer; color: var(--en-grafico-1); font-weight: 600; }
 .en-form-privacidad p { white-space: pre-line; color: var(--muted); }
+
+/* Plazos de conservación (Fase 2) */
+.en-plazos-form { margin-bottom: .6rem; }

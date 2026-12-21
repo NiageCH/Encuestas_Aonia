@@ -353,6 +353,11 @@ function describir(e: EntradaRegistro): string {
     case "clave_caducidad_borrada": return t.reg_clave_borrada(e.usuario, String(d.nombre ?? ""));
     case "textos_encuesta": return t.reg_textos_encuesta(e.usuario, String(d.codigo ?? ""));
     case "textos_comunes": return t.reg_textos_comunes(e.usuario, t.reg_textos_comunes_que[String(d.clave)] ?? String(d.clave));
+    case "plazos_conservacion": {
+      const despues = d.despues as unknown as { respuestas_cursos: number; descargas_anos: number };
+      return t.reg_plazos(e.usuario, despues.respuestas_cursos, despues.descargas_anos);
+    }
+    case "borrado_plazo": return d.curso ? t.reg_borrado_curso(String(d.curso), Number(d.respuestas), Number(d.abiertas)) : t.reg_borrado_descargas(Number(d.descargas));
     case "avisos_administracion": return d.enviado ? t.reg_avisos_ok(Number(d.avisos)) : t.reg_avisos_fallo(Number(d.avisos), String(d.error ?? ""));
     default: return `${e.usuario}: ${e.accion}`;
   }

@@ -1,6 +1,6 @@
 // Edge Function avisos-administracion (Fase 2): un resumen diario por correo a las cuentas de administración activas con
-// los avisos pendientes (accesos sin uso en 90 días, informes que no salieron, límite de intentos en los enlaces de informe
-// y claves que caducan). La llama pg_cron una vez al día (privado.programar_avisos); también se puede llamar a mano.
+// los avisos pendientes (accesos sin uso en 90 días, informes que no salieron, límite de intentos en los enlaces de informe,
+// claves que caducan y borrados por plazo). La llama pg_cron una vez al día (privado.programar_avisos); también se puede llamar a mano.
 //
 // POST {} con la cabecera x-clave-avisos = AVISOS_CLAVE (secreto de la función, el mismo que «avisos_clave» en Vault).
 // Sin avisos pendientes no manda nada. Si el correo falla, los avisos siguen pendientes y se reintentan al día siguiente
@@ -16,7 +16,7 @@ const URL_SUPABASE = Deno.env.get("SUPABASE_URL")!;
 const CLAVE_SERVICIO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const LOCAL = URL_SUPABASE === "http://kong:8000";
 
-interface Aviso { id: number; tipo: "sin_uso_90" | "fallo_envio" | "limite_intentos" | "clave_caduca"; detalle: Record<string, unknown>; creado: string }
+interface Aviso { id: number; tipo: "sin_uso_90" | "fallo_envio" | "limite_intentos" | "clave_caduca" | "borrado_proximo" | "borrado_hecho"; detalle: Record<string, unknown>; creado: string }
 
 const fecha = (s: unknown) => s ? new Date(String(s)).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "long", year: "numeric" }) : "";
 const hora = (s: unknown) => s ? new Date(String(s)).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
@@ -26,6 +26,8 @@ const TITULOS: Record<Aviso["tipo"], string> = {
   fallo_envio: "Informes que no se han podido enviar por correo (revísalos en Informes por persona, Envío)",
   limite_intentos: "Demasiados intentos fallidos de abrir enlaces de informe (la plataforma los ha frenado)",
   clave_caduca: "Claves y certificados que caducan (renuévalos antes de esa fecha o dejará de funcionar lo que usan)",
+  borrado_proximo: "Cursos que pasan el plazo de conservación (sus respuestas se borrarán en 30 días; para evitarlo, amplía el plazo en Accesos, pestaña Avisos)",
+  borrado_hecho: "Respuestas borradas por plazo",
 };
 
 function linea(a: Aviso): string {
@@ -34,6 +36,8 @@ function linea(a: Aviso): string {
     case "sin_uso_90": return `${d.nombre} (${d.correo}): último acceso el ${fecha(d.ultimo_acceso)}`;
     case "fallo_envio": return `Envío ${d.envio} de ${d.curso}${d.prueba ? " (de prueba)" : ""}: ${d.fallos} sin enviar. Error: ${d.error ?? "sin detalle"}`;
     case "limite_intentos": return `${hora(d.fecha)}: ${d.intentos ?? "varios"} intentos en ${d.minutos ?? 1} minuto`;
+    case "borrado_proximo": return `${d.curso}: ${d.respuestas} respuestas y ${d.abiertas} respuestas abiertas se borrarán el ${fecha(d.fecha_borrado)} (plazo de ${d.cursos} cursos)`;
+    case "borrado_hecho": return `${d.curso}: ${d.respuestas} respuestas y ${d.abiertas} respuestas abiertas borradas`;
     case "clave_caduca": return `${d.nombre}${d.para_que ? ` (${d.para_que})` : ""}: ${d.tramo === "caducada" ? "caducó" : "caduca"} el ${fecha(d.caduca)}`;
   }
 }

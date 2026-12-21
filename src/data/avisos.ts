@@ -3,7 +3,7 @@
 
 import { supabase } from "./cliente";
 
-export type TipoAviso = "sin_uso_90" | "fallo_envio" | "limite_intentos" | "clave_caduca";
+export type TipoAviso = "sin_uso_90" | "fallo_envio" | "limite_intentos" | "clave_caduca" | "borrado_proximo" | "borrado_hecho";
 
 export interface Aviso {
   id: number;
@@ -28,4 +28,12 @@ async function rpc<T>(nombre: string, args: Record<string, unknown> = {}): Promi
 export const avisos = () => rpc<DatosAvisos>("admin_avisos");
 export const guardarClave = (nombre: string, para_que: string, caduca: string) =>
   rpc<void>("admin_clave_guardar", { p_nombre: nombre, p_para_que: para_que, p_caduca: caduca });
+export interface Plazos {
+  respuestas_cursos: number; descargas_anos: number;
+  cursos: { curso: string; respuestas: number; abiertas: number; se_borra: string; vencido: boolean; aviso: string | null }[];
+  descargas: number; descargas_vencidas: number; programado: boolean;
+}
+export const plazos = () => rpc<Plazos>("admin_plazos");
+export const guardarPlazos = (respuestas: number, descargas: number) =>
+  rpc<void>("admin_plazos_guardar", { p_respuestas_cursos: respuestas, p_descargas_anos: descargas });
 export const borrarClave = (nombre: string) => rpc<void>("admin_clave_borrar", { p_nombre: nombre });

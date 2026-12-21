@@ -317,9 +317,10 @@ Cuando se suba la Fase 2 (con el visto bueno de Rodrigo):
    ```sql
    select vault.create_secret('https://<proyecto>.supabase.co/functions/v1/avisos-administracion', 'avisos_url');
    select vault.create_secret('<la misma AVISOS_CLAVE>', 'avisos_clave');
-   select privado.programar_avisos();   -- «Programado: todos los días a las 06:00 UTC»
+   select privado.programar_avisos();   -- con la migración 75, también el borrado por plazos (05:30 UTC)
    ```
-   La clave no se escribe en ningún fichero del repositorio. Para quitarlo: `select cron.unschedule('avisos-administracion');`.
+   La clave no se escribe en ningún fichero del repositorio. Para quitarlo: `select cron.unschedule('avisos-administracion');`
+   (y `'borrado-plazos'`).
 4. Comprobar en Accesos › Avisos que ya no sale «El envío diario no está programado» y apuntar las claves con caducidad
    (contraseña SMTP, secreto de la aplicación de Microsoft).
 
@@ -327,4 +328,10 @@ Cuando se suba la Fase 2 (con el visto bueno de Rodrigo):
 
 Al subir la Fase 2: migración 74 y `npx supabase functions deploy enviar-informes` (párrafo y firma del correo). Antes de
 publicar ninguna encuesta, el Colegio revisa el aviso de privacidad en Encuestas › Textos comunes.
+
+## 16. Borrado por plazos (Fase 2, rama `integracion`, 21/12/2026)
+
+Migración 75. No borra nada hasta que `privado.programar_avisos()` (§14) programa el trabajo diario `borrado-plazos`.
+Antes de programarlo en la nube, confirmar con el Colegio los plazos (Accesos › Avisos › Plazos de conservación; por defecto,
+respuestas 5 cursos y registro de descargas 2 años).
 

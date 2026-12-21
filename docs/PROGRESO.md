@@ -483,6 +483,14 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
+## Fase 2: borrado por plazos (rama `integracion`, 21/12/2026)
+
+- Plazos configurables en Accesos › Avisos (por defecto, respuestas 5 cursos y registro de descargas 2 años), con lo que
+  se borrará y cuándo. Aviso por correo 30 días antes de borrar las respuestas de un curso y aviso cuando se borra; ampliar el
+  plazo en ese tiempo lo para. Queda la estructura del curso.
+- Trabajo diario `borrado-plazos` (pg_cron, 05:30 UTC), programado con los avisos al desplegar; la migración no programa nada.
+- Migración 75; tests `43_fase2_borrado_por_plazo.sql` (23). DESPLIEGUE §16, FASE2_ESPECIFICACION §21.
+
 ## Fase 2: textos editables (rama `integracion`, 21/12/2026)
 
 - Por encuesta (editor): bienvenida y aviso de privacidad en «Contenido» (el formulario los muestra: la bienvenida en el
