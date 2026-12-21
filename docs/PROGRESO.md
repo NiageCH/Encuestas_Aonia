@@ -483,6 +483,17 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
+## Fase 2: preguntas de texto libre (rama `integracion`, 22/12/2026)
+
+- Decisión del 17/12/2026: las mismas reglas que las respuestas abiertas de la Fase 1 (solo Dirección y administración, solo
+  con la encuesta cerrada, cada texto suelto y sin vínculo con la respuesta cerrada, registro de cada consulta) y
+  desactivables desde el editor. FASE2_ESPECIFICACION.md §6.3 lo recoge.
+- Editor: apartado «Preguntas abiertas» (hasta 5; en borrador se añaden, corrigen y quitan; publicada, se activan o
+  desactivan). La vista previa las muestra. Publicar pide su inglés si la encuesta va en inglés. Duplicar las copia.
+- Formulario: último paso opcional con el aviso de quién las lee y de no escribir nombres; hasta 2000 caracteres.
+- La pantalla «Respuestas abiertas» ya las recoge (solo encuestas cerradas, migración 68).
+- Migración 72; tests `40_fase2_texto_libre.sql` (33).
+
 ## Fase 2: Profesorado del curso (rama `integracion`, 21/12/2026)
 
 - Pantalla «Profesorado del curso» (Encuestas → curso → Profesorado; `#/docentes/AAAA-AA`), solo administración. La asignación

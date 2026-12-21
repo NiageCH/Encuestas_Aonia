@@ -18,8 +18,9 @@ interface Respuestas {
   docentes: Record<string, string>;       // asignatura -> id del docente o «nose»
   usos: Record<string, boolean>;
   departamentos: Record<string, string>;  // bloque -> departamento elegido
+  abiertas: Record<string, string>;       // pregunta de texto libre -> texto
 }
-const VACIO: Respuestas = { clas: { etapas: [] }, valores: {}, opciones: {}, docentes: {}, usos: {}, departamentos: {} };
+const VACIO: Respuestas = { clas: { etapas: [] }, valores: {}, opciones: {}, docentes: {}, usos: {}, departamentos: {}, abiertas: {} };
 const clave = (codigo: string, asignatura = "", departamento = "") => `${codigo}|${asignatura}|${departamento}`;
 
 function almacen(compartido: boolean): Storage | null {
@@ -99,7 +100,8 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
 
   const clasificacion = d.colectivo === "familias" || d.colectivo === "personal";
   const tieneEquipo = !!d.bloques?.some((b) => b.codigo === "equipo_individualizacion");
-  const pasos = (clasificacion ? 1 : 0) + d.bloques!.length;
+  const hayAbiertas = (d.abiertas?.length ?? 0) > 0;
+  const pasos = (clasificacion ? 1 : 0) + d.bloques!.length + (hayAbiertas ? 1 : 0);
   // Primera letra en mayúscula, como en los resultados (el texto guardado no cambia).
   const txt = (es: string, en: string | null | undefined) => mayusculaInicial(idioma === "en" && en ? en : es);
 
@@ -130,6 +132,7 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
       opciones: Object.entries(r.opciones).filter(([c, ops]) => ops.length && preguntas.get(c) && visible(preguntas.get(c)!))
         .map(([pregunta, opciones]) => ({ pregunta, opciones })),
       docentes: Object.entries(r.docentes).filter(([, v]) => v && v !== "nose").map(([asignatura, v]) => ({ asignatura, docente: Number(v) })),
+      abiertas: (d.abiertas ?? []).map((a) => ({ pregunta: a.codigo, texto: (r.abiertas[a.codigo] ?? "").trim() })).filter((a) => a.texto),
     };
   }
 
@@ -179,6 +182,7 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
   }
 
   const bloqueActual = clasificacion ? paso - 1 : paso;
+  const enAbiertas = hayAbiertas && bloqueActual === d.bloques!.length;
   const ultimo = paso === pasos - 1;
 
   return (
@@ -199,7 +203,8 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
       <input ref={trampa} name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="en-trampa" defaultValue="" />
 
       {clasificacion && paso === 0 && <Clasificacion d={d} r={r} setR={setR} f={f} tieneEquipo={tieneEquipo} />}
-      {bloqueActual >= 0 && (
+      {enAbiertas && <AbiertasFormulario d={d} r={r} setR={setR} f={f} txt={txt} />}
+      {bloqueActual >= 0 && !enAbiertas && (
         <BloqueFormulario b={d.bloques![bloqueActual]} d={d} r={r} setR={setR} f={f} txt={txt} visible={visible} />
       )}
 
@@ -214,6 +219,31 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
 }
 
 type Textos = typeof t.formulario.es;
+
+// Texto libre (Fase 2): opcional, al final. Se avisa de quién lo lee y de que no se escriban nombres.
+function AbiertasFormulario({ d, r, setR, f, txt }: {
+  d: Datos; r: Respuestas; setR: (x: Respuestas) => void; f: Textos; txt: (es: string, en: string | null | undefined) => string;
+}) {
+  const max = d.abierta_caracteres ?? 2000;
+  return (
+    <fieldset className="en-form-bloque">
+      <legend>{f.abiertas_titulo}</legend>
+      <p className="en-hint">{f.abiertas_nota}</p>
+      {d.abiertas!.map((a) => {
+        const v = r.abiertas[a.codigo] ?? "";
+        return (
+          <div key={a.codigo} className="en-form-pregunta">
+            <label>
+              <p>{txt(a.texto, a.texto_en)}</p>
+              <textarea rows={4} maxLength={max} value={v} onChange={(e) => setR({ ...r, abiertas: { ...r.abiertas, [a.codigo]: e.target.value } })} />
+            </label>
+            {v.length > max * 0.8 && <small className="en-hint">{f.abiertas_quedan(max - v.length)}</small>}
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
 
 function Clasificacion({ d, r, setR, f, tieneEquipo }: { d: Datos; r: Respuestas; setR: (x: Respuestas) => void; f: Textos; tieneEquipo: boolean }) {
   const clas = (x: Partial<Respuestas["clas"]>) => setR({ ...r, clas: { ...r.clas, ...x } });

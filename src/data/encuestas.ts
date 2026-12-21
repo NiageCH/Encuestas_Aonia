@@ -87,7 +87,12 @@ export interface CuestionarioEditor {
   paridad: Paridad;
   respuestas: number;
   bloques: BloqueEditor[];
+  /** Preguntas de texto libre (Fase 2): solo las leen Dirección y administración, con la encuesta cerrada. */
+  abiertas: AbiertaEditor[];
+  abiertas_maximo: number;
 }
+
+export interface AbiertaEditor { id: number; codigo: string; texto: string; texto_en: string | null; activa: boolean; respuestas: number }
 
 export interface PreguntaBanco {
   id: number;
@@ -182,6 +187,11 @@ export const textosPregunta = (id: number, textoEs: string, textoEn: string | nu
   rpc<number>("admin_pregunta_textos", { p_id: id, p_texto_es: textoEs, p_texto_en: textoEn, p_motivo: motivo ?? null });
 export const textoEnOpcion = (opcion: number, textoEn: string) => rpc<void>("admin_opcion_texto_en", { p_opcion: opcion, p_texto_en: textoEn });
 
+export const guardarAbierta = (cuestionarioId: number, datos: { id?: number; texto: string; texto_en: string | null }) =>
+  rpc<number>("admin_abierta_guardar", { p_cuestionario: cuestionarioId, p_datos: datos });
+export const activarAbierta = (cuestionarioId: number, id: number, activa: boolean) =>
+  rpc<void>("admin_abierta_activar", { p_cuestionario: cuestionarioId, p_id: id, p_activa: activa });
+export const borrarAbierta = (cuestionarioId: number, id: number) => rpc<void>("admin_abierta_borrar", { p_cuestionario: cuestionarioId, p_id: id });
 export const problemasPublicar = (id: number) => rpc<string[]>("admin_problemas_publicar", { p_id: id });
 export const publicar = (id: number) => rpc<void>("admin_cuestionario_publicar", { p_id: id });
 export const ampliarPlazo = (id: number, cierraEn: string) => rpc<void>("admin_cuestionario_ampliar", { p_id: id, p_cierra_en: cierraEn });

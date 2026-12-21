@@ -269,17 +269,26 @@ Sobre la opción F: incluso calcular un resumen de la IP en memoria y olvidarlo 
 
 ### 6.2 Lo que nunca se recoge
 
-Ni IP, ni identificadores de dispositivo, ni huellas del navegador, ni sexo, ni nombre, ni correo, ni respuestas abiertas. El servidor no escribe en ningún registro la IP de quien envía: la Edge Function no la lee y los registros de Supabase se revisan para que no la conserven más allá de lo que la plataforma imponga (§10, paso 6).
+Ni IP, ni identificadores de dispositivo, ni huellas del navegador, ni sexo, ni nombre, ni correo. Las respuestas abiertas, solo con las reglas de §6.3. El servidor no escribe en ningún registro la IP de quien envía: la Edge Function no la lee y los registros de Supabase se revisan para que no la conserven más allá de lo que la plataforma imponga (§10, paso 6).
 
-### 6.3 Respuestas abiertas
+### 6.3 Respuestas abiertas (preguntas de texto libre)
 
-No se incluyen. Si el Colegio quiere alguna, va como **decisión aparte** (decisión 7 de §11) con estos riesgos:
+**Decisión del 17/12/2026** (decisión 7 de §11): se incluyen, con las mismas reglas que las respuestas abiertas de la Fase 1
+(ESPECIFICACION.md §7.9), y se pueden desactivar desde el editor. Sustituye a la recomendación anterior de no incluirlas.
 
-- el texto puede identificar a quien escribe por su estilo o por lo que cuenta;
-- puede nombrar a terceros;
-- no se puede aplicar el mínimo de 5 a un texto.
-
-Si se aprobara, haría falta: textos que nunca se muestran por grupo pequeño, revisión manual antes de leerlos y borrado de nombres. Recomendación: no incluirlas.
+- **Quién las lee:** solo Dirección y administración, en «Respuestas abiertas», y solo con la encuesta cerrada. Nunca la
+  coordinación ni los informes del profesorado. Cada consulta y exportación queda en el registro.
+- **Sin vínculo con la respuesta cerrada:** cada texto se guarda suelto (`privado.respuesta_abierta`, sin `respuesta_id`,
+  identificador aleatorio), con solo lo que piden los filtros: grupo en el alumnado, etapas en familias, docente o no y
+  antigüedad en personal.
+- **En el formulario:** opcionales, en un último paso «Para terminar, si quieres», con el aviso de quién las lee y de que no
+  se escriban nombres. Como mucho 2000 caracteres por respuesta.
+- **En el editor:** hasta 5 por encuesta. En borrador se añaden, corrigen y quitan; publicada, solo se activan o desactivan
+  (el formulario deja de mostrarla y el servidor deja de aceptarla; lo recibido se conserva); cerrada, nada. Con la
+  encuesta en inglés, las activas necesitan su texto en inglés para publicar. Al duplicar una encuesta se copian.
+- **Riesgos que siguen (se aceptan con la decisión):** el texto puede identificar a quien escribe por su estilo o por lo que
+  cuenta, puede nombrar a terceros y no se le puede aplicar el mínimo de 5. Por eso solo lo leen Dirección y administración.
+- Migración 72; tests `40_fase2_texto_libre.sql`.
 
 ### 6.4 Selección del profesor
 

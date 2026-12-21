@@ -7,11 +7,11 @@ import { HojaQR } from "../componentes/HojaQR";
 import { Migas } from "../componentes/Marco";
 import { VistaPrevia } from "../componentes/VistaPrevia";
 import {
-  ampliarPlazo, banco, borrarBloque, borrarCuestionario, cerrarCuestionario, coberturaGrupos, condicionPregunta, confirmarGrupos, crearPregunta, cuestionario as cargar,
+  activarAbierta, ampliarPlazo, banco, borrarAbierta, borrarBloque, guardarAbierta, borrarCuestionario, cerrarCuestionario, coberturaGrupos, condicionPregunta, confirmarGrupos, crearPregunta, cuestionario as cargar,
   direccionEnlace, duplicarCuestionario, duracionMinutos, enlaces as cargarEnlaces, generarEnlaces, guardarBloque, guardarCuestionario,
   guardarEnlace, mover, niveles as cargarNiveles, ordenarBloques, ordenarPreguntas, ponerPregunta, problemasPublicar, publicar, etiquetasPregunta, etiquetasBloque, leerEtiquetas, escribirEtiquetas,
   quitarPregunta, seguimiento as cargarSeguimiento, textosPregunta, type Enlace, type GrupoCobertura, type NivelesGrupos, type Seguimiento,
-  type BloqueEditor, type Cambio, type Condicion, type CuestionarioEditor, type PreguntaBanco, type PreguntaEditor, type TipoPregunta,
+  type AbiertaEditor, type BloqueEditor, type Cambio, type Condicion, type CuestionarioEditor, type PreguntaBanco, type PreguntaEditor, type TipoPregunta,
 } from "../data/encuestas";
 import { t } from "../i18n";
 import { aHash, PESTANAS, type Pestana } from "../navegacion";
@@ -123,6 +123,7 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
           ))}
           {editable && <NuevoBloque c={c} accion={accion} />}
           {editable && <AnadirPreguntas c={c} accion={accion} />}
+          <Abiertas c={c} editable={editable} accion={accion} />
         </>
       )}
       {pestana === "enlaces" && <Enlaces c={c} accion={accion} />}
@@ -609,6 +610,64 @@ function EditarCondicion({ c, p, accion, alTerminar }: { c: CuestionarioEditor; 
           <option value="primer_ano">{t.per_primer_ano}</option><option value="mas_de_un_ano">{t.per_mas_de_un_ano}</option>
         </select></span>
       )}
+      <span className="en-botonera"><button className="btn primary" type="submit">{t.enc_guardar}</button><button type="button" className="btn" onClick={alTerminar}>{t.enc_cancelar}</button></span>
+    </form>
+  );
+}
+
+// Preguntas de texto libre (Fase 2, decisión del 17/12/2026): las mismas reglas que las respuestas abiertas de la Fase 1.
+// En borrador se añaden, corrigen y borran; publicada, solo se activan o desactivan; cerrada, nada.
+function Abiertas({ c, editable, accion }: { c: CuestionarioEditor; editable: boolean; accion: Accion }) {
+  const [editando, setEditando] = useState<number | "nueva" | null>(null);
+  const cambiable = c.estado !== "cerrada";
+  return (
+    <section className="card en-bloque" id="en-abiertas">
+      <h2 className="section-title" style={{ marginTop: 0 }}>{t.ab_titulo}</h2>
+      <p className="en-hint">{t.ab_reglas}</p>
+      {c.abiertas.length === 0 && <p className="en-hint">{t.ab_ninguna}</p>}
+      <ol className="en-abiertas-lista">
+        {c.abiertas.map((a) => (
+          <li key={a.id} className={a.activa ? undefined : "en-abierta-off"}>
+            {editando === a.id ? (
+              <FormAbierta c={c} a={a} accion={accion} alTerminar={() => setEditando(null)} />
+            ) : (
+              <>
+                <div>
+                  <strong>{a.texto}</strong>{!a.activa && <span className="chip"> {t.ab_desactivada}</span>}
+                  {a.texto_en ? <small className="en-hint"> · {a.texto_en}</small> : c.idiomas.includes("en") && <small className="en-hint"> · {t.ab_sin_en}</small>}
+                  {a.respuestas > 0 && <small className="en-hint"> · {t.ab_respuestas(a.respuestas)}</small>}
+                </div>
+                <span className="en-botonera">
+                  {editable && <button type="button" className="btn" onClick={() => setEditando(a.id)}>{t.enc_editar}</button>}
+                  {cambiable && <button type="button" className="btn" onClick={() => accion(() => activarAbierta(c.id, a.id, !a.activa), a.activa ? t.ab_ok_desactivada : t.ab_ok_activada)}>
+                    {a.activa ? t.ab_desactivar : t.ab_activar}</button>}
+                  {editable && <button type="button" className="btn en-btn-peligro" onClick={() => accion(() => borrarAbierta(c.id, a.id), t.ab_ok_borrada)}>{t.enc_quitar}</button>}
+                </span>
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
+      {editable && editando === "nueva" && <FormAbierta c={c} accion={accion} alTerminar={() => setEditando(null)} />}
+      {editable && editando !== "nueva" && c.abiertas.length < c.abiertas_maximo && (
+        <button type="button" className="btn" onClick={() => setEditando("nueva")}>{t.ab_anadir}</button>
+      )}
+      {c.estado === "publicada" && <p className="en-hint">{t.ab_publicada}</p>}
+    </section>
+  );
+}
+
+function FormAbierta({ c, a, accion, alTerminar }: { c: CuestionarioEditor; a?: AbiertaEditor; accion: Accion; alTerminar: () => void }) {
+  const [es, setEs] = useState(a?.texto ?? "");
+  const [en, setEn] = useState(a?.texto_en ?? "");
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (await accion(() => guardarAbierta(c.id, { id: a?.id, texto: es.trim(), texto_en: en.trim() || null }), t.enc_guardado)) alTerminar();
+  }
+  return (
+    <form className="en-form en-form-ancho en-subform" onSubmit={guardar}>
+      <label>{t.enc_texto_es}<textarea rows={2} value={es} onChange={(e) => setEs(e.target.value)} required minLength={3} placeholder={t.ab_ejemplo} /></label>
+      <label>{t.enc_texto_en}<textarea rows={2} value={en} onChange={(e) => setEn(e.target.value)} /></label>
       <span className="en-botonera"><button className="btn primary" type="submit">{t.enc_guardar}</button><button type="button" className="btn" onClick={alTerminar}>{t.enc_cancelar}</button></span>
     </form>
   );

@@ -74,6 +74,15 @@ export function VistaPrevia({ c, alCerrar }: { c: CuestionarioEditor; alCerrar: 
               })}
             </fieldset>
           ))}
+          {c.abiertas.some((a) => a.activa) && (
+            <fieldset className="en-form-bloque">
+              <legend>{f.abiertas_titulo}</legend>
+              <p className="en-hint">{f.abiertas_nota}</p>
+              {c.abiertas.filter((a) => a.activa).map((a) => (
+                <div key={a.id} className="en-form-pregunta"><label><p>{txt(a.texto, a.texto_en)}</p><textarea rows={3} /></label></div>
+              ))}
+            </fieldset>
+          )}
           <div className="en-botonera">
             <button type="submit" className="btn primary" disabled>{f.enviar}</button>
             {c.dispositivo_compartido && <button type="button" className="btn" disabled>{f.empezar_de_nuevo}</button>}

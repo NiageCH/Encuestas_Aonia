@@ -36,6 +36,9 @@ export interface Formulario {
   asignaturas?: { nombre: string; docentes: { id: number; nombre: string }[] | null }[];
   departamentos?: string[];
   etapas?: string[];
+  /** Preguntas de texto libre activas (Fase 2): cada texto se guarda suelto, sin enlace con el resto de la respuesta. */
+  abiertas?: { codigo: string; texto: string; texto_en: string | null }[];
+  abierta_caracteres?: number;
 }
 
 export interface Envio {
@@ -47,6 +50,7 @@ export interface Envio {
   valoraciones: { pregunta: string; valor?: number; nsnc?: boolean; asignatura?: string; departamento?: string }[];
   opciones: { pregunta: string; opciones: string[] }[];
   docentes: { asignatura: string; docente: number }[];
+  abiertas: { pregunta: string; texto: string }[];
 }
 
 export async function obtener(token: string): Promise<Formulario> {

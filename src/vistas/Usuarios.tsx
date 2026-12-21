@@ -343,6 +343,8 @@ function describir(e: EntradaRegistro): string {
       const filtros = Object.entries((d.filtros ?? {}) as Record<string, string>).map(([k, v]) => `${k}: ${v}`).join(" · ");
       return t.reg_exportacion(e.usuario, t.exp_vistas[String(d.vista)] ?? String(d.vista), String(d.formato).toUpperCase(), filtros);
     }
+    case "abierta_creada": case "abierta_editada": case "abierta_borrada": case "abierta_activada": case "abierta_desactivada":
+      return t.reg_abierta(e.usuario, t.reg_abierta_que[e.accion], String(d.pregunta ?? ""));
     default: return `${e.usuario}: ${e.accion}`;
   }
 }

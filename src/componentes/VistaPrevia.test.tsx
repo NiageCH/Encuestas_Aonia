@@ -9,6 +9,7 @@ const c: CuestionarioEditor = {
   id: 1, curso: "2026/27", colectivo: "familias", etapa: null, codigo: "FAM", titulo: "Familias de ejemplo", titulo_en: null,
   estado: "borrador", tipo: "satisfaccion", abre_en: null, cierra_en: null, dispositivo_compartido: false, asignaturas_matriz: null, idiomas: ["es"],
   origen: null, paridad: { total: 4, en: 1 }, respuestas: 0,
+  abiertas: [], abiertas_maximo: 5,
   bloques: [{
     id: 1, codigo: "servicios", nombre: "Servicios", nombre_en: "Services", orden: 1, entra_en_media: true,
     preguntas: [

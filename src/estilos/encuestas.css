@@ -651,3 +651,9 @@ summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decorat
 .en-fila-baja td { color: var(--muted); }
 /* Sin color en el texto (regla de la paleta): el aviso va en negrita, con el borde del color de alerta. */
 .en-texto-alerta { font-weight: 700; border-left: 3px solid var(--en-negativo); padding-left: .35rem; }
+
+/* Preguntas abiertas en el editor (Fase 2) */
+.en-abiertas-lista { margin: .5rem 0 1rem; padding-left: 1.2rem; display: grid; gap: .6rem; }
+.en-abiertas-lista > li > div { margin-bottom: .3rem; }
+.en-abierta-off strong { color: var(--muted); }
+.en-form-pregunta textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
