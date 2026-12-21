@@ -47,6 +47,7 @@ npm run db:reset     # recrea la base de datos con las migraciones
 bash supabase/scripts/preparar_local.sh   # base local desde cero con los datos reales de 2025/26 y usuarios de prueba
 npm run db:test      # tests pgTAP (supabase/tests); en la nube: npx supabase test db --linked
 npm test             # tests del frontend (vitest)
+.venv/bin/python -m unittest discover -s etl/tests   # tests del ETL (base local): conexión vigilada contra atascos del pooler, registro de la cuenta técnica
 python3 supabase/scripts/probar_mfa_local.py   # prueba el doble factor del administrador
 python3 supabase/scripts/probar_invitacion_local.py   # prueba invitaciones, contraseñas y permisos
 .venv/bin/python etl/cargar_2526.py            # carga 2025/26 (--ensayo: sin tocar la base de datos)

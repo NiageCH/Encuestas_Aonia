@@ -406,3 +406,27 @@ Decisiones de Rodrigo del 04/11/2026 (especificación §7.11, regla 5 de CLAUDE.
   - registrar la aplicación de Microsoft;
   - elegir la variante de doble factor (acceso condicional o valores predeterminados de seguridad);
   - crear las cuentas de prueba.
+
+## Verificación contra la nube sin colgarse (rama `verificacion-reintentos`, 18/12/2026)
+
+El 17/12/2026, en el paso 6 de §13 (DESPLIEGUE.md), la verificación y la validación contra la nube se quedaron colgadas varias
+veces durante horas: la conexión hasta el pooler de Supabase se atascaba a ratos sin dar error (las consultas pequeñas iban
+bien; en una prueba, las 132.088 valoraciones llegaron en 8 s y en la siguiente no llegaron). Supabase no publicó ninguna
+incidencia del pooler en eu-west-1 (sí, sin región, «Intermittent 526 errors when connecting to projects» a las 00:11 UTC del 18/12);
+el proyecto estaba sano y con 14 de 60 conexiones. La conexión directa sin pooler no se pudo probar: en el plan gratuito solo va por
+IPv6 y la red de Niage no lo tiene.
+
+- `etl/conexion_vigilada.py`: tope para conectar; cada espera de la base de datos (consultas, commit, puntos de guardado) tiene un
+  límite de 60 s y, si pasa sin respuesta, se corta la conexión; el servidor cierra las transacciones paradas más de 60 s; y cada
+  conexión nueva termina antes las sesiones del servidor que se cortaron, que seguían vivas con sus bloqueos (sin eso, la
+  reconexión esperaba por la cuenta técnica a medio crear de la sesión cortada y volvía a cortarse).
+- Comprobado en local con un atasco de 25 s en mitad de la verificación y de la validación completas: un corte, una reconexión
+  y el mismo resultado (0 diferencias). El primer diseño (un hilo que miraba el estado de la conexión cada segundo) sumaba
+  consultas seguidas como si fueran una y cortó la verificación local sin atasco: descartado, con su test.
+- La verificación reconecta dentro de su reintento; la validación repite la pasada entera (hasta 3 veces) y ya no confunde un corte
+  con una pregunta inexistente.
+- Cuenta técnica: cada uso anota al empezar la baja de los usos anteriores que se quedaron sin ella (más de 12 horas), con el
+  motivo. En la nube quedaban 5 del 17 y 18/12, de los intentos parados a la fuerza; ninguna cuenta (0 usuarios
+  `verificacion@local`, 0 perfiles): la cuenta solo existe dentro de transacciones que se deshacen.
+- Tests: `etl/tests/test_conexion_vigilada.py` (12), con un proxy que reproduce el atasco del pooler.
+- §13 sigue abierto hasta repetir la verificación y la validación contra la nube con 0 diferencias.

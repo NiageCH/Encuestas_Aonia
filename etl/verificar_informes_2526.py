@@ -43,6 +43,7 @@ sys.path.insert(0, str(RAIZ / "etl"))
 from cargar_2526 import url_bd  # noqa: E402
 from cuestionarios_2526 import CURSO  # noqa: E402
 from cuenta_tecnica import Uso  # noqa: E402
+from conexion_vigilada import conectar  # noqa: E402
 
 ap_args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap_args.add_argument("--remoto", action="store_true", help="comprueba la base de DATABASE_URL (la nube); no escribe nada")
@@ -86,16 +87,18 @@ class Consultas:
     """Cada consulta va en una transacción corta que siempre se deshace (la nube cierra las transacciones que se
     quedan abiertas sin hacer nada). Con `version`, como un usuario de Dirección temporal que se crea dentro de la
     misma transacción y desaparece con ella, con la versión completa o la del destinatario («docente» o «jefatura»).
-    Si se corta la conexión, reconecta y reintenta."""
+    Si se corta la conexión o una llamada se queda sin respuesta (conexion_vigilada.py), reconecta y reintenta."""
 
     def __init__(self):
-        self.conn = psycopg.connect(URL_BD)
+        self.conn = None   # se conecta en la primera consulta, dentro del bucle de reintentos
         self.version = None
         self.filas = []
 
     def execute(self, sql, params=()):
         for intento in range(5):
             try:
+                if self.conn is None or self.conn.closed:
+                    self.conn = conectar(URL_BD)
                 with self.conn.cursor() as c:
                     if self.version is not None:
                         c.execute("insert into auth.users (id, email, aud, role) values (%s, 'verificacion@local', 'authenticated', 'authenticated')", (USUARIO,))
@@ -114,7 +117,6 @@ class Consultas:
                 except Exception:
                     pass
                 time.sleep(15 * (intento + 1))
-                self.conn = psycopg.connect(URL_BD)
         raise SystemExit("La conexión se corta una y otra vez: no se ha podido terminar la comprobación.")
 
     def fetchall(self):
@@ -759,7 +761,8 @@ for version in ("completa", "responsable"):
                       "falta la media de todos los servicios")
 (SALIDA / "informes_servicio.json").write_text(json.dumps(informes_srv))
 
-cur.conn.close()
+if cur.conn is not None:
+    cur.conn.close()
 
 # ---------------------------------------------------------------- tabla «Detalle por pregunta» del frontend
 # (src/data/tablaProfesor.ts ejecutado con vite-node sobre los mismos informes: tabla_frontend.json)
