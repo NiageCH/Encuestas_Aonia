@@ -9,6 +9,7 @@ Desarrolla Niage Technology para Aonia. Repositorio privado.
 | [`CLAUDE.md`](CLAUDE.md) | Reglas que no se rompen, arquitectura y comandos |
 | [`docs/ESPECIFICACION.md`](docs/ESPECIFICACION.md) | Especificación completa de la Fase 1 |
 | [`docs/PROGRESO.md`](docs/PROGRESO.md) | Qué está hecho, qué falta y qué está bloqueado |
+| [`docs/manuales/`](docs/manuales/) | Manual de administración, guías de Dirección, coordinación y profesorado, y calendario de cada curso |
 
 ---
 

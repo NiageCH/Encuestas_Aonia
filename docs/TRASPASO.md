@@ -96,6 +96,8 @@ Ningún valor está en el repositorio. Al traspasar, todos los secretos se renue
 | `ENVIO_LIMITE_MS` | Secreto de `enviar-informes`, opcional | Tiempo por tanda de envío; solo para pruebas | No |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y las demás `SUPABASE_*` | Las pone Supabase en las funciones | No se configuran a mano | **Sí** |
 | Proveedor Azure (Microsoft) | Panel de Supabase › Auth › Providers, cuando se active | Id. de aplicación, de inquilino y secreto de cliente (`docs/MICROSOFT_SISTEMAS.md`) | **Sí** (el secreto) |
+| `AVISOS_CLAVE` | Secreto de `avisos-administracion` (Fase 2) | Clave que pg_cron manda en la cabecera `x-clave-avisos`; 32 caracteres o más | **Sí** |
+| `avisos_url`, `avisos_clave` | Vault de Supabase (Fase 2) | Dirección de la función de avisos y la misma `AVISOS_CLAVE`, para el trabajo diario de pg_cron (`docs/DESPLIEGUE.md` §14) | **Sí** (la clave) |
 | `privado.configuracion_envio.modo` | Base de datos | Segundo cerrojo del envío real: `pruebas` o `activo`. Hoy, `pruebas` | No |
 | `CC_BUILD_COMMAND` | Clever Cloud | Solo si se sigue usando Clever Cloud | No |
 
@@ -107,12 +109,15 @@ Hay dos correos de prueba fijados en el código: `rodrigo@niage.es` y `mark.polk
 
 Toda la lógica de datos está en la base de datos: unas 60 funciones RPC `security definer` en `public` (lista y forma en el README, «RPC») sobre funciones internas de `privado`. La web no lee ninguna tabla de respuestas: solo llama a esas RPC.
 
-Además hay dos Edge Functions (`supabase/functions/`), las dos con verificación de sesión (`verify_jwt`):
+Además hay tres Edge Functions (`supabase/functions/`); las dos primeras con verificación de sesión (`verify_jwt`):
 
 | Función | Qué hace | Quién la llama |
 |---|---|---|
 | `admin-usuarios` | Invita, reenvía la invitación y crea perfiles con rol y etapa. Nunca duplica ni borra una cuenta existente. Deja cada acción en el registro de actividad | Solo administración con doble factor (`aal2`) |
-| `enviar-informes` | Envía por correo los enlaces personales a los informes (docentes, jefaturas, tutoría, servicios), por tandas, con los dos cerrojos del envío real | Solo administración |
+| `enviar-informes` | Envía por correo los enlaces personales a los informes (docentes, jefaturas, tutoría, servicios), por tandas, con los dos cerrojos del envío real. Párrafo adicional y firma, de Textos comunes | Solo administración |
+| `avisos-administracion` (Fase 2) | Resumen diario por correo a las cuentas de administración activas: accesos sin uso en 90 días, informes sin enviar, límite de intentos, claves que caducan y borrados por plazo. Sin `verify_jwt`: comprueba `AVISOS_CLAVE` | pg_cron, cada día a las 06:00 UTC |
+
+**Trabajos programados (Fase 2, pg_cron):** `borrado-plazos` (05:30 UTC, SQL: `privado.borrar_por_plazo()`) y `avisos-administracion` (06:00 UTC, llama a la función con pg_net). Los programa `privado.programar_avisos()` al desplegar; ninguna migración programa nada. Se ven en `cron.job` y se quitan con `cron.unschedule`.
 
 El enlace personal de cada informe se abre sin sesión con un código de un solo destinatario (`public.informe_enlace`, `public.descarga_enlace`), con límite de intentos fallidos y registro de aperturas. Con el acceso con Microsoft (§7) se abre siempre con la cuenta del destinatario.
 

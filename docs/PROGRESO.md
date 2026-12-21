@@ -483,6 +483,14 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
+## Fase 2: manuales y guías (rama `integracion`, 21/12/2026)
+
+- `docs/manuales/`: manual de administración (preparar, lanzar, seguir y cerrar una campaña; envío; accesos; avisos;
+  conservación), guías de Dirección, de coordinación y del profesorado (cómo llega y se abre el informe) y calendario de
+  cada curso (pasos en orden; las fechas de la campaña las pone el Colegio).
+- TRASPASO §3 y §4 con lo nuevo de la Fase 2: `AVISOS_CLAVE`, Vault, la función `avisos-administracion` y los trabajos de pg_cron.
+- Los manuales describen el acceso con Microsoft del paso a producción; hasta entonces se entra con correo y contraseña.
+
 ## Fase 2: borrado por plazos (rama `integracion`, 21/12/2026)
 
 - Plazos configurables en Accesos › Avisos (por defecto, respuestas 5 cursos y registro de descargas 2 años), con lo que
