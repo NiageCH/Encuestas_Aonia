@@ -29,6 +29,7 @@ import { Personal } from "./vistas/Personal";
 import { Usuarios } from "./vistas/Usuarios";
 import { Asignacion } from "./vistas/Asignacion";
 import { Profesorado } from "./vistas/Profesorado";
+import { TextosComunes } from "./vistas/TextosComunes";
 import { Responsables } from "./vistas/Responsables";
 import { Campana } from "./vistas/Campana";
 
@@ -41,7 +42,7 @@ const CURSO_INICIAL = "2025/26";
 
 const TEXTO_MENU: Record<Seccion, string> = {
   "/": t.nav_inicio, "/alumnos": t.nav_alumnos, "/familias": t.nav_familias, "/personal": t.nav_personal,
-  "/informes": t.nav_informes, "/abiertas": t.nav_abiertas, "/evolucion": t.nav_evolucion, "/asignacion": t.nav_encuestas, "/responsables": t.nav_encuestas, "/docentes": t.nav_encuestas, "/campana": t.nav_encuestas, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
+  "/informes": t.nav_informes, "/abiertas": t.nav_abiertas, "/evolucion": t.nav_evolucion, "/asignacion": t.nav_encuestas, "/responsables": t.nav_encuestas, "/docentes": t.nav_encuestas, "/textos": t.nav_encuestas, "/campana": t.nav_encuestas, "/otras": t.nav_otras, "/encuestas": t.nav_encuestas, "/usuarios": t.nav_usuarios,
 };
 
 export function App() {
@@ -196,11 +197,12 @@ export function App() {
     : ruta.seccion === "/asignacion" ? <Asignacion curso={ruta.curso!} />
     : ruta.seccion === "/responsables" ? <Responsables curso={ruta.curso!} />
     : ruta.seccion === "/docentes" ? <Profesorado curso={ruta.curso!} />
+    : ruta.seccion === "/textos" ? <TextosComunes />
     : ruta.seccion === "/campana" ? <Campana curso={ruta.curso!} perfil={perfil} />
     : ruta.seccion === "/otras" ? <OtrasEncuestas perfil={perfil} />
     : <Usuarios perfil={perfil} pestana={ruta.descargas ? "descargas" : ruta.avisos ? "avisos" : "personas"} />;
   return (
-    <Marco ruta={ruta.seccion === "/asignacion" || ruta.seccion === "/responsables" || ruta.seccion === "/docentes" ? "/encuestas"
+    <Marco ruta={ruta.seccion === "/asignacion" || ruta.seccion === "/responsables" || ruta.seccion === "/docentes" || ruta.seccion === "/textos" ? "/encuestas"
                  : ruta.seccion === "/campana" ? (perfil.rol === "administrador" ? "/encuestas" : "/") : ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}
            curso={CON_CURSO.includes(ruta.seccion) ? curso : undefined}>
       {perfil.rol === "administrador" && mfaObligatorio === false && <p className="en-aviso-entorno" role="note">{t.mfa_desactivado_local}</p>}

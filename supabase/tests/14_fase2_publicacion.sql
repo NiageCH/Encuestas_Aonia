@@ -88,7 +88,8 @@ select is((select jsonb_array_length(x -> 'docentes') from jsonb_array_elements(
            where x ->> 'nombre' = 'Lengua'), 2, 'una asignatura con dos docentes ofrece la lista para elegir');
 select is((select x -> 'docentes' from jsonb_array_elements(public.formulario(pg_temp.token('PAI_T', 'Y7 B')) -> 'asignaturas') x
            where x ->> 'nombre' = 'Matemáticas'), 'null'::jsonb, 'con un solo docente no se pregunta');
-select ok(not (public.formulario(pg_temp.token('PAI_T', 'Y7 B'))::text ~* '(media|distribucion|"n"|respuestas|correo)'),
+-- Sin los textos editables de prosa (aviso de privacidad y bienvenida), que hablan de «correo» y «respuestas».
+select ok(not ((public.formulario(pg_temp.token('PAI_T', 'Y7 B')) - 'privacidad' - 'privacidad_en' - 'bienvenida' - 'bienvenida_en')::text ~* '(media|distribucion|"n"|respuestas|correo)'),
   'el formulario no lleva resultados ni datos de contacto');
 select throws_ok($$ select count(*) from public.enlace_respuesta $$, '42501', null, 'anon no lee los enlaces');
 select throws_ok($$ select public.recibir_respuesta('{}') $$, '42501', null, 'anon no puede llamar a la recepción directamente');

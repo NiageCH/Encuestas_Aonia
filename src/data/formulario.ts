@@ -39,6 +39,11 @@ export interface Formulario {
   /** Preguntas de texto libre activas (Fase 2): cada texto se guarda suelto, sin enlace con el resto de la respuesta. */
   abiertas?: { codigo: string; texto: string; texto_en: string | null }[];
   abierta_caracteres?: number;
+  /** Textos editables (Fase 2): la bienvenida (si la hay) y el aviso de privacidad de la encuesta o el común. */
+  bienvenida?: string | null;
+  bienvenida_en?: string | null;
+  privacidad?: string | null;
+  privacidad_en?: string | null;
 }
 
 export interface Envio {

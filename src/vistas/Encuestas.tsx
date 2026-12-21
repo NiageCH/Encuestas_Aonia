@@ -64,7 +64,8 @@ function ListaEncuestas() {
       {error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
       {!lista && !error && <p className="en-cargando">{t.cargando}</p>}
       {lista && !nueva && (
-        <p><button type="button" className="btn primary" onClick={() => setNueva(true)}>＋ {t.nueva_titulo}</button></p>
+        <p className="en-botonera"><button type="button" className="btn primary" onClick={() => setNueva(true)}>＋ {t.nueva_titulo}</button>
+          <a className="btn" href={aHash({ seccion: "/textos" })}>📝 {t.txt_titulo}</a></p>
       )}
       {lista && nueva && <NuevaEncuesta lista={lista} cursoPorDefecto={siguiente ?? cursos[0] ?? "2026/27"} alCerrar={() => setNueva(false)} />}
 

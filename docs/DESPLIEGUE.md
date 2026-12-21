@@ -323,3 +323,8 @@ Cuando se suba la Fase 2 (con el visto bueno de Rodrigo):
 4. Comprobar en Accesos › Avisos que ya no sale «El envío diario no está programado» y apuntar las claves con caducidad
    (contraseña SMTP, secreto de la aplicación de Microsoft).
 
+## 15. Textos editables (Fase 2, rama `integracion`, 21/12/2026)
+
+Al subir la Fase 2: migración 74 y `npx supabase functions deploy enviar-informes` (párrafo y firma del correo). Antes de
+publicar ninguna encuesta, el Colegio revisa el aviso de privacidad en Encuestas › Textos comunes.
+

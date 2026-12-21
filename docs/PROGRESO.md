@@ -483,6 +483,19 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
+## Fase 2: textos editables (rama `integracion`, 21/12/2026)
+
+- Por encuesta (editor): bienvenida y aviso de privacidad en «Contenido» (el formulario los muestra: la bienvenida en el
+  primer paso, el aviso en «Protección de datos») y el texto de difusión en «Enlaces», con «Copiar texto» que pone la
+  dirección de cada enlace en lugar de {enlace}. Se cambian en borrador y publicada, no cerrada; duplicar los copia; publicar
+  en inglés pide su inglés. La vista previa los muestra.
+- Textos comunes (Encuestas › Textos comunes): el aviso de privacidad por defecto y, del correo de informes, un párrafo
+  adicional y la firma. Lo que protege el informe (enlace personal, caducidad, no reenviar, Microsoft) sigue fijo.
+- **El aviso de privacidad inicial es un borrador de Niage** que describe lo que hace la plataforma (sin nombre, correo, IP ni
+  fecha; resultados agrupados; textos libres solo para Dirección y administración; cinco cursos). Lo debe revisar el Colegio
+  antes de publicar ninguna encuesta.
+- Migración 74; tests `42_fase2_textos_editables.sql` (24). Edge Function `enviar-informes` con el párrafo y la firma.
+
 ## Fase 2: avisos por correo a administración (rama `integracion`, 21/12/2026)
 
 - Decisión del 21/12/2026: un correo a administración con los avisos de 90 días sin uso, fallo de envío, límite de intentos

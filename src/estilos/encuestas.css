@@ -657,3 +657,16 @@ summary.en-cam-falta { cursor: pointer; text-decoration: underline; text-decorat
 .en-abiertas-lista > li > div { margin-bottom: .3rem; }
 .en-abierta-off strong { color: var(--muted); }
 .en-form-pregunta textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
+
+/* Textos editables (Fase 2) */
+.en-par-textos { margin: .8rem 0 1.2rem; }
+.en-par-textos h4 { margin: 0 0 .3rem; }
+.en-par-textos label { display: block; font-weight: 600; font-size: .9rem; }
+.en-par-textos textarea { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; font: inherit; font-weight: 400; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
+.en-par-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 760px) { .en-par-columnas { grid-template-columns: 1fr; } }
+.en-correo-muestra { white-space: pre-wrap; font: inherit; background: var(--soft); padding: .8rem; border-radius: 8px; }
+.en-form-bienvenida { margin: .4rem 0 .8rem; white-space: pre-line; }
+.en-form-privacidad { margin: .2rem 0 .8rem; font-size: .9rem; }
+.en-form-privacidad summary { cursor: pointer; color: var(--en-grafico-1); font-weight: 600; }
+.en-form-privacidad p { white-space: pre-line; color: var(--muted); }

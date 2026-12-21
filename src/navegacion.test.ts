@@ -132,6 +132,10 @@ describe("registro de descargas", () => {
     expect(ir("#/usuarios/descargas", "direccion")).toBe("#/");
     expect(ir("#/usuarios/descargas", "coordinacion")).toBe("#/");
   });
+  it("textos comunes, solo para administración", () => {
+    expect(ir("#/textos", "administrador")).toBe("#/textos");
+    expect(ir("#/textos", "direccion")).toBe("#/");
+  });
   it("pestaña de avisos, solo para administración", () => {
     expect(ir("#/usuarios/avisos", "administrador")).toBe("#/usuarios/avisos");
     expect(ir("#/usuarios/avisos", "direccion")).toBe("#/");

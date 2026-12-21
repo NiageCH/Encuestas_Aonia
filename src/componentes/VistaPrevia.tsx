@@ -1,6 +1,7 @@
 // Vista previa del formulario de respuesta (Fase 2, §3.7): como lo verá quien responde, en móvil o en
 // escritorio y en los dos idiomas. No guarda nada ni envía nada al servidor.
 
+import type { TextosEncuesta } from "../data/textos";
 import { useEffect, useState } from "react";
 import type { CuestionarioEditor, PreguntaEditor } from "../data/encuestas";
 import { t } from "../i18n";
@@ -8,7 +9,7 @@ import { mayusculaInicial } from "../formato";
 
 type Idioma = "es" | "en";
 
-export function VistaPrevia({ c, alCerrar }: { c: CuestionarioEditor; alCerrar: () => void }) {
+export function VistaPrevia({ c, textos, alCerrar }: { c: CuestionarioEditor; textos?: TextosEncuesta | null; alCerrar: () => void }) {
   const [idioma, setIdioma] = useState<Idioma>("es");
   const [movil, setMovil] = useState(true);
   const [usos, setUsos] = useState<Record<number, boolean>>({});
@@ -40,6 +41,11 @@ export function VistaPrevia({ c, alCerrar }: { c: CuestionarioEditor; alCerrar: 
         <form className="en-formulario" onSubmit={(e) => e.preventDefault()} lang={idioma}>
           <h2>{txt(c.titulo, c.titulo_en)}</h2>
           <p className="en-hint">{f.intro}</p>
+          {textos?.bienvenida && <p className="en-form-bienvenida">{txt(textos.bienvenida, textos.bienvenida_en)}</p>}
+          {textos && (
+            <details className="en-form-privacidad"><summary>{f.privacidad}</summary>
+              <p>{txt(textos.privacidad || textos.privacidad_comun, textos.privacidad_en || (textos.privacidad ? null : textos.privacidad_comun_en))}</p></details>
+          )}
           {c.bloques.map((b) => (
             <fieldset key={b.id} className="en-form-bloque">
               <legend>{txt(b.nombre, b.nombre_en)}</legend>

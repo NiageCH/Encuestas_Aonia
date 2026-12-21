@@ -19,7 +19,7 @@
 // la dirección de la que se llegó al pulsar un elemento (banda «Detalle», con «Volver»).
 
 export type Rol = "administrador" | "direccion" | "coordinacion";
-export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/evolucion" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/docentes" | "/campana" | "/usuarios";
+export type Seccion = "/" | "/alumnos" | "/familias" | "/personal" | "/abiertas" | "/evolucion" | "/informes" | "/otras" | "/encuestas" | "/asignacion" | "/responsables" | "/docentes" | "/campana" | "/usuarios" | "/textos";
 export type Nivel = "direccion" | "equipos" | "departamentos" | "profesores" | "tutoria" | "servicios" | "envio";
 /** Pestañas del editor de una encuesta. */
 export type Pestana = "contenido" | "enlaces" | "publicacion" | "seguimiento";
@@ -104,7 +104,7 @@ export function nivelesPermitidos(rol: Rol): Nivel[] {
 }
 
 export function permitida(r: Ruta, rol: Rol): boolean {
-  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion" || r.seccion === "/responsables" || r.seccion === "/docentes") return rol === "administrador";
+  if (r.seccion === "/usuarios" || r.seccion === "/encuestas" || r.seccion === "/asignacion" || r.seccion === "/responsables" || r.seccion === "/docentes" || r.seccion === "/textos") return rol === "administrador";
   if (r.seccion === "/personal" || r.seccion === "/abiertas") return rol !== "coordinacion";
   if (r.seccion === "/informes") return !!r.nivel && nivelesPermitidos(rol).includes(r.nivel);
   return true;
@@ -169,6 +169,6 @@ function leerSeccion(partes: string[], rol: Rol): Ruta {
   }
   const r: Ruta = partes[0] === "usuarios" && partes[1] === "descargas" ? { seccion: "/usuarios", descargas: true }
     : partes[0] === "usuarios" && partes[1] === "avisos" ? { seccion: "/usuarios", avisos: true }
-    : ["alumnos", "familias", "abiertas", "evolucion", "usuarios", "otras"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
+    : ["alumnos", "familias", "abiertas", "evolucion", "usuarios", "otras", "textos"].includes(partes[0]) ? { seccion: `/${partes[0]}` as Seccion } : { seccion: "/" };
   return permitida(r, rol) ? r : { seccion: "/" };
 }

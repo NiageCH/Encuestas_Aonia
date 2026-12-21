@@ -197,6 +197,10 @@ function Abierto({ token, d, otraVez }: { token: string; d: Datos; otraVez: () =
         )}
       </div>
       <p className="en-hint">{f.intro}{d.grupo ? ` · ${f.grupo(d.grupo)}` : ""}</p>
+      {paso === 0 && d.bienvenida && <p className="en-form-bienvenida">{txt(d.bienvenida, d.bienvenida_en)}</p>}
+      {d.privacidad && (
+        <details className="en-form-privacidad"><summary>{f.privacidad}</summary><p>{txt(d.privacidad, d.privacidad_en)}</p></details>
+      )}
       <div className="en-progreso" aria-label={f.progreso(paso + 1, pasos)}><span style={{ width: `${((paso + 1) / pasos) * 100}%` }} /></div>
       <p className="en-hint">{f.progreso(paso + 1, pasos)}</p>
       {/* Campo trampa: una persona no lo ve ni lo rellena. */}

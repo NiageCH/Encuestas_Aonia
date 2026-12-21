@@ -66,7 +66,11 @@ interface Pendiente {
 
 const TRAMOS: Record<string, string> = { infantil: "Infantil", y1_y5: "Y1 a Y5", y6_y9: "Y6 a Y9", y10_y12: "Y10 a Y12" };
 
-function correo(p: Pendiente, sitio: string, microsoft: boolean) {
+/** Partes editables del correo (Textos comunes): un párrafo adicional y la firma. Lo demás es fijo. */
+interface TextosCorreo { parrafo: string | null; firma: string | null }
+const FIRMA = "Colegio Internacional de Sevilla, San Francisco de Paula";
+
+function correo(p: Pendiente, sitio: string, microsoft: boolean, textos: TextosCorreo = { parrafo: null, firma: null }) {
   const enlace = `${sitio.replace(/\/$/, "")}/#/informe/${p.token}`;
   const que = p.tipo === "profesor" ? `su informe de las encuestas de satisfacción del alumnado del curso ${p.curso}, con los resultados de sus clases`
     : p.tipo === "jefatura_departamento" ? `el informe de su jefatura de departamento del curso ${p.curso}, con los resultados de las encuestas de personal`
@@ -84,13 +88,13 @@ function correo(p: Pendiente, sitio: string, microsoft: boolean) {
   const texto = `${prueba}Hola, ${p.nombre}:
 
 El Colegio le envía ${que}.
-
+${textos.parrafo ? `\n${textos.parrafo}\n` : ""}
 Ábralo con este enlace personal:
 ${enlace}
 ${microsoft ? "\nPara abrirlo, inicie sesión con su cuenta de Microsoft del Colegio.\n" : ""}
 El enlace es solo para usted y caduca el ${fecha(p.caduca)}. No lo reenvíe. Si caduca, pida uno nuevo a Dirección.
 
-Colegio Internacional de Sevilla, San Francisco de Paula`;
+${textos.firma || FIRMA}`;
   return { asunto, texto };
 }
 
@@ -130,6 +134,7 @@ Deno.serve(async (req) => {
   const { data, error } = await admin.rpc("envio_pendientes", { p_envio: envio });
   if (error) return respuesta(400, { error: "No se han podido leer los correos pendientes" });
   const pendientes = (data ?? []) as Pendiente[];
+  const { data: textos } = await admin.rpc("textos_correo_informes");
   const inicio = Date.now();
   let enviados = 0;
   let errores = 0;
@@ -150,7 +155,7 @@ Deno.serve(async (req) => {
       errores++;
       continue;
     }
-    const { asunto, texto } = correo(p, sitio, microsoft);
+    const { asunto, texto } = correo(p, sitio, microsoft, (textos ?? undefined) as TextosCorreo | undefined);
     try {
       await transporte.sendMail({ from: `Encuestas CIS-SFP <${REMITENTE}>`, to: p.destinatario, subject: asunto, text: texto });
       await admin.rpc("envio_marcar", { p_enlace: p.enlace, p_error: null });

@@ -616,3 +616,16 @@ En `#/campana/2026-27`, con el botón «Campaña» de cada curso en Encuestas y 
   fallo quedan en el registro.
 - **Lista de claves:** en Accesos › Avisos, solo el nombre, para qué sirve y la fecha de caducidad. Nunca el valor.
 - **Datos personales:** el correo lleva el nombre y el correo de las cuentas sin uso, solo a administración. Ninguna respuesta.
+
+## 20. Textos editables (orden del 21/12/2026; migración 74)
+
+- **Por encuesta:** bienvenida (opcional, primer paso), aviso de privacidad (si no tiene, el común) y texto de difusión de
+  los enlaces de familias y personal ({enlace} se cambia por cada dirección; el alumnado usa la hoja de QR). En español y,
+  si la encuesta va en inglés, en inglés: publicar lo exige para los textos propios. Se cambian en borrador y publicada; no
+  cerrada. Duplicar los copia. Cada cambio, en el registro.
+- **Comunes:** el aviso de privacidad por defecto y, del correo de informes, un párrafo adicional y la firma. El resto del
+  correo no se puede cambiar: el enlace personal, su caducidad, no reenviarlo y entrar con la cuenta de Microsoft.
+- **Aviso de privacidad:** el texto inicial es un borrador que describe lo que hace la plataforma. **Pendiente de revisión
+  por el Colegio** (y su delegado de protección de datos, si lo tiene) antes de publicar ninguna encuesta.
+- Límites: 1500 caracteres (bienvenida, difusión, párrafo), 4000 (aviso), 300 (firma).
+

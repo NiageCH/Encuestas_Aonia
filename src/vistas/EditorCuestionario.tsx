@@ -13,6 +13,8 @@ import {
   quitarPregunta, seguimiento as cargarSeguimiento, textosPregunta, type Enlace, type GrupoCobertura, type NivelesGrupos, type Seguimiento,
   type AbiertaEditor, type BloqueEditor, type Cambio, type Condicion, type CuestionarioEditor, type PreguntaBanco, type PreguntaEditor, type TipoPregunta,
 } from "../data/encuestas";
+import { guardarTextosEncuesta, MAXIMO, textoDifusion, textosEncuesta, type TextosEncuesta } from "../data/textos";
+import { ParTextos } from "../componentes/ParTextos";
 import { t } from "../i18n";
 import { aHash, PESTANAS, type Pestana } from "../navegacion";
 import { avisosDeEncuesta, ordenGrupos, type AvisosGrupos } from "../coberturaGrupos";
@@ -30,6 +32,7 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [previa, setPrevia] = useState(false);
+  const [textos, setTextos] = useState<TextosEncuesta | null>(null);
   const [ancla, setAncla] = useState<string | null>(null);
   // Ir a una pestaña (y, si se indica, al apartado que hay que completar).
   const ir = (d: Destino | Pestana) => {
@@ -46,6 +49,7 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
   async function recargar() {
     try {
       const datos = await cargar(id);
+      setTextos(await textosEncuesta(id));
       setProblemas(datos.estado === "borrador" ? await problemasPublicar(id) : []);
       if (datos.colectivo === "alumnos") {
         const [info, cobertura] = await Promise.all([cargarNiveles(id), coberturaGrupos(datos.curso)]);
@@ -124,15 +128,16 @@ export function EditorCuestionario({ id, pestana }: { id: number; pestana: Pesta
           {editable && <NuevoBloque c={c} accion={accion} />}
           {editable && <AnadirPreguntas c={c} accion={accion} />}
           <Abiertas c={c} editable={editable} accion={accion} />
+          {textos && <TextosFormulario c={c} textos={textos} accion={accion} />}
         </>
       )}
-      {pestana === "enlaces" && <Enlaces c={c} accion={accion} />}
+      {pestana === "enlaces" && <Enlaces c={c} accion={accion} textos={textos} />}
       {pestana === "publicacion" && <Publicacion c={c} problemas={problemas} avisos={avisos} accion={accion} ir={ir} />}
       {pestana === "seguimiento" && (c.estado === "borrador"
         ? <p className="notice en-alerta">{t.enc_seguimiento_borrador}</p>
         : <SeguimientoPanel c={c} accion={accion} />)}
 
-      {previa && <VistaPrevia c={c} alCerrar={() => setPrevia(false)} />}
+      {previa && <VistaPrevia c={c} textos={textos} alCerrar={() => setPrevia(false)} />}
     </div>
   );
 }
@@ -823,15 +828,20 @@ function PreguntaNuevaForm({ alCrear }: { alCrear: (id: number) => Promise<void>
   );
 }
 
-function Enlaces({ c, accion }: { c: CuestionarioEditor; accion: Accion }) {
+function Enlaces({ c, accion, textos }: { c: CuestionarioEditor; accion: Accion; textos: TextosEncuesta | null }) {
   const [lista, setLista] = useState<Enlace[] | null>(null);
   const [copiado, setCopiado] = useState<number | null>(null);
   const [qr, setQr] = useState(false);
   const recargar = () => cargarEnlaces(c.id).then(setLista).catch(() => setLista([]));
   useEffect(() => { recargar(); }, [c.id, c.estado]);
   const hacer = async (fn: () => Promise<unknown>, ok?: string) => { if (await accion(fn, ok)) await recargar(); };
+  const [copiadoTexto, setCopiadoTexto] = useState<number | null>(null);
   async function copiar(e: Enlace) {
     try { await navigator.clipboard.writeText(direccionEnlace(e.token)); setCopiado(e.id); } catch { setCopiado(null); }
+  }
+  const difusion = textos?.difusion || t.dif_defecto[c.colectivo];
+  async function copiarTexto(e: Enlace) {
+    try { await navigator.clipboard.writeText(textoDifusion(difusion, direccionEnlace(e.token))); setCopiadoTexto(e.id); } catch { setCopiadoTexto(null); }
   }
   return (
     <section className="card en-enlaces" id="en-enlaces">
@@ -853,6 +863,7 @@ function Enlaces({ c, accion }: { c: CuestionarioEditor; accion: Accion }) {
                 <tr key={e.id}>
                   <td>{e.grupo ?? t.enc_enlace_unico}</td>
                   <td><button type="button" className="btn" onClick={() => copiar(e)}>{copiado === e.id ? t.enc_copiado : t.enc_copiar}</button>
+                      {c.colectivo !== "alumnos" && <button type="button" className="btn" style={{ marginLeft: ".3rem" }} onClick={() => copiarTexto(e)}>{copiadoTexto === e.id ? t.enc_copiado : t.dif_copiar}</button>}
                       <small className="en-hint en-direccion"> {direccionEnlace(e.token)}</small></td>
                   <td><Tope e={e} hacer={hacer} /></td>
                   <td className="n">{e.recibidas}</td>
@@ -865,6 +876,30 @@ function Enlaces({ c, accion }: { c: CuestionarioEditor; accion: Accion }) {
         </div>
       )}
       <p className="en-hint">{t.enc_enlaces_nota}</p>
+      {textos && c.colectivo !== "alumnos" && (
+        <ParTextos titulo={t.dif_titulo} ayuda={t.dif_ayuda} es={textos.difusion} en={textos.difusion_en} maximo={MAXIMO.difusion} filas={5}
+                   editable={c.estado !== "cerrada"} sinIngles={!c.idiomas.includes("en")} ejemplo={t.dif_defecto[c.colectivo]}
+                   alGuardar={(es, en) => accion(() => guardarTextosEncuesta(c.id, { difusion: es, difusion_en: en }), t.txt_ok)} />
+      )}
+    </section>
+  );
+}
+
+// Bienvenida y aviso de privacidad del formulario (Fase 2). Se cambian en borrador y con la encuesta publicada.
+function TextosFormulario({ c, textos, accion }: { c: CuestionarioEditor; textos: TextosEncuesta; accion: Accion }) {
+  const editable = c.estado !== "cerrada";
+  const ingles = !!c.idiomas.includes("en");
+  return (
+    <section className="card" id="en-textos">
+      <h3 style={{ marginTop: 0 }}>{t.txt_formulario}</h3>
+      <p className="en-hint">{t.txt_formulario_ayuda}</p>
+      <ParTextos titulo={t.txt_bienvenida} ayuda={t.txt_bienvenida_ayuda} es={textos.bienvenida} en={textos.bienvenida_en} maximo={MAXIMO.bienvenida}
+                 editable={editable} sinIngles={!ingles} ejemplo={t.txt_bienvenida_ej}
+                 alGuardar={(es, en) => accion(() => guardarTextosEncuesta(c.id, { bienvenida: es, ...(ingles ? { bienvenida_en: en } : {}) }), t.txt_ok)} />
+      <ParTextos titulo={t.txt_privacidad} ayuda={t.txt_privacidad_ayuda} es={textos.privacidad} en={textos.privacidad_en} maximo={MAXIMO.privacidad} filas={6}
+                 editable={editable} sinIngles={!ingles} ejemplo={textos.privacidad_comun} ejemploEn={textos.privacidad_comun_en}
+                 alGuardar={(es, en) => accion(() => guardarTextosEncuesta(c.id, { privacidad: es, ...(ingles ? { privacidad_en: en } : {}) }), t.txt_ok)} />
+      <p className="en-hint"><a href={aHash({ seccion: "/textos" })}>{t.txt_ir_comunes}</a></p>
     </section>
   );
 }

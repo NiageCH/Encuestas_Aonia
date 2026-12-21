@@ -351,6 +351,8 @@ function describir(e: EntradaRegistro): string {
       return t.reg_abierta(e.usuario, t.reg_abierta_que[e.accion], String(d.pregunta ?? ""));
     case "clave_caducidad": return t.reg_clave(e.usuario, String(d.nombre ?? ""), String(d.caduca ?? ""));
     case "clave_caducidad_borrada": return t.reg_clave_borrada(e.usuario, String(d.nombre ?? ""));
+    case "textos_encuesta": return t.reg_textos_encuesta(e.usuario, String(d.codigo ?? ""));
+    case "textos_comunes": return t.reg_textos_comunes(e.usuario, t.reg_textos_comunes_que[String(d.clave)] ?? String(d.clave));
     case "avisos_administracion": return d.enviado ? t.reg_avisos_ok(Number(d.avisos)) : t.reg_avisos_fallo(Number(d.avisos), String(d.error ?? ""));
     default: return `${e.usuario}: ${e.accion}`;
   }
