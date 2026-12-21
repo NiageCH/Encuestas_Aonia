@@ -132,6 +132,10 @@ describe("registro de descargas", () => {
     expect(ir("#/usuarios/descargas", "direccion")).toBe("#/");
     expect(ir("#/usuarios/descargas", "coordinacion")).toBe("#/");
   });
+  it("pestaña de avisos, solo para administración", () => {
+    expect(ir("#/usuarios/avisos", "administrador")).toBe("#/usuarios/avisos");
+    expect(ir("#/usuarios/avisos", "direccion")).toBe("#/");
+  });
 });
 
 describe("respuestas abiertas y envío de informes (§7.9 y §7.10)", () => {

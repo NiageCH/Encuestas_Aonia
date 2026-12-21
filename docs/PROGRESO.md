@@ -483,7 +483,20 @@ Preparada sin ficheros reales: carga de un curso cualquiera casada con el diccio
 función `evolucion` con el anonimato de cada rol curso a curso y pantalla «Evolución». Probada con 2025/26 y un 2024/25 inventado
 a partir de los ficheros de ejemplo. Detalle y pasos para cuando lleguen los ficheros: `docs/FASE3_HISTORICO.md`.
 
-## Fase 2: preguntas de texto libre (rama `integracion`, 22/12/2026)
+## Fase 2: avisos por correo a administración (rama `integracion`, 21/12/2026)
+
+- Decisión del 21/12/2026: un correo a administración con los avisos de 90 días sin uso, fallo de envío, límite de intentos
+  y claves próximas a caducar. El de SharePoint se añadirá con la escritura en SharePoint, si se confirma.
+- Una vez al día (pg_cron, 06:00 UTC) la Edge Function `avisos-administracion` manda un único resumen a las cuentas de
+  administración activas. Cada aviso llega una sola vez (clave única por acceso y último acceso, por envío, por alerta y por
+  tramo de caducidad: 30 días, 7 y caducada); si el correo falla, sigue pendiente y se reintenta al día siguiente (hasta 5).
+- Accesos › Avisos: los últimos 50 avisos con su estado de correo, si el envío diario está programado y la lista de claves
+  (nombre, para qué sirve y fecha; nunca el valor), con alta, cambio de fecha y baja en el registro.
+- Probado de punta a punta en local: pg_cron → pg_net con la dirección y la clave en Vault → función → buzón de pruebas.
+  Sin la clave, 401.
+- Migración 73; tests `41_fase2_avisos_administracion.sql` (22). Despliegue: DESPLIEGUE.md §14.
+
+## Fase 2: preguntas de texto libre (rama `integracion`, 21/12/2026)
 
 - Decisión del 17/12/2026: las mismas reglas que las respuestas abiertas de la Fase 1 (solo Dirección y administración, solo
   con la encuesta cerrada, cada texto suelto y sin vínculo con la respuesta cerrada, registro de cada consulta) y

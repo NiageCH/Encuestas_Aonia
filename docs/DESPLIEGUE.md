@@ -306,3 +306,20 @@ Orden:
 6. Tests en la nube (`npx supabase test db --linked`, 675, en tandas si va lenta), recuento igual que en el paso 1, `etl/verificar_informes_2526.py --remoto` (399.972 cifras, 0 diferencias) y `etl/validar_2526.py --remoto` (las tres diferencias esperadas).
 7. `etl/comprobar_envio_real.py --remoto`: debe decir modo `pruebas` y envío bloqueado.
 8. Web (`npx clever-tools deploy`) y lista del §9 con Dirección, administración y una coordinación: Informes por persona › Servicios › Administración (pantalla y PDF en las dos versiones) y Envío de informes sin la opción de envío real.
+
+## 14. Avisos por correo a administración (Fase 2, rama `integracion`, 21/12/2026)
+
+Cuando se suba la Fase 2 (con el visto bueno de Rodrigo):
+1. Migración 73 (`npx supabase db push`): crea las tablas y activa `pg_cron` y `pg_net`.
+2. Edge Function: `npx supabase functions deploy avisos-administracion` (sin verificación de JWT, `config.toml`). Usa los
+   secretos de correo de `enviar-informes` y uno propio: `npx supabase secrets set AVISOS_CLAVE=<clave aleatoria de 32+ caracteres>`.
+3. En el editor SQL de Supabase, la misma clave y la dirección en Vault, y programar:
+   ```sql
+   select vault.create_secret('https://<proyecto>.supabase.co/functions/v1/avisos-administracion', 'avisos_url');
+   select vault.create_secret('<la misma AVISOS_CLAVE>', 'avisos_clave');
+   select privado.programar_avisos();   -- «Programado: todos los días a las 06:00 UTC»
+   ```
+   La clave no se escribe en ningún fichero del repositorio. Para quitarlo: `select cron.unschedule('avisos-administracion');`.
+4. Comprobar en Accesos › Avisos que ya no sale «El envío diario no está programado» y apuntar las claves con caducidad
+   (contraseña SMTP, secreto de la aplicación de Microsoft).
+

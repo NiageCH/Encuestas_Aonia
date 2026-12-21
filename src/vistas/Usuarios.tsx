@@ -11,12 +11,14 @@ import { accesoMicrosoft, type Perfil, type Rol } from "../data/sesion";
 import * as f from "../formato";
 import { t } from "../i18n";
 import { aHash } from "../navegacion";
+import { Avisos } from "./Avisos";
 import { Descargas } from "./Descargas";
 
 const ROLES: Rol[] = ["administrador", "direccion", "coordinacion"];
 const ETAPAS = ["infantil", "primaria", "pai", "bachillerato"] as const;
 
-export function Usuarios({ perfil, descargas }: { perfil: Perfil; descargas: boolean }) {
+export function Usuarios({ perfil, pestana }: { perfil: Perfil; pestana: "personas" | "descargas" | "avisos" }) {
+  const descargas = pestana !== "personas";
   const [lista, setLista] = useState<Usuario[] | null>(null);
   const [nAdmins, setNAdmins] = useState<number | null>(null);
   const [actividad, setActividad] = useState<EntradaRegistro[] | null>(null);
@@ -60,10 +62,12 @@ export function Usuarios({ perfil, descargas }: { perfil: Perfil; descargas: boo
       <h1>👥 {t.usr_titulo}</h1>
       <p className="lead">{t.usr_lead}</p>
       <nav className="en-acc-pestanas" aria-label={t.usr_pestanas}>
-        <a href={aHash({ seccion: "/usuarios" })} aria-current={descargas ? undefined : "page"}>{t.usr_pestana_personas}</a>
-        <a href={aHash({ seccion: "/usuarios", descargas: true })} aria-current={descargas ? "page" : undefined}>{t.usr_pestana_descargas}</a>
+        <a href={aHash({ seccion: "/usuarios" })} aria-current={pestana === "personas" ? "page" : undefined}>{t.usr_pestana_personas}</a>
+        <a href={aHash({ seccion: "/usuarios", descargas: true })} aria-current={pestana === "descargas" ? "page" : undefined}>{t.usr_pestana_descargas}</a>
+        <a href={aHash({ seccion: "/usuarios", avisos: true })} aria-current={pestana === "avisos" ? "page" : undefined}>{t.usr_pestana_avisos}</a>
       </nav>
-      {descargas && <Descargas />}
+      {pestana === "descargas" && <Descargas />}
+      {pestana === "avisos" && <Avisos />}
       {!descargas && aviso && <p className="notice en-alerta en-alerta-pos" role="status">{aviso}</p>}
       {!descargas && error && <p className="notice en-alerta en-alerta-neg" role="alert">{error}</p>}
       {!descargas && !lista && !error && <p className="en-cargando">{t.cargando}</p>}
@@ -345,6 +349,9 @@ function describir(e: EntradaRegistro): string {
     }
     case "abierta_creada": case "abierta_editada": case "abierta_borrada": case "abierta_activada": case "abierta_desactivada":
       return t.reg_abierta(e.usuario, t.reg_abierta_que[e.accion], String(d.pregunta ?? ""));
+    case "clave_caducidad": return t.reg_clave(e.usuario, String(d.nombre ?? ""), String(d.caduca ?? ""));
+    case "clave_caducidad_borrada": return t.reg_clave_borrada(e.usuario, String(d.nombre ?? ""));
+    case "avisos_administracion": return d.enviado ? t.reg_avisos_ok(Number(d.avisos)) : t.reg_avisos_fallo(Number(d.avisos), String(d.error ?? ""));
     default: return `${e.usuario}: ${e.accion}`;
   }
 }

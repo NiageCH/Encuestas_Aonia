@@ -597,6 +597,7 @@ En `#/campana/2026-27`, con el botón «Campaña» de cada curso en Encuestas y 
 - **Guía:** el primer paso recuerda sacar el listado de Alexia al empezar el curso, no antes (uno de final de curso trae grupos con muy poco alumnado o sin él); lo repiten el paso «Asignación docente» y el aviso de grupos con poco alumnado.
 - **Segundo simulacro de campaña (27/10/2026):** informe en `datos_locales/informes/simulacro_campana_2026-27_v2.md` y capturas en `datos_locales/capturas_campana/`.
 
+
 ## 18. Mismas etiquetas para todo el bloque (aprobada el 27/10/2026 y construida: migración 40)
 
 - En el editor (pestaña Contenido), cada bloque con preguntas de escala distinta de 1 a 6 tiene «Mismas etiquetas para todo el bloque (N preguntas de 1 a 3)»: una etiqueta por línea, el inglés detrás de «|», y «Poner a las N preguntas». Se abre solo si alguna aún no tiene etiquetas.
@@ -604,3 +605,14 @@ En `#/campana/2026-27`, con el botón «Campaña» de cada curso en Encuestas y 
 - Resuelve el paso pesado del simulacro: las 30 preguntas de la autoevaluación del IB de Y12, en una sola acción.
 - Tests: `supabase/tests/24_fase2_etiquetas_bloque.sql`.
 - Para probar o enseñar una campaña en local: `python3 supabase/scripts/simular_respuestas_local.py [--rapido]` (respuestas inventadas por el camino del navegador; con `--rapido`, en segundos).
+
+## 19. Avisos por correo a administración (decisión del 21/12/2026; migración 73)
+
+- **Qué avisa:** accesos activos sin entrar en más de 90 días, informes que no se han podido enviar (uno por envío), el límite
+  de intentos en los enlaces de informe y las claves de la lista a 30 días, a 7 y al caducar. El fallo de SharePoint se
+  añadirá con la escritura en SharePoint.
+- **Cómo:** un resumen diario a las cuentas de administración activas (Edge Function `avisos-administracion`, programada con
+  pg_cron). Cada aviso llega una sola vez; si el correo falla, se reintenta al día siguiente, hasta 5 veces. Cada envío y cada
+  fallo quedan en el registro.
+- **Lista de claves:** en Accesos › Avisos, solo el nombre, para qué sirve y la fecha de caducidad. Nunca el valor.
+- **Datos personales:** el correo lleva el nombre y el correo de las cuentas sin uso, solo a administración. Ninguna respuesta.

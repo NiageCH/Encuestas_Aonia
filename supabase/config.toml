@@ -434,6 +434,10 @@ enabled = true
 [functions.enviar-respuesta]
 verify_jwt = false
 
+# Avisos diarios a administración (Fase 2): la llama pg_cron con su propia clave (x-clave-avisos), sin sesión de usuario.
+[functions.avisos-administracion]
+verify_jwt = false
+
 [remotes.pruebas]
 project_id = "osxjfmnhcyybgffanlqo"
 

@@ -198,7 +198,7 @@ export function App() {
     : ruta.seccion === "/docentes" ? <Profesorado curso={ruta.curso!} />
     : ruta.seccion === "/campana" ? <Campana curso={ruta.curso!} perfil={perfil} />
     : ruta.seccion === "/otras" ? <OtrasEncuestas perfil={perfil} />
-    : <Usuarios perfil={perfil} descargas={!!ruta.descargas} />;
+    : <Usuarios perfil={perfil} pestana={ruta.descargas ? "descargas" : ruta.avisos ? "avisos" : "personas"} />;
   return (
     <Marco ruta={ruta.seccion === "/asignacion" || ruta.seccion === "/responsables" || ruta.seccion === "/docentes" ? "/encuestas"
                  : ruta.seccion === "/campana" ? (perfil.rol === "administrador" ? "/encuestas" : "/") : ruta.seccion} enlaces={enlaces} usuario={{ nombre: perfil.nombre, onSalir: salir }}
