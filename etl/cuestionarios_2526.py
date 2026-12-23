@@ -25,9 +25,11 @@ CURSO = "2025/26"
 # Escala de frecuencia (Nada a Total), igual en todos los ficheros. Se usa para columnas que
 # solo traen etiqueta cuando el propio fichero no tiene pares valor y etiqueta de esa escala.
 ESCALA_FRECUENCIA = {"Nada": 1, "Muy poco": 2, "Poco": 3, "Bastante": 4, "Mucho": 5, "Total": 6}
-# Extremo de la escala de acuerdo que en personal solo aparece en columnas sin valor
-# numérico; en el resto de ficheros siempre vale 1.
-ESCALA_ACUERDO = {"Completamente en desacuerdo": 1}
+# Escala de acuerdo, para las columnas sin valor numérico cuando el fichero no trae la pareja valor y etiqueta (el
+# extremo inferior en personal de 2025/26; la escala entera en ficheros antiguos con zonas mal formadas). Son los
+# mismos valores que se leen de los ficheros que sí la traen.
+ESCALA_ACUERDO = {"Completamente en desacuerdo": 1, "Muy en desacuerdo": 2, "En desacuerdo": 3, "De acuerdo": 4,
+                  "Muy de acuerdo": 5, "Completamente de acuerdo": 6}
 ETIQUETAS_RESPALDO = {**ESCALA_FRECUENCIA, **ESCALA_ACUERDO}
 NS_NC = "NS/NC"
 # Etiqueta defectuosa de la exportación (columna "Artes Escénicas" de la matriz de
@@ -159,6 +161,9 @@ class Regla:
     params: dict = field(default_factory=dict)
 
     def encaja(self, col: Columna) -> bool:
+        # «si_texto» (reglas de cursos anteriores): además, el texto del ítem tiene que encajar.
+        if "si_texto" in self.params and not re.search(self.params["si_texto"], col.texto or "", re.IGNORECASE):
+            return False
         return re.search(self.patron, col.cabecera, re.IGNORECASE) is not None
 
 
@@ -213,6 +218,7 @@ REGLAS_ALUMNOS = [
 ]
 
 REGLAS_PERSONAL = [
+    descartar(r"^" + personal_en.MARCA_SOLO_EN, "afirmaciones solo del cuestionario en inglés (su resultado sería un desglose por idioma, §5.11)"),
     descartar(r"indique su sexo", "sexo"),
     descartar(r"requisito previo legal a la realización del Plan de Igualdad", "Plan de Igualdad"),
     descartar(r"respuesta libre y no hay obligación", "respuesta abierta"),
@@ -280,10 +286,14 @@ BLOQUES_FAMILIAS = [
         "Servicio de enfermería", "Secretaría Académica", "Administración (ventanilla)", "Limpieza", "Mantenimiento de las instalaciones"]),
 ]
 
-ETAPAS_FAMILIAS = {"Crèche": "infantil", "Daycare": "infantil", "EPS": "infantil", "PS": "infantil"}
+ETAPAS_FAMILIAS = {"Crèche": "infantil", "Créche": "infantil", "Daycare": "infantil", "EPS": "infantil", "PS": "infantil"}
 
 
 def etapa_de_curso_familia(texto: str) -> str:
+    # Cursos anteriores: «PS (Infantil 3 años)», «Créche (0 años)»: cuenta lo que va antes del paréntesis.
+    corto = re.sub(r"\s*\(.*\)\s*$", "", texto).strip()
+    if corto in ETAPAS_FAMILIAS:
+        return ETAPAS_FAMILIAS[corto]
     if texto in ETAPAS_FAMILIAS:
         return ETAPAS_FAMILIAS[texto]
     if re.match(r"^(PK|K)\b", texto):
@@ -306,6 +316,10 @@ class Definicion:
     nivel_grupo: Optional[str] = None      # para ficheros cuyo grupo es solo la letra
     escala_recomendacion: Tuple[int, int] = (0, 10)
     idioma: str = "es"
+    reglas_extra: Tuple["Regla", ...] = ()   # cursos anteriores (etl/cargar_curso.py): van antes que las de 2025/26
+    # Cursos anteriores: un valor suelto fuera de la escala (errores de la exportación antigua) se ignora y se cuenta,
+    # en lugar de detener la carga. En 2025/26 la detiene.
+    ignorar_fuera_de_escala: bool = False
 
 
 DEFINICIONES = [
@@ -341,7 +355,7 @@ class Conversor:
     def _etiquetas_del_fichero(self) -> Dict[str, int]:
         pares: Dict[str, Counter] = defaultdict(Counter)
         for col in self.t.columnas:
-            if col.tipo != "valor":
+            if col.tipo != "valor" or col.col_etiqueta is None:
                 continue
             for f in self.t.filas:
                 v, e = self.t.valor(f, col.col), self.t.valor(f, col.col_etiqueta)
@@ -371,7 +385,7 @@ class Conversor:
         return f"{PREFIJO[self.d.colectivo]}.{bloque}.{slug(texto, 120)}"
 
     def convertir(self) -> Cuestionario:
-        reglas = REGLAS[self.d.colectivo]
+        reglas = list(self.d.reglas_extra) + REGLAS[self.d.colectivo]
         plan: List[Tuple[Columna, Regla]] = []
         for col in self.t.columnas:
             if col.tipo == "abierta":
@@ -423,7 +437,7 @@ class Conversor:
                 codigo = self.dic.pregunta(p["codigo"], p["texto"], "escala", p["escala"], p.get("pendiente", False))
                 self._pc(codigo, p["bloque"])
                 if v:
-                    r.items.append(Item(codigo, self._entero(v, p["escala"], codigo), False))
+                    self._item(r, codigo, v, p["escala"])
             elif a == "recomendacion":
                 self._recomendacion(r, v)
             elif a == "seleccion":
@@ -502,26 +516,37 @@ class Conversor:
                 return codigo, nombre
         raise ValueError(f"Ítem de familias sin bloque: {texto!r}")
 
-    def _entero(self, v: str, escala: Tuple[int, int], codigo: str) -> int:
+    def _entero(self, v: str, escala: Tuple[int, int], codigo: str) -> Optional[int]:
         n = int(v)
         if not escala[0] <= n <= escala[1]:
+            if self.d.ignorar_fuera_de_escala:
+                self.c.descartes[f"valor suelto fuera de la escala (se ignora ese valor): {codigo}"] += 1
+                return None
             raise ValueError(f"{self.t.origen}: valor {n} fuera de la escala {escala} en {codigo}")
         return n
+
+    def _item(self, r: Respuesta, codigo: str, v: str, escala: Tuple[int, int], asignatura: Optional[str] = None) -> None:
+        n = self._entero(v, escala, codigo)
+        if n is not None:
+            r.items.append(Item(codigo, n, False, asignatura=asignatura))
 
     def _valoracion(self, r: Respuesta, fila: List[str], col: Columna, bloque: str, nombre: str,
                     escala: Tuple[int, int], entra: bool, asignatura: Optional[str] = None,
                     codigo: Optional[str] = None) -> None:
+        if not col.texto:
+            raise ValueError(f"{self.t.origen}: valoración sin texto del ítem en la columna {col.col} ({col.cabecera[:60]!r})")
         self._bloque(bloque, nombre, entra)
         codigo = self.dic.pregunta(codigo or self._codigo(bloque, col.texto), col.texto, "escala", escala)
         self._pc(codigo, bloque, por_asignatura=asignatura is not None)
         v = self.t.valor(fila, col.col)
         if not v:
             return
-        etiqueta = self.t.valor(fila, col.col_etiqueta)
+        # Sin columna de etiqueta (zonas mal formadas de exportaciones antiguas): NS/NC es el 7, como en Encuesta Fácil.
+        etiqueta = self.t.valor(fila, col.col_etiqueta) if col.col_etiqueta is not None else ("NS/NC" if v == "7" else "")
         if etiqueta == NS_NC:
             r.items.append(Item(codigo, None, True, asignatura=asignatura))
         else:
-            r.items.append(Item(codigo, self._entero(v, escala, codigo), False, asignatura=asignatura))
+            self._item(r, codigo, v, escala, asignatura)
 
     def _valoracion_texto(self, r: Respuesta, col: Columna, etiqueta: str, bloque: str, nombre: str, entra: bool,
                           texto: Optional[str] = None, departamento: Optional[str] = None) -> None:
@@ -551,7 +576,7 @@ class Conversor:
         self._bloque("recomendacion", "Recomendación", False)
         self._pc(codigo, "recomendacion")
         if v:
-            r.items.append(Item(codigo, self._entero(v, escala, codigo), False))
+            self._item(r, codigo, v, escala)
 
     def _seleccion(self, r: Respuesta, fila: List[str], col: Columna, codigo: str, texto: str,
                    bloque: str, nombre: str) -> None:

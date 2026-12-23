@@ -1,0 +1,72 @@
+{
+  "ficheros": [
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/2122_Y2.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y2"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/2122_Y3.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y3"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/2122_Y4.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y4"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/2122_Y5.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y5"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2122_Y6.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y6"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2122_Y7.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y7"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2122_Y8.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y8"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2122_Y9.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y9"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2122_Y10.xlsx",
+      "codigo": "ALU_Y10",
+      "nivel_grupo": "Y10"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos Bachillerato/2122_Y11.xlsx",
+      "codigo": "ALU_Y11",
+      "nivel_grupo": "Y11"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos Bachillerato/2122_Y12.xlsx",
+      "codigo": "ALU_Y12",
+      "nivel_grupo": "Y12"
+    },
+    {
+      "fichero": "Histórico Clientes/Familias_21_22.xlsx",
+      "codigo": "FAM"
+    },
+    {
+      "fichero": "Histórico Empleados/Empleados_2022.xlsx",
+      "codigo": "PER"
+    },
+    {
+      "fichero": "Histórico Empleados/Employees_2022.xlsx",
+      "codigo": "PER",
+      "idioma": "en"
+    }
+  ]
+}

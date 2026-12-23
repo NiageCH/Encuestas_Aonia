@@ -1,0 +1,84 @@
+{
+  "ficheros": [
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/1819_2º.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y2"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/1819_3º.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y3"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/1819_4º.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y4"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/1819_5º.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y5"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/1819_6º.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y6"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/1819_7º.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y7"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/1819_8º.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y8"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/1819_9º.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y9"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/1819_10º.xlsx",
+      "codigo": "ALU_Y10",
+      "nivel_grupo": "Y10"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos Bachillerato/1819_11º.xlsx",
+      "codigo": "ALU_Y11",
+      "nivel_grupo": "Y11"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos Bachillerato/1819_12º.xlsx",
+      "codigo": "ALU_Y12",
+      "nivel_grupo": "Y12"
+    },
+    {
+      "fichero": "Histórico Clientes/Familias_18_19.xlsx",
+      "codigo": "FAM"
+    },
+    {
+      "fichero": "Histórico Empleados/Empleados_2019.xlsx",
+      "codigo": "PER"
+    },
+    {
+      "fichero": "Histórico Empleados/Employees_2019.xlsx",
+      "codigo": "PER",
+      "idioma": "en"
+    }
+  ],
+  "ingles": {
+    "departamentos": {
+      "Arts Dpt.": "Dpto. Plástica y Tecnología",
+      "Natural Sciences Dpt.": "Dpto. Ciencias Naturales",
+      "Social Sciences Dpt.": "Dpto. Ciencias Sociales",
+      "Physical Education Dpt.": "Dpto. Educación Física",
+      "English Language Dpt.": "Dpto. Lengua y Literatura Inglesas",
+      "Maths Dpt.": "Dpto. Matemáticas",
+      "Spanish Language Dpt.": "Dpto. Lengua y Literatura Españolas y Clásicas",
+      "Foreign Language and Scenic Arts Dpt.": "Dpto. Lenguas Extranjeras, Música y Dramatización"
+    }
+  }
+}

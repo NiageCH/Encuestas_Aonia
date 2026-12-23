@@ -1,0 +1,48 @@
+{
+  "ficheros": [
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PEP/2223_Y5.xlsx",
+      "codigo": "ALU_Y2Y5",
+      "nivel_grupo": "Y5"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2223_Y6.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y6"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2223_Y7.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y7"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2223_Y8.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y8"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2223_Y9.xlsx",
+      "codigo": "ALU_Y6Y9",
+      "nivel_grupo": "Y9"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos PAI/2223_Y10.xlsx",
+      "codigo": "ALU_Y10",
+      "nivel_grupo": "Y10"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos Bachillerato/2223_Y11.xlsx",
+      "codigo": "ALU_Y11",
+      "nivel_grupo": "Y11"
+    },
+    {
+      "fichero": "Histórico Alumnos/Histórico Alumnos Bachillerato/2223_Y12.xlsx",
+      "codigo": "ALU_Y12",
+      "nivel_grupo": "Y12"
+    },
+    {
+      "fichero": "Histórico Clientes/Familias_22_23.xlsx",
+      "codigo": "FAM"
+    }
+  ]
+}

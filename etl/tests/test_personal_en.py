@@ -22,14 +22,15 @@ class PersonalIngles(unittest.TestCase):
         cls.es = next(c for c in cuestionarios if c.codigo == "PER" and c.idioma == "es")
         cls.en = next(c for c in cuestionarios if c.codigo == "PER" and c.idioma == "en")
 
-    def test_mismas_preguntas_que_el_espanol_y_dos_propias(self):
-        propias = [p for (p, _) in self.en.preguntas_cuest if (p, None) not in self.es.preguntas_cuest]
-        self.assertEqual(len(propias), len(personal_en.SOLO_EN))
-        self.assertTrue(all(p.startswith("per.reuniones_departamento.") for p in propias))
-        self.assertEqual([k for k in self.es.preguntas_cuest if k not in self.en.preguntas_cuest], [])
+    def test_mismas_preguntas_que_el_espanol_y_sin_las_propias(self):
+        # Las dos afirmaciones solo en inglés no se cargan (§5.11): mismas preguntas exactamente que el español.
+        self.assertEqual(set(self.en.preguntas_cuest), set(self.es.preguntas_cuest))
+        motivo = next(m for m in self.en.descartes if m.startswith("afirmaciones solo del cuestionario en inglés"))
+        self.assertEqual(self.en.descartes[motivo], 12)   # 8 departamentos + 4
 
     def test_mismos_descartes_y_segmento(self):
-        self.assertEqual(self.en.descartes.keys(), self.es.descartes.keys())
+        self.assertEqual(set(self.en.descartes) - set(self.es.descartes),
+                         {m for m in self.en.descartes if m.startswith("afirmaciones solo del cuestionario en inglés")})
         self.assertEqual(self.en.excluidas_sin_segmento, 1)   # el ejemplo tiene una respuesta sin «Are you a teacher?»
         self.assertEqual(len(self.en.respuestas), 7)
         self.assertTrue(all(r.docente is not None and r.antiguedad is not None for r in self.en.respuestas))
@@ -47,6 +48,14 @@ class PersonalIngles(unittest.TestCase):
         cols[i] = replace(cols[i], texto="A statement nobody has translated")
         with self.assertRaisesRegex(ValueError, "sin correspondencia"):
             personal_en.traducir(replace(t, columnas=cols))
+
+
+class AbiertasIngles(unittest.TestCase):
+    def test_se_unen_a_las_del_espanol(self):
+        from abiertas_2526 import extraer
+        preguntas, _ = extraer(EJEMPLOS)
+        per = [p for p in preguntas if p.cuestionario == "PER"]
+        self.assertEqual(len({p.codigo for p in per}), len(per))   # una sola pregunta por código, sin duplicar por idioma
 
 
 if __name__ == "__main__":

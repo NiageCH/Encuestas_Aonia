@@ -1,0 +1,148 @@
+{
+  "reglas": {
+    "alumnos": [
+      {
+        "patron": "^Bloque sin textos en la exportación$",
+        "accion": "descartar",
+        "motivo": "bloque sin textos en la exportación (zona mal formada)"
+      },
+      {
+        "patron": "^¿Cursas |Plan Integrado de Música|idioma (que )?cursas|otro idioma has cursado|asignaturas? que hayas cursado|asignaturas has cursado|materias que has cursado|^¿En qué programa estás",
+        "accion": "descartar",
+        "motivo": "optativas y programas cursados (acota a la persona)"
+      }
+    ],
+    "familias": [
+      {
+        "patron": "^Bloque sin textos en la exportación$",
+        "accion": "descartar",
+        "motivo": "bloque sin textos en la exportación (zona mal formada)"
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^Estoy satisfecho con la labor de los Jefes de Equipos de Individualización",
+        "accion": "bloque",
+        "codigo": "profesorado",
+        "nombre": "Profesorado y tutoría"
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^La atención de los Monitores del patio",
+        "accion": "bloque",
+        "codigo": "atencion",
+        "nombre": "Atención del equipo"
+      },
+      {
+        "patron": "canales de comunicación del Colegio",
+        "accion": "bloque",
+        "codigo": "comunicacion",
+        "nombre": "Comunicación y plataformas"
+      },
+      {
+        "patron": "Servicio de Orientación del Centro\\?$",
+        "accion": "descartar",
+        "motivo": "uso de servicios (acota a la persona)"
+      },
+      {
+        "patron": "grado de satisfacción \\(1: mínimo, 6 máximo\\) con (el mismo|los siguientes aspectos del Colegio)",
+        "accion": "bloque",
+        "codigo": "servicios",
+        "nombre": "Servicios"
+      },
+      {
+        "patron": "volumen de información que recibe",
+        "accion": "descartar",
+        "motivo": "pregunta de respuesta única sin escala (no está en 2025/26)"
+      },
+      {
+        "patron": "aspectos más importante",
+        "accion": "seleccion",
+        "codigo": "fam.aspectos_importantes",
+        "texto": "Aspectos más importantes para usted",
+        "bloque": "aspectos_importantes",
+        "nombre": "Aspectos más importantes"
+      },
+      {
+        "patron": "tres aspectos que más valora",
+        "accion": "seleccion",
+        "codigo": "mas_valorado",
+        "texto": "Lo más valorado del Colegio",
+        "bloque": "mas_valorado",
+        "nombre": "Lo más valorado"
+      },
+      {
+        "patron": "recomendaría el Colegio",
+        "accion": "recomendacion",
+        "bloque": "recomendacion"
+      },
+      {
+        "patron": "echa en falta|añadir algún comentario",
+        "accion": "descartar",
+        "motivo": "respuesta abierta"
+      }
+    ],
+    "personal": [
+      {
+        "patron": "^Bloque sin textos en la exportación$",
+        "accion": "descartar",
+        "motivo": "bloque sin textos en la exportación (zona mal formada)"
+      }
+    ]
+  },
+  "textos": {
+    "familias": {
+      "El Centro cumple las expectativas en cuanto a la enseñanza de los idiomas": "El Colegio cumple las expectativas en cuanto a la enseñanza de los idiomas",
+      "Estoy satisfecho con la metodología didáctica que se usa en el centro": "Estoy satisfecho con la metodología didáctica que se usa en el Colegio",
+      "Considero los programas del Bachillerato Internacional (PEP, PAI, Diploma) una de las ventajas del Centro": "Considero los programas del Bachillerato Internacional (PEP, PAI, Diploma) una de las ventajas del Colegio",
+      "La Biblioteca del Centro es un importante apoyo al aprendizaje de los alumnos": "La Biblioteca del Colegio es un importante apoyo al aprendizaje de los alumnos",
+      "El ambiente del Centro es de respeto y convivencia": "El ambiente del Colegio es de respeto y convivencia",
+      "Considero que el Centro fomenta valores éticos en los alumnos": "Considero que el Colegio fomenta valores éticos en los alumnos",
+      "El Centro satisface las expectativas depositadas en él": "El Colegio satisface las expectativas depositadas en él",
+      "El colegio es un referente de la excelencia en educación": "El Colegio es un referente de la excelencia en educación",
+      "Mi hijo, habitualmente va contento al Centro": "Mi hijo, habitualmente va contento al Colegio",
+      "En general, estoy satisfecho con el modelo educativo del Centro": "En general, estoy satisfecho con el modelo educativo del Colegio"
+    },
+    "personal": {
+      "Los órdenes del día se publican con las 24 h de antelación previstas)": "Los órdenes del día se publican con las 24 h de antelación previstas"
+    }
+  },
+  "ingles": {
+    "textos": {
+      "Minutes are ready to sign the week following the meeting.": "Las actas se pasan a firma en la semana siguiente a la reunión",
+      "The Center meets the expectations regarding language teaching.": "El Centro cumple las expectativas en cuanto a la enseñanza de los idiomas.",
+      "The Center Library is an important support for student learning.": "La Biblioteca del Centro es un importante apoyo al aprendizaje de los alumnos.",
+      "I believe that the Center promotes ethical values ​​in students.": "Considero que el Centro fomenta valores éticos en los alumnos.",
+      "The Foreign Center status is a competitive advantage": "El estatuto de Centro Extranjero supone una ventaja competitiva",
+      "The College fosters an international and multicultural mindset": "El Colegio fomenta una mentalidad internacional y multicultural.",
+      "Laboratories are a distinctive feature of science teaching at the College": "Los laboratorios son un carácter distintivo de la enseñanza de las Ciencias en el Colegio",
+      "The College encourages the arts in its students.": "El Colegio fomenta las artes en sus alumnos.",
+      "The College prepares students for access to the first career option.": "El Colegio prepara para el acceso a la primera opción de carrera de los alumnos.",
+      "The College vivifies the academic excellence of its students.": "El Colegio vivifica la excelencia académica de sus alumnos.",
+      "I am satisfied with the social benefits that the School gives to the employees (free education for their children, free School Books, discounts on School material, free meals at the dining hall, special agreement with ´companies like Gessal and Sanitas).": "Estoy satisfecho con los beneficios sociales que ofrece el Centro a sus empleados (gratuidad de la enseñanza para los hijos, gratuidad de los libros, descuentos en el material escolar y actividades extralectivas, gratuidad/descuentos del comedor, convenio con Gessal y Sanitas…)",
+      "Instrumental Practice": "Práctica Instrumental",
+      "I have received satisfactory answers from AONIA to computer incidents reported": "He recibido respuesta satisfactoria de AONIA a las incidencias informáticas reportadas"
+    },
+    "cabeceras": {
+      "Please, indicate how far you agree with the following statements related to MYP:": "Por favor, indique su grado de acuerdo con las siguientes afirmaciones relacionadas con el PAI:",
+      "Please indcate your degree of agreement with the following statements about the School, being 1 \"Strongly disagreement\" and 6 \"Strongly agreement\":": "Por favor valore su grado de acuerdo con las siguientes afirmaciones:",
+      "Working conditions:\n\nFrom 1 to 6, being 1 \"Strongly disagreemet\" and 6 \"Strongly agreement\", choose the number representing better your agreement with the left statements.:": "Condiciones de trabajo:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:",
+      "Personal relationships:\n\nFrom 1 to 6, being 1 \"Strongly disagreemet\" and 6 \"Strongly agreement\", choose the number representing better your agreement with the left statements:": "Relaciones interpersonales:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:",
+      "Heads:\n\nFrom 1 to 6, being 1 \"Strongly disagreemet\" and 6 \"Strongly agreement\", choose the number representing better your agreement with the left statements. In this context \"Heads\" refers to the middle manager.": "Superiores:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC. Tenga en cuenta que aquí se entiende como superior al Mando Medio directo del que dependen, por ejemplo: para el personal de Administración y Papelería, el Administrador; para el personal de Servicios Generales (limpieza, mantenimiento), la Responsable de Servicios Generales:",
+      "My Job\n\nFrom 1 to 6, being 1 \"Strongly disagreemet\" and 6 \"Strongly agreement\", choose the number representing better your agreement with the left statements.": "Puesto de trabajo:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:",
+      "Satisfaction with the School:\n\nFrom 1 to 6, being 1 \"Strongly disagreemet\" and 6 \"Strongly agreement\", choose the number representing better your agreement with the left statements.": "Satisfacción con el Colegio:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:"
+    }
+  },
+  "preguntas": {
+    "alu.profesorado.el_profesor_corrige_a_los_alumnos_que_se_portan_mal_durante_las_clases": "alu.profesorado.el_profesor_corrige_nuestros_comportamientos_inadecuados_durante_las_clases",
+    "per.reuniones_departamento.existe_buena_comunicacion_de_arriba_a_abajo_entre_jefe_y_profesores": "per.reuniones_departamento.existe_buena_comunicacion_de_arriba_a_abajo_entre_jefe_de_dpto_y_profesores",
+    "per.reuniones_departamento.existe_buena_comunicacion_de_abajo_a_arriba_entre_profesores_y_jefe": "per.reuniones_departamento.existe_buena_comunicacion_de_abajo_a_arriba_entre_profesores_y_jefe_de_dpto",
+    "per.pep.2_las_disciplinas_tienen_un_papel_activo_dentro_del_proceso_de_indagacion_de_cada_unidad_cuando_lo_requiere": "per.pep.las_disciplinas_tienen_un_papel_activo_dentro_del_proceso_de_indagacion_de_cada_unidad_cuando_asi_corresponde",
+    "per.puesto.estoy_satisfecho_con_los_beneficios_sociales_que_ofrece_el_centro_a_sus_empleados_gratuidad_de_la_ensenanza_para_los": "per.puesto.estoy_satisfecho_con_los_beneficios_sociales_que_ofrece_el_colegio_a_sus_empleados_gratuidad_de_la_ensenanza_para_los"
+  },
+  "_pendiente_de_decidir": [
+    "alu.servicios.secretaria ~ alu.servicios.secretaria_academica",
+    "fam.servicios.secretaria ~ fam.servicios.secretaria_academica",
+    "fam.atencion.la_atencion_de_los_monitores_del_patio_es_adecuada ~ fam.atencion.la_atencion_de_los_vigilantes_educativos_del_patio_es_adecuada",
+    "alu.aprendizaje_convivencia.en_este_curso_he_aprendido_muchas_cosas_nuevas ~ alu.aprendizaje_convivencia.este_curso_he_ampliado_mis_conocimientos_en_las_asignaturas"
+  ]
+}

@@ -467,13 +467,7 @@ def comprobar_seccion(ap, donde, version, bloque, filtro, sec):
         regla(ap, donde, tot["n"] >= MIN, f"total visible con n {tot['n']}")
     qs = {PREG_COD[p["codigo"]] for p in sec["preguntas"]}
     esperadas = {i["preg"] for i in items_personal(bloque, filtro)}
-    # La plataforma lista todas las preguntas del bloque. Una sin ninguna valoración en esta sección (las dos propias del
-    # cuestionario en inglés, en los departamentos donde nadie lo contestó) solo se admite oculta y con n 0: abajo.
-    sin_datos = {PREG_COD[p["codigo"]] for p in sec["preguntas"]
-                 if PREG_COD[p["codigo"]] not in esperadas and p["resultado"]["total"]["suprimido"]
-                 and (version == "completa" or p["resultado"]["total"].get("motivo") == "sin_datos")}
-    cmp(ap, donde, "preguntas (conjunto)", sorted(PREG[q]["codigo"] for q in esperadas),
-        sorted(PREG[q]["codigo"] for q in qs - sin_datos))
+    cmp(ap, donde, "preguntas (conjunto)", sorted(PREG[q]["codigo"] for q in esperadas), sorted(PREG[q]["codigo"] for q in qs))
     for p in sec["preguntas"]:
         q = PREG_COD[p["codigo"]]
         s = stats(items_personal(bloque, filtro, q), True, q)
@@ -484,8 +478,6 @@ def comprobar_seccion(ap, donde, version, bloque, filtro, sec):
                 regla(ap, w, s["n"] == 0, f"oculta en la versión completa con n {s['n']}")
             elif x.get("motivo") == "menos_de_5":
                 regla(ap, w, s["n"] < MIN, f"«menos de 5» con n {s['n']}")
-            elif x.get("motivo") == "sin_datos":
-                regla(ap, w, s["n"] == 0, f"«sin datos» con n {s['n']}")
             else:
                 regla(ap, w, s["n"] >= MIN, f"«{x.get('motivo')}» con n {s['n']}")
             continue

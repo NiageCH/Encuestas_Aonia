@@ -467,16 +467,18 @@ En Accesos › Avisos sale «El envío diario no está programado», como debe.
 - **Web:** se vuelve a desplegar la versión anterior de `main` (etiqueta `fase1-v1.0`).
 - **Funciones:** se despliegan desde esa misma etiqueta. `avisos-administracion` no tiene nada programado ni clave: basta con borrarla (`npx supabase functions delete avisos-administracion`).
 
-### 17.7 Cuestionario de personal en inglés de 2025/26 en la nube (aparte, con visto bueno)
+### 17.7 Recarga de 2025/26 en la nube con el cuestionario en inglés (paso aparte, después del §17)
 
-Cargado en local el 23/12/2026 (`etl/personal_en_2526.py`). En la nube solo entra recargando 2025/26 entero (`cargar_2526.py` borra el curso y lo vuelve a cargar), con la misma secuencia que el §5:
-- carga;
-- asignaciones;
-- responsables;
-- abiertas;
-- informes y tutores.
+Decidido por Rodrigo el 23/12/2026: paso aparte, después de esta subida y con su visto bueno. Cargado en local el 23/12/2026 (`etl/personal_en_2526.py`): sus valoraciones y sus respuestas abiertas (estas, solo para Dirección y administración); sus dos afirmaciones solo en inglés quedan fuera (especificación §5.11).
 
-Después, verificación y validación con `--remoto`. Se hace en otra sesión, con su propia copia cifrada antes. No va en esta subida.
+En la nube solo entra recargando 2025/26 entero (`cargar_2526.py` borra el curso y lo vuelve a cargar):
+1. **Copia cifrada** como en el paso 5, con su comprobación (`copia_nube.py --comprobar`).
+2. **Recuento antes:** `borrar_2526.py --remoto` sin `--confirmar` (solo cuenta) y las respuestas abiertas por cuestionario; se guardan en `datos_locales/informes/`.
+3. **Recarga** con la secuencia del §5: carga, asignaciones (aplicadas con la misma revisión), responsables, abiertas, informes y tutores.
+4. **Recuento después:** mismas cifras que antes, salvo personal: 4 respuestas más (idioma inglés) y sus abiertas. Cualquier otra diferencia detiene el paso y se restaura la copia.
+5. **Verificación** (`verificar_informes_2526.py --remoto`, 0 diferencias) y **validación** (`validar_2526.py --remoto`, salida 0).
+
+Las asignaciones y cargos se vuelven a cargar desde `datos_locales/`; si en la nube se cambió alguno desde la pantalla después de la última carga, se exporta antes y se compara.
 
 ### 17.8 Carga del histórico (después, con el informe aprobado)
 

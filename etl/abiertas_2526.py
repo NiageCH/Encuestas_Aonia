@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Set
 
+import personal_en_2526 as personal_en
 from cuestionarios_2526 import DEFINICIONES, REGLAS, Conversor, Diccionario, Respuesta
 from encuesta_facil import Columna, leer
 
@@ -92,11 +93,13 @@ def extraer(carpeta: Path) -> tuple:
     descartadas: List[Descartada] = []
     for d in DEFINICIONES:
         ruta = carpeta / d.fichero
-        if not ruta.exists() or d.idioma == "en":
-            # Cuestionario de personal en inglés (4 respuestas): sus abiertas no se cargan hasta que Rodrigo lo decida
-            # (23/12/2026); las valoraciones sí (etl/personal_en_2526.py).
+        if not ruta.exists():
             continue
         t = leer(ruta)
+        if d.idioma == "en":
+            # Personal en inglés (decisión del 23/12/2026): sus abiertas se cargan con las españolas, en la misma pregunta
+            # (mismo código) y con las mismas reglas; los textos de las columnas pasan al español (etl/personal_en_2526.py).
+            t = personal_en.traducir(t)
         conv = Conversor(dic, d, t)
         # Las mismas reglas que la carga de 2025/26, para sacar de cada fila el grupo, las etapas o el segmento.
         plan = [(col, next(r for r in REGLAS[d.colectivo] if r.encaja(col))) for col in t.columnas
@@ -128,6 +131,10 @@ def extraer(carpeta: Path) -> tuple:
                 if v:
                     p.respuestas.append(Abierta(v, r.grupo, set(r.etapas), r.docente, r.antiguedad))
         for col, p in propias:
+            previa = next((x for x in preguntas if x.cuestionario == d.codigo and x.codigo == p.codigo), None)
+            if previa is not None:   # la misma pregunta en el otro idioma del cuestionario: una sola pregunta
+                previa.respuestas.extend(p.respuestas)
+                continue
             p.orden = len([x for x in preguntas if x.cuestionario == d.codigo]) + 1
             preguntas.append(p)
     return preguntas, descartadas

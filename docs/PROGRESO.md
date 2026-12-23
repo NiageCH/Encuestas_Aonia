@@ -20,8 +20,8 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 - **Cuestionario de personal en inglés de 2025/26 (`Employee_2526.csv`), cargado en local:**
   - `etl/personal_en_2526.py` pasa sus textos al español (cabeceras, ítems, departamentos, opciones, «Yes»/«No» y «N/A»). Las preguntas caen en los mismos códigos del diccionario, dentro del cuestionario «PER» con idioma «en».
   - Cada texto está emparejado por posición dentro de su bloque y revisado uno a uno.
-  - Dos afirmaciones de la matriz de departamentos solo existen en inglés y entran como preguntas propias de ese cuestionario (`SOLO_EN`).
-  - Sus dos respuestas abiertas no se cargan hasta que Rodrigo lo decida.
+  - Dos afirmaciones de la matriz de departamentos solo existen en inglés: no se cargan (decisión del 23/12/2026; equivalen a un desglose por idioma, especificación §5.11). El informe de carga las anota como descarte.
+  - Sus respuestas abiertas se cargan con las españolas, en la misma pregunta y con las mismas reglas (solo Dirección y administración).
   - La validación suma al control del prototipo (que solo tenía el español) las 4 respuestas leídas directamente del fichero, solo si la base las tiene.
   - Fichero de ejemplo inventado (`etl/ejemplos/encuesta_facil/Employee_2526.csv`) y `etl/tests/test_personal_en.py`.
 - **Plazos:** en `docs/PROTECCION_DATOS_DPD.md`, propuesta de 10 cursos, justificada por la evolución, con lo que borraría el sistema con 5. El borrado sigue sin programar.
@@ -421,7 +421,7 @@ Petición de Mark; propuesta con visto bueno de Rodrigo el 30/10/2026, en los tr
 
 ## Bloqueos
 
-- Cuestionario de personal en inglés (4 respuestas): cargado en local; falta la nube y decidir sus dos respuestas abiertas.
+- Cuestionario de personal en inglés (4 respuestas): cargado en local; falta la nube (después de DESPLIEGUE §17, con copia cifrada, recuento antes y después y verificación).
 - Inglés de Y10 D: nombre y correo del docente que no está en Alexia (sustitución).
 - Departamento o equipo en el fichero de personal: se verifica en el paso 3.
 

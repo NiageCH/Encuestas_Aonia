@@ -24,6 +24,23 @@ identificadores ni sexo) y la misma exclusión de quien no indica su segmento en
 - Sin atribución a un docente por el nombre escrito (necesita el listado de Alexia de ese curso): los informes por
   profesor de cursos anteriores quedan fuera; las vistas de alumnado, familias y personal, no.
 
+Fichero del curso (etl/cursos/AAAA.json, --correspondencias): solo textos de preguntas y nombres de ficheros, nunca datos.
+Además de «preguntas» y «escalas_recomendacion»:
+- «ficheros»: qué fichero es qué cuestionario cuando no se llaman como en 2025/26 (cursos con un fichero por nivel):
+  [{"fichero": "ruta dentro de --fuentes", "codigo": "ALU_Y2Y5", "nivel_grupo": "Y2", "idioma": "en"}]. Varios ficheros
+  con el mismo código entran en el mismo cuestionario.
+- «reglas»: reglas propias de ese curso, por colectivo, antes que las de 2025/26: {"alumnos": [{"patron": "...",
+  "accion": "descartar", "motivo": "..."}, {"patron": "...", "accion": "bloque", "codigo": "...", "nombre": "...",
+  "escala": [1, 6], "entra": true}]}.
+- «textos»: por colectivo ("alumnos", "familias", "personal"), el texto de ese año (ítem o cabecera de bloque) -> el de
+  2025/26, cuando es la misma pregunta con una errata o un cambio menor; se cambia antes de convertir, así que la
+  pregunta casa por su código.
+- «ingles»: textos en inglés de ese año que no están en 2025/26 (etl/personal_en_2526.traducir).
+- «textos_por_posicion»: {"nombre del fichero": {"comienzo de la cabecera": [textos]}}, para bloques exportados sin
+  textos (completar_sin_texto).
+Lo que se repite en varios cursos va en etl/cursos/comun.json (mismas claves «reglas», «textos» e «ingles»), que se
+aplica siempre, detrás de lo propio del curso.
+
 Con --ensayo convierte, casa y resume sin tocar la base de datos (sí la lee, para casar).
 """
 from __future__ import annotations
@@ -41,7 +58,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import personal_en_2526 as personal_en  # noqa: E402
-from cuestionarios_2526 import DEFINICIONES, Conversor, Cuestionario, Definicion, Diccionario  # noqa: E402
+from cuestionarios_2526 import DEFINICIONES, Conversor, Cuestionario, Definicion, Diccionario, Regla  # noqa: E402
 from encuesta_facil import leer, normalizar_texto  # noqa: E402
 from cargar_2526 import cargar, url_bd  # noqa: E402
 
@@ -56,25 +73,138 @@ def corto(curso: str) -> str:
     return m.group(1)[2:] + m.group(2)
 
 
-def definiciones(curso: str, escalas: Dict[str, List[int]]) -> List[Definicion]:
-    """Las de 2025/26 con el curso en el nombre del fichero y, si ese año era otra, la escala de la recomendación."""
-    c = corto(curso)
-    return [replace(d, fichero=d.fichero.replace("2526", c),
-                    **({"escala_recomendacion": tuple(escalas[d.codigo])} if d.codigo in escalas else {}))
-            for d in DEFINICIONES]
+COMUN = Path(__file__).resolve().parent / "cursos" / "comun.json"
 
 
-def convertir(carpeta: Path, curso: str, escalas: Dict[str, List[int]]) -> Tuple[Diccionario, List[Cuestionario], List[str]]:
+def con_comun(conf: dict) -> dict:
+    """El fichero del curso con lo común a todos los cursos anteriores detrás (lo del curso manda)."""
+    if not COMUN.exists():
+        return conf
+    comun = json.loads(COMUN.read_text())
+    salida = dict(conf)
+    for colectivo, reglas in comun.get("reglas", {}).items():
+        salida.setdefault("reglas", {})
+        salida["reglas"] = {**salida["reglas"], colectivo: conf.get("reglas", {}).get(colectivo, []) + reglas}
+    salida["textos"] = {col: {**comun.get("textos", {}).get(col, {}), **conf.get("textos", {}).get(col, {})}
+                        for col in set(comun.get("textos", {})) | set(conf.get("textos", {}))}
+    ingles = {k: dict(v) if isinstance(v, dict) else list(v) for k, v in comun.get("ingles", {}).items()}
+    for k, v in conf.get("ingles", {}).items():
+        ingles[k] = {**ingles.get(k, {}), **v} if isinstance(v, dict) else list(ingles.get(k, [])) + list(v)
+    salida["ingles"] = ingles
+    salida["preguntas"] = {**comun.get("preguntas", {}), **conf.get("preguntas", {})}
+    return salida
+
+
+def reglas_del_curso(conf: dict) -> Dict[str, Tuple[Regla, ...]]:
+    salida = {}
+    for colectivo, reglas in conf.get("reglas", {}).items():
+        lista = []
+        for r in reglas:
+            params = {k: (tuple(v) if k == "escala" else v) for k, v in r.items() if k not in ("patron", "accion")}
+            if r["accion"] == "bloque":
+                params.setdefault("escala", (1, 6))
+                params.setdefault("entra", True)
+            lista.append(Regla(r["patron"], r["accion"], params))
+        salida[colectivo] = tuple(lista)
+    return salida
+
+
+def definiciones(curso: str, conf: dict) -> List[Definicion]:
+    """Las de 2025/26 con el curso en el nombre del fichero (o los ficheros del curso, si los dice) y, si ese año eran
+    otras, la escala de la recomendación y las reglas propias."""
+    escalas = conf.get("escalas_recomendacion", {})
+    reglas = reglas_del_curso(conf)
+    base = {(d.codigo, d.idioma): d for d in DEFINICIONES}
+    if "ficheros" in conf:
+        lista = []
+        for f in conf["ficheros"]:
+            d = base.get((f["codigo"], f.get("idioma", "es")))
+            if d is None:
+                raise SystemExit(f"Cuestionario desconocido en el fichero del curso: {f['codigo']}")
+            lista.append(replace(d, fichero=f["fichero"], nivel_grupo=f.get("nivel_grupo", d.nivel_grupo)))
+    else:
+        c = corto(curso)
+        lista = [replace(d, fichero=d.fichero.replace("2526", c)) for d in DEFINICIONES]
+    return [replace(d, **({"escala_recomendacion": tuple(escalas[d.codigo])} if d.codigo in escalas else {}),
+                    reglas_extra=reglas.get(d.colectivo, ()), ignorar_fuera_de_escala=True)
+            for d in lista]
+
+
+def reescribir(t, textos: Dict[str, str]):
+    """Cambia los textos de ese año por los de 2025/26 (ítems y cabeceras de bloque) antes de convertir."""
+    if not textos:
+        return t
+    n = {normalizar_texto(k): v for k, v in textos.items()}
+
+    def texto(x: str) -> str:
+        if not x:
+            return x
+        x = normalizar_texto(x)
+        if x in n:
+            return n[x]
+        m = re.match(r"^(?P<t>.+?)\s+-\s+(?P<dep>Dpto\..+)$", x)   # matriz de departamentos: «afirmación - Dpto. X»
+        if m and normalizar_texto(m.group("t")) in n:
+            return f"{n[normalizar_texto(m.group('t'))]} - {m.group('dep')}"
+        return x
+    return replace(t, columnas=[replace(c, cabecera=n.get(normalizar_texto(c.cabecera), c.cabecera), texto=texto(c.texto))
+                                for c in t.columnas])
+
+
+SIN_TEXTO = "Bloque sin textos en la exportación"
+
+
+def completar_sin_texto(t, por_posicion: Optional[Dict[str, List[str]]] = None):
+    """Zonas mal formadas de exportaciones antiguas (valoraciones sin texto del ítem, encuesta_facil._columnas): un bloque
+    de profesorado («Para la asignatura de X») toma, por posición, los textos de otro bloque de profesorado del mismo
+    fichero con el mismo número de ítems (todos repiten los mismos ítems en el mismo orden). Si no hay ninguno, el
+    bloque se descarta (cabecera SIN_TEXTO, regla común) y el informe de carga lo cuenta.
+
+    por_posicion (etl/cursos/AAAA.json «textos_por_posicion»): {"comienzo de la cabecera": [textos en orden]}, para
+    bloques que no son de profesorado; el número de textos tiene que coincidir con el de columnas."""
+    from collections import OrderedDict
+    from cuestionarios_2526 import PATRON_ASIGNATURA
+    grupos = OrderedDict()
+    for i, c in enumerate(t.columnas):
+        if c.tipo == "valor":
+            grupos.setdefault(c.cabecera, []).append(i)
+    referencia = {}
+    for cab, idx in grupos.items():
+        if PATRON_ASIGNATURA.search(cab) and all(t.columnas[i].texto for i in idx):
+            referencia.setdefault(len(idx), [t.columnas[i].texto for i in idx])
+    columnas = list(t.columnas)
+    cambiado = False
+    for cab, idx in grupos.items():
+        if any(columnas[i].texto for i in idx):
+            continue
+        textos = referencia.get(len(idx)) if PATRON_ASIGNATURA.search(cab) else None
+        for comienzo, lista in (por_posicion or {}).items():
+            if normalizar_texto(cab).startswith(normalizar_texto(comienzo)):
+                if len(lista) != len(idx):
+                    raise SystemExit(f"{t.origen}: «{comienzo[:50]}» tiene {len(idx)} columnas y {len(lista)} textos por posición")
+                textos = lista
+        for k, i in enumerate(idx):
+            columnas[i] = replace(columnas[i], texto=textos[k]) if textos else replace(columnas[i], cabecera=SIN_TEXTO)
+        cambiado = True
+    # Las «Respuesta7» de esas zonas (nombre del profesor, sin texto) siguen con su cabecera: las reglas las descartan.
+    return replace(t, columnas=columnas) if cambiado else t
+
+
+def convertir(carpeta: Path, curso: str, conf: dict) -> Tuple[Diccionario, List[Cuestionario], List[str]]:
     dic = Diccionario()
     salida, faltan = [], []
-    for d in definiciones(curso, escalas):
+    for d in definiciones(curso, conf):
         ruta = carpeta / d.fichero
         if not ruta.exists():
             faltan.append(d.fichero)
             continue
         t = leer(ruta)
-        # En inglés, con la correspondencia de 2025/26 (etl/personal_en_2526.py): un texto que no esté detiene la carga.
-        salida.append(Conversor(dic, d, personal_en.traducir(t) if d.idioma == "en" else t).convertir())
+        # En inglés, con la correspondencia de 2025/26 (etl/personal_en_2526.py) y la propia del curso: un texto que no
+        # esté detiene la carga.
+        if d.idioma == "en":
+            t = personal_en.traducir(t, conf.get("ingles"))
+        posicion = conf.get("textos_por_posicion", {}).get(Path(d.fichero).name)
+        textos = conf.get("textos", {}).get(d.colectivo, {})
+        salida.append(Conversor(dic, d, reescribir(completar_sin_texto(t, posicion), textos)).convertir())
     return dic, salida, faltan
 
 
@@ -168,9 +298,9 @@ def despues(cur, curso: str, casado: Casado, codigos_cuest: List[str]) -> None:
 
 def informe(curso: str, cuestionarios: List[Cuestionario], faltan: List[str], casado: Casado) -> str:
     l = [f"# Carga del curso {curso}", "", f"Generado el {datetime.now():%d/%m/%Y %H:%M}. No subir a git.", "",
-         "| Cuestionario | Filas | Cargadas | Sin datos | Sin segmento |", "|---|---|---|---|---|"]
+         "| Cuestionario | Fichero | Filas | Cargadas | Sin datos | Sin segmento |", "|---|---|---|---|---|---|"]
     for c in cuestionarios:
-        l.append(f"| {c.codigo} | {c.filas} | {len(c.respuestas)} | {c.sin_datos} | {c.excluidas_sin_segmento} |")
+        l.append(f"| {c.codigo} ({c.idioma}) | {Path(c.fichero).name} | {c.filas} | {len(c.respuestas)} | {c.sin_datos} | {c.excluidas_sin_segmento} |")
     l += ["", f"Ficheros que no están (se saltan): {', '.join(faltan) or 'ninguno'}", "",
           f"## Preguntas: {len(casado.iguales)} con el mismo código, {len(casado.por_correspondencia)} por correspondencia, "
           f"{len(casado.versiones)} con otro texto (versión), {len(casado.escalas)} con otra escala, {len(casado.nuevas)} sin casar", ""]
@@ -196,9 +326,9 @@ def main() -> None:
     args = ap.parse_args()
 
     corto(args.curso)
-    conf = json.loads(args.correspondencias.read_text()) if args.correspondencias else {}
+    conf = con_comun(json.loads(args.correspondencias.read_text()) if args.correspondencias else {})
     corr = conf.get("preguntas", {})
-    dic, cuestionarios, faltan = convertir(args.fuentes, args.curso, conf.get("escalas_recomendacion", {}))
+    dic, cuestionarios, faltan = convertir(args.fuentes, args.curso, conf)
     if not cuestionarios:
         raise SystemExit(f"No hay ningún fichero del curso {args.curso} en {args.fuentes}")
 

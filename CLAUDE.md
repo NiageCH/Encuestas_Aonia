@@ -77,7 +77,7 @@ Despliegue: orden y comandos en README («Despliegue») y `docs/DESPLIEGUE.md`. 
 Lleva el avance en `docs/PROGRESO.md`: qué está hecho, qué falta y qué está bloqueado. Actualízalo al terminar cada paso.
 
 Bloqueos actuales (detalle en la especificación §10):
-- Cuestionario de personal en inglés (4 respuestas): cargado en local el 23/12/2026 (`etl/personal_en_2526.py`); falta la nube (DESPLIEGUE §17.7) y decidir si se cargan sus dos respuestas abiertas.
+- Cuestionario de personal en inglés (4 respuestas): cargado en local el 23/12/2026 (`etl/personal_en_2526.py`); falta la nube (DESPLIEGUE §17.7); sus abiertas se cargan con las españolas y sus dos afirmaciones solo en inglés quedan fuera (§5.11).
 - Inglés de Y10 D: falta el docente que no está en Alexia (sustitución) para atribuirle sus valoraciones.
 - Departamento o equipo en la encuesta de personal: no viene en 2025/26; se aplica el plan alternativo (§7.3).
 - Acceso con Microsoft (rama `acceso-microsoft`): falta el segundo entorno de pruebas en la nube (límite de proyectos gratuitos de Supabase) y la aplicación de Microsoft de sistemas (`docs/MICROSOFT_SISTEMAS.md`).

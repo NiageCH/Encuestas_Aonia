@@ -8,6 +8,10 @@ Formato de la exportación:
     "Respuesta abierta" o el texto de una opción;
   * los datos.
 
+Variante sin metadatos de Encuesta Fácil (familias 2023/24): la fila de preguntas empieza por «ID», «Hora de inicio»,
+«Hora de finalización», «Correo electrónico» y «Nombre», sin «Abandonado», y acaba con una columna «Curso» (el curso
+escolar, igual en todas las filas). Esas columnas se descartan igual que los metadatos.
+
 Este módulo no sabe nada de cuestionarios concretos: devuelve columnas tipadas. La
 clasificación (qué es cada bloque) está en cuestionarios_2526.py.
 """
@@ -28,6 +32,7 @@ METADATOS = {
     "Apellido 1", "Apellido 2", "Contenido libre", "Parametro de usuario 1",
     "Parametro de usuario 2", "Parametro de usuario ID",
 }
+METADATOS_VARIANTE = ["ID", "Hora de inicio", "Hora de finalización", "Correo electrónico", "Nombre"]
 
 
 @dataclass
@@ -46,14 +51,16 @@ class Tabla:
     preguntas: List[str]
     subtitulos: List[str]
     filas: List[List[str]]
-    col_abandonado: int
+    col_abandonado: Optional[int]          # None en la variante sin metadatos (no trae «Abandonado»)
     columnas: List[Columna] = field(default_factory=list)
+    n_metadatos: int = 13                  # columnas iniciales que se descartan siempre
+    filas_resumen: int = 0                 # filas sin identificador (resúmenes al pie de algunas exportaciones antiguas)
 
     def valor(self, fila: List[str], col: int) -> str:
         return fila[col].strip() if col < len(fila) and fila[col] is not None else ""
 
     def abandonada(self, fila: List[str]) -> bool:
-        return bool(self.valor(fila, self.col_abandonado))
+        return self.col_abandonado is not None and bool(self.valor(fila, self.col_abandonado))
 
 
 def _leer_filas(ruta: Path) -> List[List[str]]:
@@ -81,15 +88,31 @@ def _texto_celda(c) -> str:
 
 def leer(ruta: Path) -> Tabla:
     filas = _leer_filas(ruta)
+    variante = False
     try:
         i = next(k for k, r in enumerate(filas) if r and r[0].strip() == "IDCuestionario")
     except StopIteration:
-        raise ValueError(f"{ruta.name}: no encuentro la fila de preguntas (IDCuestionario)")
+        i = next((k for k, r in enumerate(filas) if [c.strip() for c in r[:5]] == METADATOS_VARIANTE), None)
+        if i is None:
+            raise ValueError(f"{ruta.name}: no encuentro la fila de preguntas (IDCuestionario)")
+        variante = True
     ancho = max(len(r) for r in filas)
     preguntas = [c.strip() for c in filas[i]] + [""] * (ancho - len(filas[i]))
     subtitulos = [c.strip() for c in filas[i + 1]] + [""] * (ancho - len(filas[i + 1]))
     datos = [r + [""] * (ancho - len(r)) for r in filas[i + 2:] if any(c.strip() for c in r)]
-    tabla = Tabla(ruta.name, preguntas, subtitulos, datos, preguntas.index("Abandonado"))
+    # Algunas exportaciones antiguas llevan al pie filas de resumen (recuentos o medias por columna) sin identificador:
+    # no son respuestas. Toda respuesta tiene identificador en la primera columna.
+    resumen = sum(1 for r in datos if not r[0].strip())
+    datos = [r for r in datos if r[0].strip()]
+    if variante:
+        if preguntas[-1] != "Curso":
+            raise ValueError(f"{ruta.name}: variante sin metadatos sin la columna final «Curso»")
+        preguntas, subtitulos = preguntas[:-1], subtitulos[:-1]     # el curso escolar: no es una pregunta
+        datos = [r[:-1] for r in datos]
+        tabla = Tabla(ruta.name, preguntas, subtitulos, datos, None, n_metadatos=len(METADATOS_VARIANTE))
+    else:
+        tabla = Tabla(ruta.name, preguntas, subtitulos, datos, preguntas.index("Abandonado"))
+    tabla.filas_resumen = resumen
     tabla.columnas = _columnas(tabla)
     return tabla
 
@@ -99,12 +122,27 @@ def _columnas(t: Tabla) -> List[Columna]:
     cabecera = ""
     j = 0
     while j < len(t.preguntas):
-        if t.preguntas[j]:
+        # «Columna33»…: cabeceras de relleno de exportaciones antiguas; siguen en el bloque anterior.
+        if t.preguntas[j] and not re.fullmatch(r"Columna\d+", t.preguntas[j]):
             cabecera = t.preguntas[j]
-        if j < 13 or cabecera in METADATOS:
+        if j < t.n_metadatos or cabecera in METADATOS:
             j += 1
             continue
         sub = t.subtitulos[j]
+        # Exportaciones antiguas con zonas mal formadas: «Valor», «Valor2», «Valor3»… seguidos, sin etiqueta ni texto
+        # del ítem (y «Respuesta7»…). Se leen como valoraciones sin texto ni etiqueta; etl/cargar_curso.py les pone el
+        # texto por posición o las descarta.
+        siguiente = t.subtitulos[j + 1] if j + 1 < len(t.subtitulos) else ""
+        otro_bloque = j + 1 >= len(t.preguntas) or (bool(t.preguntas[j + 1])
+                                                    and not re.fullmatch(r"Columna\d+", t.preguntas[j + 1]))
+        if re.fullmatch(r"Valor\d+", sub) or (sub == "Valor" and (re.fullmatch(r"Valor\d*", siguiente) or otro_bloque)):
+            cols.append(Columna("valor", j, cabecera, "", col_etiqueta=None))
+            j += 1
+            continue
+        if re.fullmatch(r"Respuesta\d+", sub):
+            cols.append(Columna("respuesta", j, cabecera, ""))
+            j += 1
+            continue
         if sub == "Valor":
             cols.append(Columna("valor", j, cabecera, t.subtitulos[j + 1], col_etiqueta=j + 1))
             j += 2

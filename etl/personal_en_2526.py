@@ -5,9 +5,12 @@ diccionario (decisión del 23/12/2026).
 - Las respuestas se unen al cuestionario «PER» con idioma «en» (privado.respuesta.idioma_origen).
 - Cada texto se ha emparejado por posición dentro de su bloque y revisado uno a uno: los bloques, el orden y el número de
   ítems son los del español. Las claves están normalizadas con encuesta_facil.normalizar_texto.
-- Matriz de reuniones de departamento: dos afirmaciones solo están en inglés. Entran como preguntas propias de ese
-  cuestionario (SOLO_EN), con su texto en español traducido aquí; solo las responden quienes contestan en inglés.
-- Mismos descartes que en español: sexo, Plan de Igualdad, respuestas abiertas y niveles en los que imparte clase.
+- Matriz de reuniones de departamento: dos afirmaciones solo están en inglés (SOLO_EN). No se cargan (decisión de
+  Rodrigo del 23/12/2026): sus resultados serían solo de quienes responden en inglés, un desglose por idioma que la
+  especificación no permite (§5.11) y que puede identificar a una persona. Salen en el informe de carga como descarte.
+- Mismos descartes que en español: sexo, Plan de Igualdad y niveles en los que imparte clase. Las respuestas abiertas
+  (las tres del Plan de Igualdad y las dos finales) se cargan con las españolas (etl/abiertas_2526.py), con sus mismas
+  reglas: solo Dirección y administración.
 - Un texto que no esté aquí detiene la carga con un error que lo nombra.
 """
 
@@ -15,7 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from typing import Dict
+from typing import Dict, Optional
 
 from encuesta_facil import Tabla, normalizar_texto
 
@@ -90,12 +93,13 @@ DEPARTAMENTOS: Dict[str, str] = {
     "Mathematics Dpt.": "Dpto. Matemáticas",
 }
 
-SOLO_EN: Dict[str, str] = {
-    "In my opinion, the Head of Dpt. is treated with kindness and respect by the members of the team":
-        "Mi percepción es que el Jefe de Dpto. es tratado con amabilidad y respeto por los miembros del equipo",
-    "Minutes are published and ready to be signed within two weeks after the meeting":
-        "Las actas se publican y están listas para firmar en las dos semanas siguientes a la reunión",
+# Solo en inglés: no se cargan (arriba). La cabecera de su columna pasa a MARCA_SOLO_EN, que la regla de descarte de
+# personal reconoce (cuestionarios_2526.REGLAS_PERSONAL).
+SOLO_EN = {
+    "In my opinion, the Head of Dpt. is treated with kindness and respect by the members of the team",
+    "Minutes are published and ready to be signed within two weeks after the meeting",
 }
+MARCA_SOLO_EN = "Solo en el cuestionario en inglés"
 
 TEXTOS_DEPARTAMENTO: Dict[str, str] = {
     "The agendas are published within the previous 24 hours": "Los órdenes del día se publican con las 24 h de antelación previstas",
@@ -134,7 +138,6 @@ TEXTOS_DEPARTAMENTO: Dict[str, str] = {
         "Las reuniones de Dpto. son útiles para el Profesor y le ayuda a mejorar en el desempeño de sus funciones",
     "The positive environment at the Department´s meetings promote the performance of an efficient work":
         "El ambiente de las reuniones de Dpto. propicia la realización de un trabajo eficiente",
-    **SOLO_EN,
 }
 
 TEXTOS: Dict[str, str] = {
@@ -283,6 +286,12 @@ TEXTOS: Dict[str, str] = {
     'International collaboration network': 'Red de colaboración internacional',
     'Exchange programs and cultural trips': 'Programas de intercambio y viajes culturales',
     'University access': 'Acceso a la universidad',
+    # Abiertas del Plan de Igualdad (se cargan con las españolas, etl/abiertas_2526.py).
+    'What needs do you identify in your company that the Plan should contain?':
+        '¿Qué necesidades identifica en el Colegio que el Plan debiera contener?',
+    'What measures could the company take to promote equal opportunities between women and men?':
+        '¿Qué medidas podría adoptar el Colegio para promover la igualdad de oportunidades entre mujeres y hombres?',
+    'Other suggestions': 'Otras sugerencias:',
     'The environment of the Center is of respect and coexistence': 'El ambiente del Centro es de respeto y convivencia',
     'I get on well with other members of my teamwork': 'Me llevo bien con los demás miembros de mi equipo de trabajo',
     'I feel myself integrated': 'Me siento integrado',
@@ -293,17 +302,31 @@ TEXTOS: Dict[str, str] = {
 
 
 # Bloques cuyas opciones no se traducen: se descartan enteros (o, en tutoría, solo cuenta el nivel).
-_SIN_TRADUCIR = re.compile(r"^(Please, indicate your sex|The following questions are a legal requirement|Next questions are open|"
+_SIN_TRADUCIR = re.compile(r"^(Please, indicate your sex|The following questions are a legal requirement|"
                            r"Please, mark all the years|What do you miss|If you wish to make us a comment)")
+# Bloques de selección múltiple: la celda marcada lleva el texto de la opción, que también se traduce.
+_SELECCION = re.compile(r"^(Please, choose the most relevant aspect|What are three aspects you value)")
 
 
 def _clave(s: str) -> str:
     return normalizar_texto(s)
 
 
-def traducir(t: Tabla) -> Tabla:
+def traducir(t: Tabla, extra: Optional[Dict[str, Dict[str, str]]] = None) -> Tabla:
     """La exportación en inglés con los textos del español: cabeceras, ítems, departamentos, opciones, «Yes»/«No» y la
-    etiqueta de NS/NC. Los valores numéricos no se tocan."""
+    etiqueta de NS/NC. Los valores numéricos no se tocan.
+
+    extra (cursos anteriores, etl/cursos/AAAA.json «ingles»): textos de ese año que no están en 2025/26, con las mismas
+    claves que aquí: «cabeceras», «textos», «departamento» (afirmaciones de la matriz), «departamentos» (nombres) y
+    «solo_en» (lista)."""
+    extra = extra or {}
+    CABECERAS = {**globals()["CABECERAS"], **{_clave(k): v for k, v in extra.get("cabeceras", {}).items()}}
+    TEXTOS = {**globals()["TEXTOS"], **{_clave(k): v for k, v in extra.get("textos", {}).items()}}
+    TEXTOS_DEPARTAMENTO = {**globals()["TEXTOS_DEPARTAMENTO"],
+                           **{_clave(k): v for k, v in extra.get("departamento", {}).items()}}
+    # Una afirmación que en 2025/26 solo estaba en inglés pero ese año también estaba en español sale de SOLO_EN.
+    SOLO_EN = (globals()["SOLO_EN"] | {_clave(k) for k in extra.get("solo_en", [])}) - set(TEXTOS_DEPARTAMENTO)
+    DEPARTAMENTOS = {**globals()["DEPARTAMENTOS"], **extra.get("departamentos", {})}
     def falta(que: str, texto: str) -> ValueError:
         return ValueError(f"{t.origen}: {que} en inglés sin correspondencia: {texto[:100]!r}")
 
@@ -318,6 +341,9 @@ def traducir(t: Tabla) -> Tabla:
             pass
         elif cab_en.startswith("Please fulfill the columns according to the Departments"):
             m = re.match(r"^(?P<texto>.+?)\s+-\s+(?P<dep>.+)$", texto)
+            if m and _clave(m.group("texto")) in SOLO_EN:
+                columnas.append(replace(c, cabecera=MARCA_SOLO_EN))
+                continue
             if not m or _clave(m.group("texto")) not in TEXTOS_DEPARTAMENTO or m.group("dep").strip() not in DEPARTAMENTOS:
                 raise falta("afirmación o departamento", texto)
             texto = f"{TEXTOS_DEPARTAMENTO[_clave(m.group('texto'))]} - {DEPARTAMENTOS[m.group('dep').strip()]}"
@@ -326,7 +352,7 @@ def traducir(t: Tabla) -> Tabla:
             texto = OPCIONES_TUTORIA.get(texto, texto)
         elif _clave(texto) in TEXTOS:
             texto = TEXTOS[_clave(texto)]
-            if c.tipo == "opcion" and texto != "Otro (Por favor especifique)":   # la celda marcada lleva el texto de la opción («Otro»
+            if c.tipo == "opcion" and _SELECCION.match(cab_en) and texto != "Otro (Por favor especifique)":   # la celda marcada lleva el texto de la opción («Otro»
                 # lleva lo que se escribió: se descarta sin leerla, como en español)
                 opciones.append((c.col, _clave(c.texto), texto))
         else:
