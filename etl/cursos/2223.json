@@ -44,5 +44,67 @@
       "fichero": "Histórico Clientes/Familias_22_23.xlsx",
       "codigo": "FAM"
     }
-  ]
+  ],
+  "reglas": {
+    "alumnos": [
+      {
+        "patron": "^¿Algo que añadir respecto a ",
+        "accion": "descartar",
+        "motivo": "respuesta abierta"
+      },
+      {
+        "patron": "^(PROPÓSITO|ENTORNO|CULTURA|APRENDIZAJE)$",
+        "accion": "bloque",
+        "codigo": "autoevaluacion_ib",
+        "nombre": "Autoevaluación IB",
+        "escala": [
+          1,
+          3
+        ],
+        "entra": false
+      }
+    ],
+    "familias": [
+      {
+        "patron": "procesos de autoevaluación periódicos del Bachillerato Internacional",
+        "accion": "bloque",
+        "codigo": "autoevaluacion_ib",
+        "nombre": "Autoevaluación IB",
+        "escala": [
+          1,
+          3
+        ],
+        "entra": false
+      }
+    ]
+  },
+  "_nota": "Autoevaluación IB de 2022/23 (Propósito, Entorno, Cultura, Aprendizaje): mismas normas del IB que en 2025/26, con la redacción para alumnos; se casan por el número de la norma y el texto de ese año queda como versión.",
+  "preguntas": {
+    "alu.autoevaluacion_ib.proposito_1_el_equipo_directivo_menciona_frecuentemente_el_marco_educativo_del_ib": "alu.autoevaluacion_ib.proposito_1_el_organo_de_gobierno_y_el_equipo_directivo_articulan_un_proposito_de_aprendizaje_que_es_coherente_con_la",
+    "alu.autoevaluacion_ib.proposito_2_el_colegio_ensena_cosas_para_el_futuro_y_toda_mi_vida": "alu.autoevaluacion_ib.proposito_2_el_equipo_de_liderazgo_pedagogico_del_colegio_adopta_enfoques_educativos_que_fomentan_en_los_alumnos_la",
+    "alu.autoevaluacion_ib.proposito_3_el_colegio_fomenta_actividades_de_caracter_internacional_con_presencia_de_otras_nacionalidades": "alu.autoevaluacion_ib.proposito_3_la_comunidad_escolar_fomenta_el_desarrollo_de_personas_con_mentalidad_internacional_que_encarnen_todos_los",
+    "alu.autoevaluacion_ib.apoyo_a_los_alumnos_1_el_colegio_proporciona_recursos_de_todo_tipo_para_implementar_los_programas_del_ib": "alu.autoevaluacion_ib.apoyo_a_los_alumnos_1_el_colegio_proporciona_recursos_humanos_naturales_construidos_y_virtuales_pertinentes_para",
+    "alu.autoevaluacion_ib.apoyo_a_los_alumnos_2_el_colegio_proporciona_clases_de_refuerzo_en_varias_asignaturas": "alu.autoevaluacion_ib.apoyo_a_los_alumnos_2_el_colegio_identifica_y_proporciona_el_apoyo_adecuado_para_el_aprendizaje",
+    "alu.autoevaluacion_ib.apoyo_a_los_alumnos_3_el_colegio_fomenta_el_bienestar_social_emocional_y_fisico_de_sus_alumnos": "alu.autoevaluacion_ib.apoyo_a_los_alumnos_3_el_colegio_fomenta_el_bienestar_social_emocional_y_fisico_de_sus_alumnos_y_docentes",
+    "alu.autoevaluacion_ib.apoyo_a_los_alumnos_4_el_colegio_proporciona_orientacion_y_apoyo_a_los_alumnos_para_elegir_las_opciones_en_su_siguiente": "alu.autoevaluacion_ib.apoyo_a_los_alumnos_4_el_colegio_proporciona_orientacion_y_apoyo_para_que_los_alumnos_tengan_exito_en_los_programas_del",
+    "alu.autoevaluacion_ib.apoyo_a_los_alumnos_5_el_colegio_ofrece_oportunidades_de_conocer_las_experiencias_de_otras_personas_en_diferentes": "alu.autoevaluacion_ib.apoyo_a_los_alumnos_5_el_colegio_establece_relaciones_con_la_comunidad_en_general_que_son_una_fuente_de_sabiduria_y",
+    "alu.autoevaluacion_ib.cultura_1_el_colegio_ofrece_el_acceso_a_alumnos_de_origen_muy_variado_a_la_educacion_del_ib": "alu.autoevaluacion_ib.cultura_1_el_colegio_garantiza_el_acceso_de_la_mayor_variedad_posible_de_alumnos_a_la_educacion_del_ib",
+    "alu.autoevaluacion_ib.cultura_2_el_colegio_ofrece_apoyo_y_orientacion_a_los_alumnos_para_que_todos_puedan_alcanzar_su_maximo_potencial": "alu.autoevaluacion_ib.cultura_2_el_colegio_implementa_comunica_y_revisa_regularmente_una_politica_de_inclusion_que_crea_una_cultura_de_apoyo",
+    "alu.autoevaluacion_ib.cultura_3_el_colegio_ensena_a_los_alumnos_la_importancia_del_buen_uso_de_la_informacion_y_las_tecnologias_en_las": "alu.autoevaluacion_ib.cultura_3_el_colegio_implementa_comunica_y_revisa_regularmente_una_politica_de_integridad_academica_que_crea_una",
+    "alu.autoevaluacion_ib.cultura_4_el_colegio_fomenta_el_uso_de_lenguas_distintas_a_la_materna": "alu.autoevaluacion_ib.cultura_4_el_colegio_implementa_comunica_y_revisa_regularmente_una_politica_linguistica_que_contribuye_a_fomentar_el",
+    "alu.autoevaluacion_ib.cultura_5_el_colegio_usa_multiples_formas_de_evaluacion_incluyendo_la_autoevaluacion_y_la_evaluacion_entre_companeros_y": "alu.autoevaluacion_ib.cultura_5_el_colegio_implementa_comunica_y_revisa_regularmente_una_o_varias_politicas_de_evaluacion_para_ayudar_a_crear",
+    "alu.autoevaluacion_ib.curriculo_coherente_3_el_colegio_comparte_las_programaciones_con_la_comunidad_escolar": "alu.autoevaluacion_ib.curriculo_coherente_3_el_colegio_desarrolla_revisa_regularmente_y_comparte_su_curriculo_de_maneras_que_involucran",
+    "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_3_los_alumnos_identifican_y_fomentan_las_relaciones_sanas_basadas_en_el": "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_3_los_alumnos_identifican_y_fomentan_las_relaciones_sanas_el_entendimiento",
+    "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_4_los_alumnos_mejoran_su_capacidad_de_argumentar_con_pensamiento_critico": "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_4_los_alumnos_mejoran_su_capacidad_de_emitir_juicios_bien_fundamentados",
+    "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_6_los_alumnos_se_hacen_responsables_de_su_propio_aprendizaje": "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_6_los_alumnos_asumen_la_responsabilidad_de_su_propio_aprendizaje_fijandose",
+    "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_7_los_alumnos_tienen_oportunidades_de_participar_en_actividades_de_interes": "alu.autoevaluacion_ib.actitud_de_aprendizaje_durante_toda_la_vida_7_los_alumnos_buscan_emprender_actividades_para_explorar_y_desarrollar_sus",
+    "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_1_los_profesores_hacen_preguntas_las_desarrollan_y_reflexionan_sobre_ellas_para_desarrollar_la": "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_1_los_docentes_utilizan_la_indagacion_la_accion_y_la_reflexion_para_desarrollar_la_curiosidad",
+    "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_2_los_profesores_centran_sus_clases_alrededor_de_conceptos": "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_2_los_docentes_se_centran_en_la_comprension_conceptual_para_ayudar_a_los_alumnos_a_desarrollar",
+    "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_3_los_profesores_relacionan_los_contenidos_con_la_realidad_que_nos_rodea_para_establecer_la": "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_3_los_docentes_utilizan_contextos_locales_y_globales_para_establecer_la_pertinencia_del",
+    "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_4_los_profesores_fomentan_el_trabajo_en_equipo": "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_4_los_docentes_promueven_las_relaciones_eficaces_y_la_colaboracion_con_fines_determinados_para",
+    "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_5_los_profesores_adaptan_su_ensenanza_a_las_dificultades_de_los_alumnos": "alu.autoevaluacion_ib.enfoques_de_la_ensenanza_5_los_docentes_derriban_barreras_para_el_aprendizaje_con_el_fin_de_que_todos_los_alumnos",
+    "alu.autoevaluacion_ib.enfoques_de_la_evaluacion_1_los_alumnos_y_los_profesores_mejoran_la_evaluacion_a_traves_de_la_comparticion_de": "alu.autoevaluacion_ib.enfoques_de_la_evaluacion_1_los_alumnos_y_los_docentes_utilizan_la_informacion_recibida_sobre_el_desempeno_escolar_para",
+    "alu.autoevaluacion_ib.enfoques_de_la_evaluacion_2_el_colegio_emplea_formas_muy_diversas_de_evaluacion_examenes_trabajos_presentaciones": "alu.autoevaluacion_ib.enfoques_de_la_evaluacion_2_el_colegio_utiliza_metodos_de_evaluacion_variados_que_se_adecuan_al_curriculo_y_a_los",
+    "alu.autoevaluacion_ib.enfoques_de_la_evaluacion_3_la_evaluacion_en_el_colegio_es_coherente_justa_inclusiva_y_transparente": "alu.autoevaluacion_ib.enfoques_de_la_evaluacion_3_el_colegio_administra_la_evaluacion_de_manera_coherente_justa_inclusiva_y_transparente"
+  }
 }

@@ -127,18 +127,12 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
     no_recontable = defaultdict(int)
     excluidas = 0
 
-    def anotar(k, valor, ns):
-        if ns:
-            suma[k][2] += 1
-        else:
-            suma[k][0] += 1
-            suma[k][1] += valor
-            suma[k][3].add(valor)
+    fila_actual = []
 
-    for f in datos:
-        if colectivo == "personal" and not (any(f[j].strip() for j in cols_doc) and any(f[j].strip() for j in cols_ant)):
-            excluidas += 1
-            continue
+    def anotar(k, valor, ns):
+        fila_actual.append((k, valor, ns))
+
+    def recontar_fila(f):
         for j in range(inicio, ancho):
             v = f[j].strip()
             if es_par[j] or not v:
@@ -176,7 +170,31 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
             for patron, texto in SATISFACCION:
                 if patron.search(preg[j]):
                     anotar(("", texto), int(f[j].strip()), False)
+
+    sin_valoraciones = 0
+    for f in datos:
+        if colectivo == "personal" and not (any(f[j].strip() for j in cols_doc) and any(f[j].strip() for j in cols_ant)):
+            excluidas += 1
+            continue
+        fila_actual.clear()
+        recontar_fila(f)
+        # Como en la carga: una respuesta sin ninguna valoración (solo NS/NC, abandonada al empezar) no se guarda.
+        # Las que solo marcan opciones de selección tampoco aportan valoraciones aquí.
+        if not any(not ns for _, _, ns in fila_actual):
+            sin_valoraciones += any(fila_actual)
+            continue
+        for k, valor, ns in fila_actual:
+            if ns:
+                suma[k][2] += 1
+            else:
+                suma[k][0] += 1
+                suma[k][1] += valor
+                suma[k][3].add(valor)
+    if sin_valoraciones:
+        no_recontable["respuestas con solo NS/NC (no se guardan)"] += sin_valoraciones
     return suma, no_recontable, excluidas
+
+
 
 
 def main() -> None:
@@ -277,7 +295,7 @@ def main() -> None:
     l += ["", f"## En la base y no recontadas desde el fichero ({len(solo_base)}): columnas sin pareja «Valor» y etiqueta "
           "(selección, bloques de solo etiqueta, matriz de departamentos, zonas mal formadas)", ""]
     l += [f"- {x}" for x in sorted(solo_base)]
-    l += ["", f"## Zonas mal formadas, con valores sin pareja ({len(no_recontable)})", ""]
+    l += ["", f"## Exclusiones acordadas y zonas sin pareja ({len(no_recontable)})", ""]
     l += [f"- {k}: {v} valores" for k, v in sorted(no_recontable.items())]
     carpeta = RAIZ / "datos_locales" / "informes"
     nombre = f"verificacion_{corto(args.curso)}.md"
