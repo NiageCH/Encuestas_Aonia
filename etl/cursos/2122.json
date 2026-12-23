@@ -58,15 +58,9 @@
     {
       "fichero": "Histórico Clientes/Familias_21_22.xlsx",
       "codigo": "FAM"
-    },
-    {
-      "fichero": "Histórico Empleados/Empleados_2022.xlsx",
-      "codigo": "PER"
-    },
-    {
-      "fichero": "Histórico Empleados/Employees_2022.xlsx",
-      "codigo": "PER",
-      "idioma": "en"
     }
+  ],
+  "_pendiente_de_decidir": [
+    "Personal: Empleados_2022/Employees_2022 tienen el mismo contenido que los de 2023; no se carga hasta saber a qué curso pertenecen (Empleados_2022.xlsx, Employees_2022.xlsx)."
   ]
 }
