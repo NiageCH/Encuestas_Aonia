@@ -6,7 +6,7 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 |---|---|
 | 1. Repositorio, estructura, README, PROGRESO | Hecho |
 | 2. Supabase local: migraciones, RLS, RPC, tests de anonimato | Hecho en local; proyecto en la nube creado en Irlanda (UE) y enlazado el 22/10/2026 |
-| 3. ETL y validación | Hecho (validación completa en verde; falta el cuestionario de personal en inglés) |
+| 3. ETL y validación | Hecho (validación completa en verde; personal en inglés cargado en local el 23/12/2026, falta la nube) |
 | 4. Auth, perfiles, invitaciones, doble factor | Hecho en local (falta Brevo, en el despliegue) |
 | 5. Diseño de la intranet y vistas por colectivo | En curso: alumnos, familias y personal hechas en local |
 | 6. Panel general | Hecho en local (preguntas comunes candidatas, pendientes de confirmar) |
@@ -14,6 +14,21 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 | 8. Informes de responsables | Hecho: Equipo de Individualización, departamentos con 5 o más y Superiores (no docentes); vista y PDF |
 | 9. Administración de usuarios y registro | Hecho en local |
 | 10. Despliegue | Entorno de pruebas de Niage. Producción la alojan e integran el Colegio y su equipo técnico (14/12/2026): `docs/TRASPASO.md` |
+
+## Personal en inglés, plazos y plan aprobado (rama `integracion`, 23/12/2026)
+
+- **Cuestionario de personal en inglés de 2025/26 (`Employee_2526.csv`), cargado en local:**
+  - `etl/personal_en_2526.py` pasa sus textos al español (cabeceras, ítems, departamentos, opciones, «Yes»/«No» y «N/A»). Las preguntas caen en los mismos códigos del diccionario, dentro del cuestionario «PER» con idioma «en».
+  - Cada texto está emparejado por posición dentro de su bloque y revisado uno a uno.
+  - Dos afirmaciones de la matriz de departamentos solo existen en inglés y entran como preguntas propias de ese cuestionario (`SOLO_EN`).
+  - Sus dos respuestas abiertas no se cargan hasta que Rodrigo lo decida.
+  - La validación suma al control del prototipo (que solo tenía el español) las 4 respuestas leídas directamente del fichero, solo si la base las tiene.
+  - Fichero de ejemplo inventado (`etl/ejemplos/encuesta_facil/Employee_2526.csv`) y `etl/tests/test_personal_en.py`.
+- **Plazos:** en `docs/PROTECCION_DATOS_DPD.md`, propuesta de 10 cursos, justificada por la evolución, con lo que borraría el sistema con 5. El borrado sigue sin programar.
+- **Plan de subida** (DESPLIEGUE §17), aprobado con un cambio: tampoco se programan los avisos hasta el traspaso.
+  - `copia_nube.py --ensayo` deja la base restaurada encendida para el ensayo de migraciones; `--parar` la apaga.
+  - No se ejecuta hasta que Rodrigo cierre el §13.
+- **Histórico:** alcance decidido (de 2018/19 a 2023/24, sin abiertas, sexo ni nombres, plan gratuito). Estimación recalculada: unos 6 días (`datos_locales/informes/historico/INFORME_HISTORICO.md`).
 
 ## Histórico, delegado de protección de datos, SharePoint y plan de subida (rama `integracion`, 23/12/2026)
 
@@ -26,7 +41,7 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
     - unas 300 preguntas del cuestionario antiguo (hasta 2017/18) sin equivalente;
     - el histórico completo no cabe en el plan Free;
     - con el plazo de 5 cursos, el borrado automático eliminaría de 2011/12 a 2021/22.
-  - `Employee_2526.csv` es el cuestionario de personal en inglés de 2025/26 que faltaba: 4 respuestas, las 89 preguntas del español más 15 propias. Falta escribir `TEXTOS_PERSONAL_EN`.
+  - `Employee_2526.csv` es el cuestionario de personal en inglés de 2025/26 que faltaba (4 respuestas). Corrección: no tiene 15 preguntas propias; esas 15 están en el español con otro formato. Las propias son dos afirmaciones de la matriz de departamentos.
 - **Para el delegado de protección de datos del Colegio:** `docs/PROTECCION_DATOS_DPD.md`, con el aviso de privacidad, los plazos y los textos de difusión, y los puntos que tiene que decidir. No se ha enviado.
 - **SharePoint:** documentado como mejora posible en `docs/TRASPASO.md` §10.1, sin construir.
 - **Plan de subida** de `integracion` a `main` y a la nube: `docs/DESPLIEGUE.md` §17. Pendiente del visto bueno de Rodrigo y del cierre del §13.
@@ -169,7 +184,7 @@ Decisiones (14/10/2026):
 - Departamento en personal: no viene; plan alternativo del §7.3. Sí se cargan las reuniones de departamento (21 afirmaciones × 8 departamentos) y el bloque del Equipo de Individualización (18 tutores).
 
 Pendiente del paso 3:
-- Cuestionario de personal en inglés: falta el fichero y la correspondencia de sus textos (`TEXTOS_PERSONAL_EN`).
+- ~~Cuestionario de personal en inglés~~ Cargado en local el 23/12/2026 (apartado «Personal en inglés, plazos y plan aprobado»).
 - Lista definitiva de preguntas comunes para `pregunta_comun` (paso 6).
 
 ## Paso 5 · Vistas (14/10/2026, en curso)
@@ -406,7 +421,7 @@ Petición de Mark; propuesta con visto bueno de Rodrigo el 30/10/2026, en los tr
 
 ## Bloqueos
 
-- Cuestionario de personal en inglés (4 respuestas).
+- Cuestionario de personal en inglés (4 respuestas): cargado en local; falta la nube y decidir sus dos respuestas abiertas.
 - Inglés de Y10 D: nombre y correo del docente que no está en Alexia (sustitución).
 - Departamento o equipo en el fichero de personal: se verifica en el paso 3.
 

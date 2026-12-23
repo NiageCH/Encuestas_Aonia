@@ -336,7 +336,9 @@ Antes de programarlo en la nube, confirmar con el Colegio los plazos (Accesos �
 respuestas 5 cursos y registro de descargas 2 años).
 
 
-## 17. Plan de subida de `integracion` a `main` y a la nube (Fases 2 y 3, propuesto el 23/12/2026)
+## 17. Plan de subida de `integracion` a `main` y a la nube (Fases 2 y 3, aprobado por Rodrigo el 23/12/2026)
+
+**Aprobado con un cambio:** los avisos diarios tampoco se programan hasta el traspaso (17.5). **No se ejecuta hasta que Rodrigo cierre el §13** con la validación desde la otra red.
 
 **No se ejecuta nada hasta el visto bueno de Rodrigo.** Cada paso tiene un resultado esperado. Si no se cumple, se para ahí y se decide antes de seguir.
 - Esta subida no toca el envío real: `modo` sigue en `pruebas` y no se pone `ENVIO_PROFESORADO`.
@@ -382,7 +384,12 @@ respuestas 5 cursos y registro de descargas 2 años).
    - restaura en una Supabase aparte (puertos 564xx) y compara recuentos, validación, usuarios, factores de doble factor y registro;
    - se cifra como la del 14/12 (`.dmg` con contraseña) en `datos_locales/copias/`;
    - se anotan la huella SHA-256 y la ruta.
-6. **Ensayo de las migraciones sobre esa copia restaurada**, no sobre la de desarrollo. El script no tiene todavía la opción: hay que añadir a `copia_nube.py` `--ensayo` (no apagar la base restaurada y dar su dirección), con tu visto bueno. Después:
+6. **Ensayo de las migraciones sobre esa copia restaurada**, no sobre la de desarrollo: `copia_nube.py --comprobar <copia del paso 5> --ensayo`.
+   - Deja la base restaurada encendida (puerto 56422), con la tabla de migraciones de la nube.
+   - Dice cuáles del repositorio están pendientes y escribe los comandos de abajo.
+   - Se apaga con `copia_nube.py --parar`.
+
+   Después:
    - `npx supabase db push --db-url <base restaurada> --dry-run`: debe listar exactamente las 25 migraciones, de la `20261214000051` a la `20261222000075`; y `db push --db-url`;
    - tests de la base contra la copia (`npx supabase test db --db-url`): los 1.208;
    - `verificar_informes_2526.py` y `validar_2526.py` con `DATABASE_URL` en la copia: 0 diferencias y salida 0;
@@ -405,7 +412,7 @@ respuestas 5 cursos y registro de descargas 2 años).
    Se cuentan también las de dominio fuera de Niage, sin mostrar correos.
    - **Tiene que haber al menos dos cuentas activas, y las dos con doble factor verificado.** La migración 70 impide quitar o desactivar una si quedan menos de dos, pero no crea la segunda.
    - **Si hay menos de dos,** se para: Rodrigo decide quién es la segunda (otra cuenta de Niage o la de emergencia del Colegio). Una invitación a una cuenta del Colegio es un envío al Colegio: necesita su visto bueno.
-   - **Si alguna es del Colegio,** los avisos diarios le llegarían (§14): ver el apartado de qué queda sin programar.
+   - Los avisos diarios no se programan en esta subida (17.5), así que ninguna cuenta recibe correos nuevos.
 
 ### 17.4 Subida
 
@@ -417,8 +424,8 @@ respuestas 5 cursos y registro de descargas 2 años).
 10. **Edge Functions:**
     - `npx supabase functions deploy admin-usuarios`, `enviar-informes`, `enviar-respuesta` y `avisos-administracion`;
     - comprobar que `avisos-administracion` y `enviar-respuesta` quedan sin verificación de JWT, como en `config.toml`, y las otras dos con ella;
-    - secreto nuevo `AVISOS_CLAVE` (32 o más caracteres aleatorios, que no se escribe en ningún fichero);
-    - ningún otro secreto cambia, y `ENVIO_PROFESORADO` sigue sin existir.
+    - `AVISOS_CLAVE` no se crea todavía: sin ella, `avisos-administracion` responde 401 a todo (exige una clave de 24 o más caracteres);
+    - ningún secreto cambia, y `ENVIO_PROFESORADO` sigue sin existir.
 11. **Comprobación en la nube:**
     - recuento de 2025/26, igual que en el paso 4;
     - tests de la base (`npx supabase test db --linked`, los 1.208; en tandas si va lenta);
@@ -432,22 +439,20 @@ respuestas 5 cursos y registro de descargas 2 años).
 
 ### 17.5 Qué se programa y qué queda sin programar
 
-`privado.programar_avisos()` programa a la vez los avisos diarios (06:00 UTC) y el borrado por plazos (05:30 UTC).
+**Con esta subida no se programa nada:** `privado.programar_avisos()` no se ejecuta, y no se crean `AVISOS_CLAVE` ni los secretos de Vault. Comprobación después del paso 11:
+```sql
+select count(*) from cron.job;   -- 0
+```
+En Accesos › Avisos sale «El envío diario no está programado», como debe.
 
-**Se programa con esta subida (si se cumple 17.3):**
-- **Avisos diarios a administración** (§14): Vault (`avisos_url`, `avisos_clave`) y después:
-  ```sql
-  begin;
-  select privado.programar_avisos();
-  select cron.unschedule('borrado-plazos');   -- el borrado queda fuera (abajo)
-  commit;
-  select jobname, schedule from cron.job;     -- debe salir solo avisos-administracion
-  ```
-- Prueba al día siguiente: el correo llega a las cuentas de administración. En Accesos › Avisos ya no sale «El envío diario no está programado».
-- **Solo si todas las cuentas de administración activas son de Niage.** Si alguna es del Colegio, los avisos esperan a su visto bueno, porque serían un envío al Colegio.
-
-**Queda sin programar hasta que el Colegio confirme:**
-- **Borrado por plazos** (§16): espera a que el delegado de protección de datos confirme los plazos (`docs/PROTECCION_DATOS_DPD.md`, apartado 3) y a la decisión sobre el histórico. Con el plazo de 5 cursos borraría de 2011/12 a 2021/22 en cuanto se cargaran. Hoy en la nube solo está 2025/26 (vence en septiembre de 2030), así que esperar no tiene coste. Se programa con `select privado.programar_avisos();` cuando haya confirmación escrita.
+**Queda sin programar hasta el traspaso o hasta que el Colegio confirme:**
+- **Avisos diarios a administración** (§14): hasta el traspaso al Colegio. Entonces, con las cuentas de administración del Colegio:
+  - `AVISOS_CLAVE` y Vault, como en el §14;
+  - `select privado.programar_avisos();`
+  - si el borrado aún no está confirmado, `select cron.unschedule('borrado-plazos');` en la misma transacción.
+- **Borrado por plazos** (§16): hasta que el delegado de protección de datos confirme los plazos por escrito (`docs/PROTECCION_DATOS_DPD.md`, apartado 3, con la propuesta de 10 cursos).
+  - Antes de programarlo, se pone el plazo aprobado en Accesos › Avisos › Plazos de conservación. Hoy el valor por defecto es 5 cursos, que borraría de 2018/19 a 2021/22 si ya están cargados.
+  - Hoy en la nube solo está 2025/26, así que esperar no tiene coste.
 - **Envío real del informe al profesorado** (`docs/ENVIO_REAL.md`): sin cambios.
 - **Acceso con Microsoft** (§11): con el paso a producción en las cuentas del Colegio.
 - **Publicar encuestas de la Fase 2:** ninguna se publica hasta que el Colegio revise el aviso de privacidad y los textos (§15) con su delegado.
@@ -460,17 +465,27 @@ respuestas 5 cursos y registro de descargas 2 años).
   - Si los datos de 2025/26 o los usuarios no cuadran y no se puede corregir, se restaura la copia del paso 5. En el plan Free no hay restauración a un momento dado.
   - Antes de restaurar, se avisa a Rodrigo y se para la web.
 - **Web:** se vuelve a desplegar la versión anterior de `main` (etiqueta `fase1-v1.0`).
-- **Funciones:** se despliegan desde esa misma etiqueta, y `avisos-administracion` se quita con `cron.unschedule`.
+- **Funciones:** se despliegan desde esa misma etiqueta. `avisos-administracion` no tiene nada programado ni clave: basta con borrarla (`npx supabase functions delete avisos-administracion`).
 
-### 17.7 Carga del histórico (después, con el informe aprobado)
+### 17.7 Cuestionario de personal en inglés de 2025/26 en la nube (aparte, con visto bueno)
 
-Solo cuando Rodrigo apruebe el informe del histórico (`datos_locales/informes/historico/INFORME_HISTORICO.md`) y estén resueltas sus decisiones. Las principales:
-- qué cursos;
-- el plazo de conservación del histórico;
-- las abiertas;
-- el plan de Supabase.
+Cargado en local el 23/12/2026 (`etl/personal_en_2526.py`). En la nube solo entra recargando 2025/26 entero (`cargar_2526.py` borra el curso y lo vuelve a cargar), con la misma secuencia que el §5:
+- carga;
+- asignaciones;
+- responsables;
+- abiertas;
+- informes y tutores.
 
-**Plan de Supabase:** el histórico completo ocuparía entre 300 y 450 MB, y la base está en Free, con 500 MB. Con el histórico completo hay que pasar antes a Pro. Desde 2018/19, unos 150 a 200 MB.
+Después, verificación y validación con `--remoto`. Se hace en otra sesión, con su propia copia cifrada antes. No va en esta subida.
+
+### 17.8 Carga del histórico (después, con el informe aprobado)
+
+**Alcance decidido por Rodrigo el 23/12/2026:**
+- de 2018/19 a 2023/24;
+- sin respuestas abiertas, sexo ni nombres escritos a mano;
+- en el plan gratuito.
+
+Unos 150 a 200 MB, que caben en los 500 MB del plan Free; el tamaño se mide antes y después. Se carga cuando Rodrigo apruebe el informe recalculado (`datos_locales/informes/historico/INFORME_HISTORICO.md`).
 
 **Orden:**
 1. En local, por curso: `cargar_curso.py --ensayo` hasta 0 sin casar, y la carga. Recuentos iguales a los del informe por encuesta y curso.
@@ -483,4 +498,4 @@ Solo cuando Rodrigo apruebe el informe del histórico (`datos_locales/informes/h
    - recuento de cada curso contra el local;
    - `verificar_informes_2526.py --remoto` y `validar_2526.py --remoto`, sin cambios en 2025/26;
    - tamaño de la base después.
-5. **El borrado por plazos sigue sin programar** hasta que el plazo del histórico esté decidido y, si hace falta, programado.
+5. **El borrado por plazos sigue sin programar** hasta que el delegado confirme el plazo. Con el plazo por defecto (5), los cursos de 2018/19 a 2021/22 se borrarían al mes de programarlo.

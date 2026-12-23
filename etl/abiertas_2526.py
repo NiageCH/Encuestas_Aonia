@@ -92,7 +92,9 @@ def extraer(carpeta: Path) -> tuple:
     descartadas: List[Descartada] = []
     for d in DEFINICIONES:
         ruta = carpeta / d.fichero
-        if not ruta.exists():
+        if not ruta.exists() or d.idioma == "en":
+            # Cuestionario de personal en inglés (4 respuestas): sus abiertas no se cargan hasta que Rodrigo lo decida
+            # (23/12/2026); las valoraciones sí (etl/personal_en_2526.py).
             continue
         t = leer(ruta)
         conv = Conversor(dic, d, t)

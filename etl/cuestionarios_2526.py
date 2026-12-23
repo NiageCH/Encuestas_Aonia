@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
+import personal_en_2526 as personal_en
 from encuesta_facil import (Columna, Tabla, etapa_de_nivel, frase, leer, normalizar_grupo,
                             normalizar_texto, sin_acentos, slug)
 
@@ -316,15 +317,13 @@ DEFINICIONES = [
     Definicion("2526_Y12.csv", "ALU_Y12", "Bachillerato (Y12)", "alumnos", "bachillerato", nivel_grupo="Y12"),
     Definicion("Cliente_2526.xlsx", "FAM", "Familias", "familias", None, escala_recomendacion=(1, 10)),
     Definicion("Empleado_2526.csv", "PER", "Personal", "personal", None, escala_recomendacion=(1, 10)),
-    # El cuestionario de personal en inglés se une al mismo cuestionario "PER" con
-    # idioma "en". Falta el fichero y la correspondencia de sus textos con el diccionario
-    # (TEXTOS_PERSONAL_EN). Hasta entonces, si el fichero aparece, la carga se detiene.
-    Definicion("Employees_2526.csv", "PER", "Personal", "personal", None, escala_recomendacion=(1, 10), idioma="en"),
+    # El cuestionario de personal en inglés se une al mismo cuestionario "PER" con idioma "en": sus textos se pasan al
+    # español con etl/personal_en_2526.py (TEXTOS_PERSONAL_EN) y siguen las mismas reglas. Es opcional: si no está, se salta.
+    Definicion("Employee_2526.csv", "PER", "Personal", "personal", None, escala_recomendacion=(1, 10), idioma="en"),
 ]
 
-# Texto en inglés de la exportación -> texto en español del cuestionario de personal. Se
-# rellenará cuando llegue el fichero; las preguntas se mapean al mismo código del diccionario.
-TEXTOS_PERSONAL_EN: Dict[str, str] = {}
+# Texto en inglés de la exportación -> texto en español del cuestionario de personal (ítems y opciones).
+TEXTOS_PERSONAL_EN: Dict[str, str] = personal_en.TEXTOS
 
 REGLAS = {"alumnos": REGLAS_ALUMNOS, "familias": REGLAS_FAMILIAS, "personal": REGLAS_PERSONAL}
 PREFIJO = {"alumnos": "alu", "familias": "fam", "personal": "per"}
@@ -453,7 +452,13 @@ class Conversor:
                 r.antiguedad = {"Sí": "primer_ano", "No": "mas_de_un_ano"}.get(v)
             elif a == "bloque_texto":
                 p = regla.params
-                self._valoracion_texto(r, col, v, p["codigo"], p["nombre"], p["entra"])
+                if col.tipo == "valor":
+                    # En inglés estos bloques (PEP, PAI, perfil IB) traen valor y etiqueta, no solo la etiqueta.
+                    texto = normalizar_texto(col.texto)
+                    self._valoracion(r, fila, col, p["codigo"], p["nombre"], (1, 6), p["entra"],
+                                     codigo=self._codigo(p["codigo"], TEXTOS_EQUIVALENTES.get(texto, texto)))
+                else:
+                    self._valoracion_texto(r, col, v, p["codigo"], p["nombre"], p["entra"])
             elif a == "departamentos":
                 m = re.match(r"^(?P<texto>.+?)\s+-\s+Dpto\.\s*(?P<dep>.+)$", col.texto)
                 if not m:
@@ -567,7 +572,7 @@ class Conversor:
 
 def tramo_de_nivel(nivel: str) -> str:
     """Nivel de tutoría → tramo del Equipo de Individuación."""
-    if nivel in ("EPS", "PS", "PK", "K"):
+    if nivel in ("Créche", "Daycare", "EPS", "PS", "PK", "K"):   # Créche y Daycare: solo en el cuestionario en inglés
         return "infantil"
     n = int(nivel[1:])
     return "y1_y5" if n <= 5 else "y6_y9" if n <= 9 else "y10_y12"
@@ -582,8 +587,6 @@ def convertir_todo(carpeta: Path) -> Tuple[Diccionario, List[Cuestionario]]:
             if d.idioma == "en":
                 continue
             raise FileNotFoundError(f"Falta {ruta}")
-        if d.idioma == "en" and not TEXTOS_PERSONAL_EN:
-            raise NotImplementedError(
-                f"{d.fichero}: falta la correspondencia de textos en inglés (TEXTOS_PERSONAL_EN)")
-        salida.append(Conversor(dic, d, leer(ruta)).convertir())
+        t = leer(ruta)
+        salida.append(Conversor(dic, d, personal_en.traducir(t) if d.idioma == "en" else t).convertir())
     return dic, salida

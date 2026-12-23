@@ -3,6 +3,8 @@
 Uso (desde la raíz del proyecto, con Docker arrancado y DATABASE_URL de la nube en .env):
     .venv/bin/python supabase/scripts/copia_nube.py
     .venv/bin/python supabase/scripts/copia_nube.py --comprobar datos_locales/copias/nube_<fecha_hora>   # solo el paso 2 y 3
+    .venv/bin/python supabase/scripts/copia_nube.py [--comprobar ...] --ensayo   # y deja la base restaurada encendida
+    .venv/bin/python supabase/scripts/copia_nube.py --parar                      # apaga y borra la base restaurada
 
 1. Copia en datos_locales/copias/nube_<fecha_hora>/ (fuera de git): roles.sql, esquema.sql y datos.sql (formato de
    Supabase para restaurar) y completa.dump (pg_dump 17 de toda la base), con sus huellas SHA-256.
@@ -10,6 +12,10 @@ Uso (desde la raíz del proyecto, con Docker arrancado y DATABASE_URL de la nube
    copia en una sola transacción y la apaga y borra al terminar.
 3. Compara la base restaurada con la nube: recuento del curso, validación completa contra los valores de control, y
    usuarios, perfiles, factores de doble factor y registro de actividad. Si algo no coincide, termina con error.
+
+Con --ensayo (DESPLIEGUE §17.2), si la comprobación sale bien, la base restaurada no se apaga: se deja encendida, con la
+tabla de migraciones de la nube, para ensayar sobre ella las migraciones nuevas, los tests, la verificación y la validación
+(los comandos salen al final). Se apaga con --parar. Si la comprobación falla, se apaga igual que sin --ensayo.
 
 Solo lee de la nube: el recuento usa borrar_2526.py sin --confirmar y la validación deshace lo que hace.
 """
@@ -133,11 +139,46 @@ def validacion(env_db: str | None) -> str:
     return "\n".join(l for l in texto.splitlines() if not l.startswith("Generado"))
 
 
+TRABAJO = Path(os.environ.get("TMPDIR", "/tmp")) / "restauracion-encuestas"
+
+
+def parar() -> None:
+    if (TRABAJO / "supabase/config.toml").exists():
+        ejecutar("npx", "--prefix", str(RAIZ), "supabase", "stop", "--no-backup", cwd=TRABAJO)
+    shutil.rmtree(TRABAJO, ignore_errors=True)
+
+
+def migraciones_de_la_nube(nube, rest) -> list[str]:
+    """La tabla de migraciones aplicadas de la nube, en la base restaurada (supabase db dump no la incluye siempre), para
+    que `db push --db-url` solo aplique las pendientes. Devuelve las del repositorio que faltan."""
+    versiones = [v for (v,) in nube.execute("select version from supabase_migrations.schema_migrations order by version")]
+    rest.execute("create schema if not exists supabase_migrations")
+    rest.execute("""create table if not exists supabase_migrations.schema_migrations
+                    (version text primary key, statements text[], name text)""")
+    hay = {v for (v,) in rest.execute("select version from supabase_migrations.schema_migrations")}
+    for v in versiones:
+        if v not in hay:
+            rest.execute("insert into supabase_migrations.schema_migrations (version) values (%s)", (v,))
+    rest.commit()
+    repo = sorted(p.name.split("_", 1)[0] for p in (RAIZ / "supabase/migrations").glob("*.sql"))
+    return [v for v in repo if v not in set(versiones)]
+
+
 def main() -> int:
+    import argparse
     import psycopg
-    trabajo = Path(os.environ.get("TMPDIR", "/tmp")) / "restauracion-encuestas"
-    if len(sys.argv) == 3 and sys.argv[1] == "--comprobar":
-        copia = (RAIZ / sys.argv[2]).resolve()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--comprobar", metavar="COPIA", help="comprueba una copia ya hecha (pasos 2 y 3)")
+    ap.add_argument("--ensayo", action="store_true", help="deja la base restaurada encendida para ensayar las migraciones")
+    ap.add_argument("--parar", action="store_true", help="apaga y borra la base restaurada de un ensayo")
+    args = ap.parse_args()
+    if args.parar:
+        parar()
+        print("Base restaurada apagada y borrada.")
+        return 0
+    trabajo = TRABAJO
+    if args.comprobar:
+        copia = (RAIZ / args.comprobar).resolve()
         print(f"1. Copia ya hecha: {copia.relative_to(RAIZ)} (huellas SHA-256)")
         for linea in (copia / "SHA256SUMS").read_text().splitlines():
             huella, nombre = linea.split("  ", 1)
@@ -152,6 +193,7 @@ def main() -> int:
     shutil.rmtree(trabajo, ignore_errors=True)
     levantar_aparte(trabajo)
     fallos = []
+    pendientes: list[str] = []
     try:
         restaurar(copia)
         print("3. Comparación con la nube")
@@ -164,13 +206,28 @@ def main() -> int:
         print(f"   nube:       {a}\n   restaurada: {b}")
         if a != b:
             fallos.append("usuarios y registro")
+        if args.ensayo and not fallos:
+            with psycopg.connect(url_bd(True)) as nube, psycopg.connect(RESTAURADA) as rest:
+                pendientes = migraciones_de_la_nube(nube, rest)
     finally:
-        ejecutar("npx", "--prefix", str(RAIZ), "supabase", "stop", "--no-backup", cwd=trabajo)
-        shutil.rmtree(trabajo, ignore_errors=True)
+        if fallos or not args.ensayo:
+            parar()
     if fallos:
         print("LA RESTAURACIÓN NO COINCIDE CON LA NUBE: " + ", ".join(fallos) + ". No sigas.")
         return 1
     print("   Recuento, validación, usuarios y registro: idénticos. Copia comprobada.")
+    if args.ensayo:
+        print(f"4. Base restaurada encendida para el ensayo: {RESTAURADA}")
+        print(f"   Migraciones del repositorio pendientes en la nube ({len(pendientes)}): "
+              + (f"{pendientes[0]} a {pendientes[-1]}" if pendientes else "ninguna"))
+        print("   Ensayo (DESPLIEGUE §17.2):")
+        print(f"     npx supabase db push --db-url {RESTAURADA} --dry-run   # deben salir exactamente esas")
+        print(f"     npx supabase db push --db-url {RESTAURADA}")
+        print(f"     npx supabase test db --db-url {RESTAURADA}")
+        print(f"     DATABASE_URL={RESTAURADA} .venv/bin/python etl/verificar_informes_2526.py")
+        print(f"     DATABASE_URL={RESTAURADA} .venv/bin/python etl/validar_2526.py")
+        print(f"     DATABASE_URL={RESTAURADA} .venv/bin/python etl/borrar_2526.py   # recuento, sin --confirmar")
+        print("   Al terminar: .venv/bin/python supabase/scripts/copia_nube.py --parar")
     return 0
 
 

@@ -27,7 +27,7 @@ Origen: SharePoint del Colegio, sitio `sfpaula`, biblioteca `VdAE/Encuestas`. Ro
 |---|---|---|
 | Alumnado | 6 cuestionarios: Primaria (Y2 a Y5), PAI asignaturas (Y6 a Y9), PAI competencias (Y6 a Y10), PAI asignaturas (Y10), Bachillerato (Y11), Bachillerato (Y12) | **Cada respuesta trae el grupo** (curso y letra, por ejemplo "Y9 A"). El bloque de profesorado se repite por asignatura. |
 | Familias | 1 cuestionario (`Cliente_2526.xlsx`) | La familia marca el curso de cada hijo (selección múltiple), así que **una respuesta puede tener varias etapas**. Solo se guarda la etapa, no el curso. |
-| Personal | Español (`Empleado_2526.csv`) e inglés (fichero Employees, pendiente) | Se unen en un solo conjunto. Segmentos: docente o no docente, antigüedad (primer año o más). **No se carga el sexo ni el bloque del Plan de Igualdad.** El fichero **no trae departamento ni equipo** de cada persona (§7.3). |
+| Personal | Español (`Empleado_2526.csv`) e inglés (`Employee_2526.csv`, 4 respuestas; cargado en local el 23/12/2026 con `etl/personal_en_2526.py`, pendiente en la nube) | Se unen en un solo conjunto. Las preguntas en inglés caen en los mismos códigos que las españolas; dos afirmaciones de la matriz de departamentos solo existen en inglés y entran como preguntas propias de ese cuestionario. Segmentos: docente o no docente, antigüedad (primer año o más). **No se carga el sexo ni el bloque del Plan de Igualdad.** El fichero **no trae departamento ni equipo** de cada persona (§7.3). |
 
 ### Formato de Encuesta Fácil
 - CSV o XLSX. Antes de los datos hay filas de metadatos, una fila con el **texto de la pregunta** y otra con la **opción o subtítulo** ("Respuesta", nombre de la asignatura…). Localízalas por contenido, no por posición.

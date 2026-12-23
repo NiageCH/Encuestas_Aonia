@@ -1,6 +1,6 @@
 # Ficheros de ejemplo de Encuesta Fácil (inventados)
 
-Ocho ficheros con el **formato exacto** de las exportaciones de Encuesta Fácil de 2025/26, para probar la carga sin datos reales:
+Nueve ficheros con el **formato exacto** de las exportaciones de Encuesta Fácil de 2025/26, para probar la carga sin datos reales:
 
 | Fichero | Cuestionario | Formato |
 |---|---|---|
@@ -12,8 +12,9 @@ Ocho ficheros con el **formato exacto** de las exportaciones de Encuesta Fácil 
 | `2526_Y12.csv` | Alumnado, Bachillerato (Y12) | CSV |
 | `Cliente_2526.xlsx` | Familias | Excel, una hoja |
 | `Empleado_2526.csv` | Personal | CSV |
+| `Employee_2526.csv` | Personal, cuestionario en inglés | CSV |
 
-Solo en español: es el único idioma del que hay exportaciones. El cuestionario de personal en inglés (`Employees_2526.csv`) sigue sin fichero (especificación §10).
+El cuestionario de personal en inglés (`Employee_2526.csv`, añadido el 23/12/2026) tiene las cinco primeras filas del real y 8 respuestas inventadas; una no indica si es personal docente y se descarta. Sus textos se pasan al español con `etl/personal_en_2526.py`.
 
 ## Formato
 
@@ -24,7 +25,7 @@ Solo en español: es el único idioma del que hay exportaciones. El cuestionario
 ## Qué es real y qué inventado
 
 - **Del cuestionario real:** las cinco primeras filas (títulos, preguntas, subtítulos), idénticas byte a byte, y los valores cerrados de cada pregunta (puntos de la escala con su etiqueta, grupos, sí/no, optativas).
-- **Inventado:** las 14 respuestas de cada fichero (combinaciones al azar), identificadores, fechas, IPs del rango de documentación `192.0.2.x`, los nombres de docente que escribe el alumnado (`Laura Ejemplo`, `Pablo Inventado`...) y las respuestas abiertas.
+- **Inventado:** las 14 respuestas de cada fichero (8 en `Employee_2526.csv`) (combinaciones al azar), identificadores, fechas, IPs del rango de documentación `192.0.2.x`, los nombres de docente que escribe el alumnado (`Laura Ejemplo`, `Pablo Inventado`...) y las respuestas abiertas.
 - Comprobado el 14/12/2026: ningún nombre ni correo del listado de Alexia, ninguna IP real y ninguna respuesta abierta real.
 
 ## Uso
@@ -33,4 +34,4 @@ Solo en español: es el único idioma del que hay exportaciones. El cuestionario
 .venv/bin/python etl/cargar_2526.py --ensayo --fuentes etl/ejemplos/encuesta_facil
 ```
 
-Convierte los ocho cuestionarios (mismo diccionario de 340 preguntas que con los ficheros reales) y deja el resumen en `datos_locales/informes/carga_ejemplo.md`. Con `--fuentes` solo se admite el ensayo: los ejemplos no se cargan en la base de datos. En personal, 2 de las 14 respuestas se descartan por no indicar si es personal docente, como pasa con las reales.
+Convierte los nueve ficheros (mismo diccionario de 340 preguntas que con los ficheros reales) y deja el resumen en `datos_locales/informes/carga_ejemplo.md`. Con `--fuentes` solo se admite el ensayo: los ejemplos no se cargan en la base de datos. En personal, 2 de las 14 respuestas se descartan por no indicar si es personal docente, como pasa con las reales.

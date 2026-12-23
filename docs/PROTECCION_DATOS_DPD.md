@@ -52,22 +52,43 @@ Sale al principio de cada encuesta, antes de la primera pregunta, en el idioma d
 
 Configurables por administración, de 1 a 10. Cada cambio queda en el registro.
 
+**Propuesta de Niage:** 10 cursos escolares para las respuestas y 2 años para el registro de descargas. **El borrado automático no está programado** y no se programa hasta que el delegado confirme los plazos por escrito.
+
 | Qué | Plazo propuesto | Qué pasa al vencer |
 |---|---|---|
-| **Respuestas de un curso** (valoraciones y respuestas libres) | **5 cursos escolares** desde el suyo. Con 5, 2025/26 se conserva hasta 2029/30 y vence el 1 de septiembre de 2030 | Administración recibe un correo y un aviso en la plataforma. **30 días después** se borran sus respuestas, las libres, los enlaces personales de los informes y el registro de envíos (llevan correos). Si en esos 30 días se amplía el plazo, no se borra nada |
+| **Respuestas de un curso** (valoraciones y respuestas libres) | **10 cursos escolares** desde el suyo. 2025/26 se conserva hasta 2034/35 y vence el 1 de septiembre de 2035 | Administración recibe un correo y un aviso en la plataforma. **30 días después** se borran sus respuestas, las libres, los enlaces personales de los informes y el registro de envíos (llevan correos). Si en esos 30 días se amplía el plazo, no se borra nada |
 | **Registro de descargas** (quién descargó qué y cuándo) | **2 años** | Se borran las entradas de más de 2 años. Es la única forma de borrarlas: el registro no se puede modificar a mano |
 
 - **Qué queda al vencer:** la estructura del curso (encuestas, preguntas, grupos, profesorado asignado) y lo que cada persona descargó en su momento: informes PDF y CSV ya en su equipo.
-- **Cuándo se ejecuta:** cada día a las 05:30 (hora UTC), automáticamente. Se programa al subir la versión, con el visto bueno de Rodrigo.
+- **Cuándo se ejecuta:** cada día a las 05:30 (hora UTC), automáticamente, una vez programado.
+
+### Por qué 10 cursos
+
+- **Para qué sirve conservar:** la plataforma muestra la evolución de cada indicador curso a curso (pantalla «Evolución»). Está previsto cargar los cursos anteriores desde 2018/19, el primero con el cuestionario actual, porque es lo que da sentido a esa comparación. El Colegio tiene ficheros desde 2011/12; los anteriores a 2018/19 no se cargan.
+- **Por qué no menos:** la evolución se calcula con las respuestas guardadas. Un curso borrado desaparece de la serie: no queda un resultado agregado aparte.
+- **Riesgo para las personas:** las respuestas no llevan nombre, correo, dirección IP, fecha ni sexo. El texto libre solo lo leen Dirección y administración y no se puede unir con las valoraciones de la misma persona. Los cursos anteriores se cargan sin respuestas libres, sin sexo y sin los nombres de docentes que escribía el alumnado. Diez cursos no añaden datos que identifiquen a nadie; solo alargan la serie.
+- **Es una ventana que avanza:** con 10, cada septiembre vence el curso más antiguo de los guardados. 2018/19 vencería el 1 de septiembre de 2028 y se borraría 30 días después; 2019/20, en 2029; y así sucesivamente. La serie cubre siempre los últimos 10 cursos.
+- **10 es el máximo que admite la plataforma.**
+
+### Qué borraría el sistema con 5 cursos
+
+Con 5, un curso vence cuando han pasado 5 cursos desde el suyo. Hoy, con 2026/27 en marcha, y con el histórico cargado desde 2018/19:
+
+| Curso | Con 5 cursos | Con 10 cursos |
+|---|---|---|
+| 2018/19, 2019/20, 2020/21 y 2021/22 | **Vencidos ya: se borrarían 30 días después de programar el borrado** | Septiembre de 2028, 2029, 2030 y 2031 |
+| 2022/23 | Septiembre de 2027 | Septiembre de 2032 |
+| 2023/24 | Septiembre de 2028 | Septiembre de 2033 |
+| 2024/25 | (no hay encuesta) | (no hay encuesta) |
+| 2025/26 | Septiembre de 2030 | Septiembre de 2035 |
+
+Con 5, cuatro de los seis cursos anteriores, la mayor parte de sus respuestas, se borrarían al mes de programar el borrado. Dentro de un año, la evolución tendría dos cursos anteriores y, desde 2028, solo uno. Cargarlos no tendría sentido.
 
 **Puntos para el delegado:**
-1. ¿5 cursos para las respuestas y 2 años para las descargas? El aviso de privacidad dice «cinco cursos». Si cambia el plazo, hay que cambiar también el texto.
+1. ¿10 cursos para las respuestas y 2 años para las descargas? El aviso de privacidad dice hoy «cinco cursos escolares». Si se aprueba 10, pasa a «diez cursos escolares», en español y en inglés (Encuestas › Textos comunes).
 2. **Resto del registro de actividad** (entradas, cambios de permisos, envíos, consultas de respuestas libres): hoy no tiene plazo. ¿Cuánto?
 3. **Cuentas de usuario:** se desactivan cuando alguien deja el Colegio, pero no se borran solas. ¿Plazo para borrar las desactivadas?
-4. **Histórico 2011/12 a 2023/24.** El Colegio tiene los ficheros de esos cursos y está previsto cargarlos para ver la evolución. **Con el plazo de 5 cursos, el borrado automático eliminaría de 2011/12 a 2021/22 a los 30 días de cargarlos.** Con el máximo de 10, eliminaría de 2011/12 a 2016/17. Hay que decidir una de estas opciones antes de cargar:
-   - a) cargar solo los cursos dentro del plazo (desde 2022/23 con 5);
-   - b) un plazo propio para el histórico, que hoy no existe y habría que programar;
-   - c) conservar del histórico solo los resultados agregados, sin respuestas individuales: también habría que programarlo.
+4. **Cursos anteriores (2018/19 a 2023/24):** ¿se pueden cargar para la evolución con el plazo aprobado? Con 10 caben todos; con 5 se borrarían casi todos al mes.
 
 ## 4. Textos de difusión
 
@@ -106,4 +127,4 @@ Los usa administración para invitar a responder: el botón «Copiar texto» de 
 
 ## Qué devuelve el delegado
 
-Para cada punto: el texto o el plazo decidido. Niage lo pone en la plataforma (o lo pone administración) y lo anota en el encargo de tratamiento. El punto 4 del apartado 3 (histórico) hay que decidirlo antes de cargar el histórico.
+Para cada punto: el texto o el plazo decidido. Niage lo pone en la plataforma (o lo pone administración) y lo anota en el encargo de tratamiento. Los puntos 1 y 4 del apartado 3 (plazo y cursos anteriores) hay que decidirlos antes de cargar los cursos anteriores y de programar el borrado.

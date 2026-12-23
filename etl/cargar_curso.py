@@ -40,8 +40,8 @@ from typing import Dict, List, Optional, Tuple
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from cuestionarios_2526 import (DEFINICIONES, Conversor, Cuestionario, Definicion, Diccionario,  # noqa: E402
-                                TEXTOS_PERSONAL_EN)
+import personal_en_2526 as personal_en  # noqa: E402
+from cuestionarios_2526 import DEFINICIONES, Conversor, Cuestionario, Definicion, Diccionario  # noqa: E402
 from encuesta_facil import leer, normalizar_texto  # noqa: E402
 from cargar_2526 import cargar, url_bd  # noqa: E402
 
@@ -72,9 +72,9 @@ def convertir(carpeta: Path, curso: str, escalas: Dict[str, List[int]]) -> Tuple
         if not ruta.exists():
             faltan.append(d.fichero)
             continue
-        if d.idioma == "en" and not TEXTOS_PERSONAL_EN:
-            raise SystemExit(f"{d.fichero}: falta la correspondencia de textos en inglés (TEXTOS_PERSONAL_EN)")
-        salida.append(Conversor(dic, d, leer(ruta)).convertir())
+        t = leer(ruta)
+        # En inglés, con la correspondencia de 2025/26 (etl/personal_en_2526.py): un texto que no esté detiene la carga.
+        salida.append(Conversor(dic, d, personal_en.traducir(t) if d.idioma == "en" else t).convertir())
     return dic, salida, faltan
 
 

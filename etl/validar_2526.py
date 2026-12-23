@@ -106,6 +106,41 @@ def excluidas_personal() -> Tuple[int, Dict[str, List[int]], List[int]]:
     return len(excl), valores, rec
 
 
+def respuestas_ingles() -> Tuple[int, Dict[str, List[int]], List[int]]:
+    """Lee Employee_2526.csv (cuestionario de personal en inglés) sin pasar por la ETL y devuelve las respuestas que se
+    cargan (sin abandonar y con su segmento): (número, valores por texto del ítem en español, recomendación). El
+    prototipo no las tenía (el fichero llegó el 23/12/2026): se suman a sus valores de control. Los ítems se pasan al
+    español con la misma correspondencia que la carga (etl/personal_en_2526.py); los valores se leen aquí."""
+    import csv
+    from encuesta_facil import normalizar_texto
+    from personal_en_2526 import NS_NC_EN, TEXTOS
+    ruta = RAIZ / "datos_locales" / "fuentes" / "Employee_2526.csv"
+    if not ruta.exists():
+        return 0, {}, []
+    filas = list(csv.reader(ruta.open(encoding="utf-8-sig", newline="")))
+    i = next(k for k, r in enumerate(filas) if r and r[0].strip() == "IDCuestionario")
+    q, o, datos = filas[i], filas[i + 1], [r for r in filas[i + 2:] if any(c.strip() for c in r)]
+    c_ab = q.index("Abandonado")
+    c_doc = next(j for j, t in enumerate(q) if t.startswith("Are you a teacher"))
+    c_ant = next(j for j, t in enumerate(q) if t.startswith("Is this your first year"))
+    c_rec = next(j for j, t in enumerate(q) if t.startswith("From 1 to 10"))
+    entran = [r for r in datos if not r[c_ab].strip() and r[c_doc].strip() and r[c_ant].strip()]
+    valores: Dict[str, List[int]] = {}
+    for j, sub in enumerate(o):
+        if sub == "Valor":
+            clave = normalizar_texto(TEXTOS[normalizar_texto(o[j + 1])]).lower()
+            valores.setdefault(clave, []).extend(int(r[j]) for r in entran if r[j].strip() and r[j + 1].strip() != NS_NC_EN)
+    rec = [int(r[c_rec]) for r in entran if r[c_rec].strip()]
+    return len(entran), valores, rec
+
+
+def sumar(dist: List[int], valores: List[int], base: int = 1) -> List[int]:
+    d = list(dist)
+    for v in valores:
+        d[v - base] += 1
+    return d
+
+
 def quitar(dist: List[int], valores: List[int], base: int = 1) -> List[int]:
     d = list(dist)
     for v in valores:
@@ -165,6 +200,13 @@ def main() -> None:
                            where cu.nombre = %s and i.valor is not null group by 1, 2, 3)
                 select codigo, grupo, sum(n * m) / sum(n) from x where n >= 5 group by 1, 2""", (CURSO,))
             prof_grupo_prototipo = {(c, g): float(v) for c, g, v in cur.fetchall()}
+            # Las respuestas en inglés solo se suman al control si esta base las tiene (la nube, hasta recargar 2025/26, no).
+            cur.execute("""select count(*) from privado.respuesta r join public.cuestionario c on c.id = r.cuestionario_id
+                           join public.curso cu on cu.id = c.curso_id where cu.nombre = %s and r.idioma_origen = 'en'""", (CURSO,))
+            cargadas_en = cur.fetchone()[0]
+            n_en, en_items, en_rec = respuestas_ingles() if cargadas_en else (0, {}, [])
+            if cargadas_en != n_en:
+                raise SystemExit(f"Respuestas en inglés: {cargadas_en} en la base y {n_en} en Employee_2526.csv. Revisa la carga.")
             cur.execute("insert into auth.users (id, email, aud, role) values (%s, 'verificacion@local', 'authenticated', 'authenticated')", (USUARIO,))
             cur.execute("insert into public.usuario_perfil (id, nombre, rol) values (%s, 'Cuenta técnica de verificación (Niage)', 'direccion')", (USUARIO,))
             cur.execute("select set_config('request.jwt.claims', %s, true)",
@@ -230,12 +272,12 @@ def main() -> None:
             f = {"colectivo": "personal"}
             n = rpc(f, {"tipo": "personas"})["total"]
             rec = rpc(f, {"tipo": "recomendacion"})["total"]
-            rn, rm, rnps = rec_de_distribucion(quitar(tp["rec"], excl_rec))
+            rn, rm, rnps = rec_de_distribucion(sumar(quitar(tp["rec"], excl_rec), en_rec))
             ok = rec["n"] == rn and iguales_media(rec["media"], rm) and int(redondear(rec["nps"], 0)) == int(redondear(rnps, 0))
             fallos_control += not ok
             o = origen["PER"]
             salida.append(
-                f"| Personal (solo español) | {o.filas} ({o.abandonadas}) | {tp['n'] - n_excl} | {n['n']} | | | | | "
+                f"| Personal (español e inglés) | {o.filas} ({o.abandonadas}) + {n_en} en inglés | {tp['n'] - n_excl + n_en} | {n['n']} | | | | | "
                 f"{rn} · {fmt(rm)} · {fmt_nps(rnps)} | {rec['n']} · {fmt(rec['media'])} · {fmt_nps(rec['nps'])} | {marca(ok)} |")
 
             salida += ["", "Notas:",
@@ -245,7 +287,8 @@ def main() -> None:
                        "- **Profesorado (control):** media agrupada de las distribuciones de los ítems del prototipo (§3). "
                        "El prototipo publicó la media de asignaturas ponderada por personas; ver la tabla de brechas.",
                        f"- **Personal (control):** valores del prototipo sin la(s) {n_excl} respuesta(s) que no indican segmento, "
-                       "leídas directamente del fichero original (excluidas de personal por decisión del 14/10/2026).", "",
+                       "leídas directamente del fichero original (excluidas de personal por decisión del 14/10/2026), "
+                       f"más las {n_en} del cuestionario en inglés, que el prototipo no tenía, leídas de Employee_2526.csv.", "",
                        "### Brecha entre fórmulas de profesorado", "",
                        "| Conjunto | Publicada por el prototipo (asignaturas ponderadas) | Agrupada desde sus ítems (§3) | Cargada | Brecha |",
                        "|---|---|---|---|---|"]
@@ -321,9 +364,11 @@ def main() -> None:
             it_personal = []
             for (dim, texto), r in zip(per["items"], tp["it"]):
                 quitar_ = excl_items.get(normalizar_texto(texto).lower(), [])
+                sumar_ = en_items.get(normalizar_texto(texto).lower(), [])
                 n_, media_, nsnc_, dist_ = r
-                it_personal.append([(n_ or 0) - len(quitar_), media_, nsnc_, quitar(dist_ or [0] * 6, quitar_)])
-            comparar_items("Personal (sin respuestas excluidas)", {"colectivo": "personal"}, per["items"], it_personal,
+                it_personal.append([(n_ or 0) - len(quitar_) + len(sumar_), media_, nsnc_,
+                                    sumar(quitar(dist_ or [0] * 6, quitar_), sumar_)])
+            comparar_items("Personal (sin respuestas excluidas y con las del inglés)", {"colectivo": "personal"}, per["items"], it_personal,
                            lambda dim, texto: f"per.{BLOQUES_PERSONAL.get(dim, dim)}.{slug(texto, 120)}")
 
             # 3. Asignaturas, grupos, etapas y segmentos ---------------------------------------
