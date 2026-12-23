@@ -220,3 +220,38 @@ El proyecto está en una organización de Supabase de Niage **que tiene otros pr
 6. **Cuentas de Niage en la plataforma** (`rodrigo@niage.es` y cualquier otra): desactivarlas o eliminarlas desde Accesos, dejando antes otro administrador activo del Colegio y la cuenta de emergencia.
 7. **Correos de prueba fijados en el código** (§3): cambiarlos con una migración.
 8. **Accesos de Niage fuera de Supabase:** tokens de la CLI, repositorio de GitHub (traspaso o copia), aplicación de Clever Cloud y DNS de `encuestas-sfp.niage.eu`. El entorno de pruebas de Niage se retira con una copia final.
+
+---
+
+## 10. Mejoras posibles (fuera de esta entrega)
+
+### 10.1 Leer las exportaciones directamente de SharePoint
+
+**Estado:** no está construido ni previsto en esta entrega (decisión del 23/12/2026). Queda como mejora posible.
+
+**Hoy:**
+- Las exportaciones de Encuesta Fácil están en el SharePoint del Colegio (sitio `sfpaula`, biblioteca `VdAE/Encuestas`).
+- Una persona las descarga a mano a `datos_locales/fuentes/` y lanza la carga (§5).
+- La plataforma no tiene ningún acceso a SharePoint.
+
+**La mejora:** la carga lee los ficheros de esa biblioteca con Microsoft Graph, sin descarga manual.
+- **Aplicación en Entra ID, propia para esto.** No se reutiliza la del acceso con Microsoft (`docs/MICROSOFT_SISTEMAS.md`), para que cada una tenga solo su permiso.
+  - Permiso de aplicación **`Sites.Selected`**, con el consentimiento de un administrador del Colegio.
+  - Después, un administrador de SharePoint concede a esa aplicación el rol **`read`** solo sobre el sitio `sfpaula` (`POST /sites/{id-del-sitio}/permissions`). Sin esa concesión, `Sites.Selected` no da acceso a nada.
+  - No vale `Sites.Read.All` ni `Files.Read.All`: abren todo el SharePoint del Colegio.
+- **Credencial:** un certificado mejor que un secreto de cliente, con caducidad anotada en «Claves que caducan» (Accesos › Avisos). Vive donde se ejecute la carga: en el `.env` de quien carga, nunca en git ni en la web. Si algún día la carga va en una función de servidor, en sus secretos.
+- **Qué hace la carga:**
+  - lista la biblioteca, descarga los ficheros del curso a `datos_locales/fuentes/` (o a memoria) y sigue como hoy, con los mismos descartes (sin IP, fechas, identificadores ni sexo);
+  - nunca escribe, mueve ni borra en SharePoint.
+- **Comprobaciones al construirla:**
+  - con la aplicación, otro sitio del Colegio responde 403;
+  - una escritura responde 403;
+  - el recuento y la verificación de informes dan lo mismo que con la descarga manual.
+
+**Cambio en la regla 5** (`CLAUDE.md` y especificación §7.11), que hoy dice «De SharePoint solo se leen ficheros». Pasaría a:
+
+> De SharePoint solo se leen ficheros, del sitio de las encuestas y con una aplicación de Entra ID propia con `Sites.Selected` y permiso de lectura sobre ese sitio. Nunca se escribe, ni se usan permisos que abran otros sitios.
+
+**Antes de construirla:**
+- el Colegio aprueba la aplicación y la concesión sobre el sitio;
+- se añade al encargo de tratamiento como acceso nuevo del encargado a los ficheros de origen.

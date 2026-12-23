@@ -335,3 +335,152 @@ Migración 75. No borra nada hasta que `privado.programar_avisos()` (§14) progr
 Antes de programarlo en la nube, confirmar con el Colegio los plazos (Accesos › Avisos › Plazos de conservación; por defecto,
 respuestas 5 cursos y registro de descargas 2 años).
 
+
+## 17. Plan de subida de `integracion` a `main` y a la nube (Fases 2 y 3, propuesto el 23/12/2026)
+
+**No se ejecuta nada hasta el visto bueno de Rodrigo.** Cada paso tiene un resultado esperado. Si no se cumple, se para ahí y se decide antes de seguir.
+- Esta subida no toca el envío real: `modo` sigue en `pruebas` y no se pone `ENVIO_PROFESORADO`.
+- No activa el acceso con Microsoft: `microsoft` sigue en falso y el gancho de Auth no se registra.
+- No publica ninguna encuesta ni envía nada al Colegio.
+
+**Condiciones previas:**
+- §13 cerrado: Rodrigo pasa la validación desde la otra red y la verificación da 0 diferencias.
+- Decididos los puntos de «Qué queda sin programar» de este apartado.
+
+**Qué sube:**
+- 47 commits;
+- migraciones 51 a 75 (25);
+- cuatro Edge Functions: `admin-usuarios`, `avisos-administracion` (nueva), `enviar-informes` y `enviar-respuesta` (nueva);
+- la web con las Fases 2 y 3.
+
+`main` tiene un commit que `integracion` no tiene (`verificacion-reintentos`: conexión vigilada y validación). La unión es una fusión sin conflictos (`git merge-tree`), no un avance rápido. Por eso todas las comprobaciones locales se hacen sobre el resultado de la fusión.
+
+### 17.1 Antes, en local (sin tocar la nube)
+
+1. **Fusión de prueba:** `main` en `integracion`, en local y sin push. Batería completa sobre el resultado:
+   - `preparar_local.sh`;
+   - tests de la base (hoy 1.208);
+   - tests de la web (`npx vitest run --dir src`, hoy 141) y tipos;
+   - tests del ETL;
+   - `verificar_informes_2526.py`: 0 diferencias;
+   - `validar_2526.py`: salida 0.
+2. **Sin datos en la unión:** en `git diff --name-only origin/main..integracion` no hay ningún `.csv`, `.xlsx`, `.xls` ni copia, ni nada de `datos_locales/`. El contenido nuevo de `docs/` no lleva nombres ni correos reales.
+3. **Lista del §9** en local, con Dirección, administración y una coordinación, y además las pantallas nuevas:
+   - Encuestas (editor, vista previa, textos);
+   - Accesos › Avisos (plazos);
+   - Evolución;
+   - Encuestas › Textos comunes.
+
+### 17.2 Copia cifrada y ensayo de las migraciones sobre la copia
+
+4. **Recuento de 2025/26 en la nube** (`etl/borrar_2526.py --remoto`, sin `--confirmar`). Se apunta junto con el tamaño de la base:
+   ```sql
+   select pg_size_pretty(pg_database_size(current_database()));
+   ```
+   Hoy el plan es Free, con 500 MB.
+5. **Copia de la nube** con `supabase/scripts/copia_nube.py`:
+   - restaura en una Supabase aparte (puertos 564xx) y compara recuentos, validación, usuarios, factores de doble factor y registro;
+   - se cifra como la del 14/12 (`.dmg` con contraseña) en `datos_locales/copias/`;
+   - se anotan la huella SHA-256 y la ruta.
+6. **Ensayo de las migraciones sobre esa copia restaurada**, no sobre la de desarrollo. El script no tiene todavía la opción: hay que añadir a `copia_nube.py` `--ensayo` (no apagar la base restaurada y dar su dirección), con tu visto bueno. Después:
+   - `npx supabase db push --db-url <base restaurada> --dry-run`: debe listar exactamente las 25 migraciones, de la `20261214000051` a la `20261222000075`; y `db push --db-url`;
+   - tests de la base contra la copia (`npx supabase test db --db-url`): los 1.208;
+   - `verificar_informes_2526.py` y `validar_2526.py` con `DATABASE_URL` en la copia: 0 diferencias y salida 0;
+   - el recuento de 2025/26 es igual al del paso 4;
+   - usuarios, perfiles y factores, iguales a los de antes;
+   - el tiempo de cada migración se apunta (para avisar si alguna bloquea la base unos segundos).
+
+   Si algo falla aquí, se corrige en `integracion` y se repite desde el paso 1. La nube no se ha tocado.
+
+### 17.3 Comprobación de cuentas de administración (antes de migrar)
+
+7. Con una consulta de solo lectura en la nube:
+   ```sql
+   select count(*) filter (where activo), count(*) filter (where activo and f.verificado)
+   from public.usuario_perfil p
+   left join lateral (select true verificado from auth.mfa_factors m
+                      where m.user_id = p.id and m.status = 'verified' limit 1) f on true
+   where rol = 'administrador';
+   ```
+   Se cuentan también las de dominio fuera de Niage, sin mostrar correos.
+   - **Tiene que haber al menos dos cuentas activas, y las dos con doble factor verificado.** La migración 70 impide quitar o desactivar una si quedan menos de dos, pero no crea la segunda.
+   - **Si hay menos de dos,** se para: Rodrigo decide quién es la segunda (otra cuenta de Niage o la de emergencia del Colegio). Una invitación a una cuenta del Colegio es un envío al Colegio: necesita su visto bueno.
+   - **Si alguna es del Colegio,** los avisos diarios le llegarían (§14): ver el apartado de qué queda sin programar.
+
+### 17.4 Subida
+
+8. **Unión a `main`** con la fusión probada en 17.1 y la comprobación del paso 2. El push lo hace Rodrigo. Etiqueta `fase2-v1.0` en `main` cuando termine el paso 13, no antes.
+9. **Migraciones en la nube:**
+   - `npx supabase db push --dry-run`: las mismas 25 del ensayo, ni una más;
+   - después `npx supabase db push`;
+   - no se usa `supabase config push`: el gancho de Microsoft y la configuración de Auth no se tocan.
+10. **Edge Functions:**
+    - `npx supabase functions deploy admin-usuarios`, `enviar-informes`, `enviar-respuesta` y `avisos-administracion`;
+    - comprobar que `avisos-administracion` y `enviar-respuesta` quedan sin verificación de JWT, como en `config.toml`, y las otras dos con ella;
+    - secreto nuevo `AVISOS_CLAVE` (32 o más caracteres aleatorios, que no se escribe en ningún fichero);
+    - ningún otro secreto cambia, y `ENVIO_PROFESORADO` sigue sin existir.
+11. **Comprobación en la nube:**
+    - recuento de 2025/26, igual que en el paso 4;
+    - tests de la base (`npx supabase test db --linked`, los 1.208; en tandas si va lenta);
+    - `verificar_informes_2526.py --remoto`: 0 diferencias;
+    - `validar_2526.py --remoto`: las diferencias esperadas del §13 y ninguna más;
+    - `comprobar_envio_real.py --remoto`: modo `pruebas` y envío bloqueado;
+    - `privado.configuracion_acceso.microsoft` en falso.
+    - Los dos `--remoto` largos los lanza Rodrigo desde la otra red si la conexión de aquí corta, como en el §13.
+12. **Web:** `npx clever-tools deploy` desde `main`, y lista del §9 en la web publicada con los tres roles, con las pantallas nuevas del paso 3.
+13. **Usuarios iguales:** número de perfiles activos por rol y de factores de doble factor, igual que en el paso 5. Entonces, etiqueta `fase2-v1.0`.
+
+### 17.5 Qué se programa y qué queda sin programar
+
+`privado.programar_avisos()` programa a la vez los avisos diarios (06:00 UTC) y el borrado por plazos (05:30 UTC).
+
+**Se programa con esta subida (si se cumple 17.3):**
+- **Avisos diarios a administración** (§14): Vault (`avisos_url`, `avisos_clave`) y después:
+  ```sql
+  begin;
+  select privado.programar_avisos();
+  select cron.unschedule('borrado-plazos');   -- el borrado queda fuera (abajo)
+  commit;
+  select jobname, schedule from cron.job;     -- debe salir solo avisos-administracion
+  ```
+- Prueba al día siguiente: el correo llega a las cuentas de administración. En Accesos › Avisos ya no sale «El envío diario no está programado».
+- **Solo si todas las cuentas de administración activas son de Niage.** Si alguna es del Colegio, los avisos esperan a su visto bueno, porque serían un envío al Colegio.
+
+**Queda sin programar hasta que el Colegio confirme:**
+- **Borrado por plazos** (§16): espera a que el delegado de protección de datos confirme los plazos (`docs/PROTECCION_DATOS_DPD.md`, apartado 3) y a la decisión sobre el histórico. Con el plazo de 5 cursos borraría de 2011/12 a 2021/22 en cuanto se cargaran. Hoy en la nube solo está 2025/26 (vence en septiembre de 2030), así que esperar no tiene coste. Se programa con `select privado.programar_avisos();` cuando haya confirmación escrita.
+- **Envío real del informe al profesorado** (`docs/ENVIO_REAL.md`): sin cambios.
+- **Acceso con Microsoft** (§11): con el paso a producción en las cuentas del Colegio.
+- **Publicar encuestas de la Fase 2:** ninguna se publica hasta que el Colegio revise el aviso de privacidad y los textos (§15) con su delegado.
+- **SharePoint:** fuera de esta entrega (`docs/TRASPASO.md` §10.1).
+
+### 17.6 Si algo sale mal
+
+- **Antes del paso 9:** no se ha tocado la nube. Se para y se corrige en `integracion`.
+- **Después de las migraciones:** primero se corrige hacia delante con una migración nueva, probada en local y en la copia.
+  - Si los datos de 2025/26 o los usuarios no cuadran y no se puede corregir, se restaura la copia del paso 5. En el plan Free no hay restauración a un momento dado.
+  - Antes de restaurar, se avisa a Rodrigo y se para la web.
+- **Web:** se vuelve a desplegar la versión anterior de `main` (etiqueta `fase1-v1.0`).
+- **Funciones:** se despliegan desde esa misma etiqueta, y `avisos-administracion` se quita con `cron.unschedule`.
+
+### 17.7 Carga del histórico (después, con el informe aprobado)
+
+Solo cuando Rodrigo apruebe el informe del histórico (`datos_locales/informes/historico/INFORME_HISTORICO.md`) y estén resueltas sus decisiones. Las principales:
+- qué cursos;
+- el plazo de conservación del histórico;
+- las abiertas;
+- el plan de Supabase.
+
+**Plan de Supabase:** el histórico completo ocuparía entre 300 y 450 MB, y la base está en Free, con 500 MB. Con el histórico completo hay que pasar antes a Pro. Desde 2018/19, unos 150 a 200 MB.
+
+**Orden:**
+1. En local, por curso: `cargar_curso.py --ensayo` hasta 0 sin casar, y la carga. Recuentos iguales a los del informe por encuesta y curso.
+2. Evolución revisada con Dirección y con una coordinación en local.
+3. Batería completa en local (los tests, verificación y validación de 2025/26 no cambian).
+4. En la nube, con el visto bueno:
+   - copia cifrada como en el paso 5;
+   - tamaño de la base;
+   - `cargar_curso.py --remoto`, curso a curso;
+   - recuento de cada curso contra el local;
+   - `verificar_informes_2526.py --remoto` y `validar_2526.py --remoto`, sin cambios en 2025/26;
+   - tamaño de la base después.
+5. **El borrado por plazos sigue sin programar** hasta que el plazo del histórico esté decidido y, si hace falta, programado.

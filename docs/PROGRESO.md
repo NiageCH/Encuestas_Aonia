@@ -15,6 +15,22 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 | 9. Administración de usuarios y registro | Hecho en local |
 | 10. Despliegue | Entorno de pruebas de Niage. Producción la alojan e integran el Colegio y su equipo técnico (14/12/2026): `docs/TRASPASO.md` |
 
+## Histórico, delegado de protección de datos, SharePoint y plan de subida (rama `integracion`, 23/12/2026)
+
+- **Histórico:**
+  - 184 ficheros (2011/12 a 2025/26) movidos a `datos_locales/fuentes/historico/`, con la huella de cada uno comprobada; git no los ve.
+  - Informe previo a la carga en `datos_locales/informes/historico/INFORME_HISTORICO.md` (fuera de git), sin cargar nada.
+  - Hallazgos principales:
+    - personal 2022/23 no está: los ficheros «2022» y «2023» son la misma encuesta de 2021/22;
+    - sin cambios de escala reales;
+    - unas 300 preguntas del cuestionario antiguo (hasta 2017/18) sin equivalente;
+    - el histórico completo no cabe en el plan Free;
+    - con el plazo de 5 cursos, el borrado automático eliminaría de 2011/12 a 2021/22.
+  - `Employee_2526.csv` es el cuestionario de personal en inglés de 2025/26 que faltaba: 4 respuestas, las 89 preguntas del español más 15 propias. Falta escribir `TEXTOS_PERSONAL_EN`.
+- **Para el delegado de protección de datos del Colegio:** `docs/PROTECCION_DATOS_DPD.md`, con el aviso de privacidad, los plazos y los textos de difusión, y los puntos que tiene que decidir. No se ha enviado.
+- **SharePoint:** documentado como mejora posible en `docs/TRASPASO.md` §10.1, sin construir.
+- **Plan de subida** de `integracion` a `main` y a la nube: `docs/DESPLIEGUE.md` §17. Pendiente del visto bueno de Rodrigo y del cierre del §13.
+
 ## Traspaso al Colegio: preparación (14/12/2026)
 
 El Colegio pide el proyecto completo para alojarlo e integrarlo en su intranet. No se entrega nada hasta cerrar la propiedad del código con Aonia y firmar el encargo de tratamiento.
