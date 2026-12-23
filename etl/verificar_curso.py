@@ -1,0 +1,292 @@
+"""Verificación de un curso anterior cargado con cargar_curso.py: recuento independiente desde los ficheros originales.
+
+    .venv/bin/python etl/verificar_curso.py --curso 2023/24 --fuentes datos_locales/fuentes/historico \
+        --correspondencias etl/cursos/2324.json
+
+Lee cada fichero con un recorrido de columnas propio (no usa el conversor del ETL): toma las valoraciones con pareja
+«Valor» y etiqueta y las preguntas de recomendación, y suma por cuestionario y texto del ítem el número de valoraciones,
+la suma de los valores y los NS/NC. Lo compara con lo que hay en la base para ese curso (respuesta_item, con el texto de
+la pregunta tal como quedó para ese curso: su versión si la tiene).
+
+Del fichero del curso solo usa lo declarado (qué fichero es qué cuestionario, los textos de ese año que se cambian por
+los de 2025/26 y la traducción del inglés), y aplica las mismas exclusiones acordadas: en personal, quien no indica si es
+docente o su antigüedad; los valores sueltos fuera de la escala de la pregunta. Lo que no se puede recontar así (zonas
+mal formadas, columnas sin valor numérico) se lista aparte. En pantalla y en el informe solo hay cifras y textos de
+preguntas: ningún dato de una respuesta.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import personal_en_2526 as personal_en  # noqa: E402
+from cargar_2526 import url_bd  # noqa: E402
+from cargar_curso import con_comun, corto, definiciones  # noqa: E402
+from cuestionarios_2526 import TEXTOS_EQUIVALENTES  # noqa: E402
+from encuesta_facil import _leer_filas, normalizar_texto  # noqa: E402
+
+NS_NC = {"NS/NC", "N/A"}
+DOCENTE = re.compile(r"¿Es personal docente|Are you a teacher", re.I)
+ANTIGUEDAD = re.compile(r"primer año trabajando|first year at School", re.I)
+RECOMENDACION = re.compile(r"recomendar|recommend", re.I)
+MATRIZ = re.compile(r"pertenencia a los diferentes Dpto|^Please fulfill the columns according to the Departments", re.I)
+# Satisfacción general de alumnos: una sola columna «Respuesta» con el número; en la base, con el texto de 2025/26.
+SATISFACCION = [(re.compile(r"satisfacción general con el Colegio", re.I), "Grado de satisfacción general con el Colegio"),
+                (re.compile(r"cuánto te gusta el Colegio", re.I), "Cuánto te gusta el Colegio")]
+DEPARTAMENTO = re.compile(r"^(?P<texto>.+?)\s+-\s+Dpto\.\s*(?P<dep>.+)$")
+# Escalas de etiquetas, para los bloques que solo traen la etiqueta. Primero valen las parejas valor y etiqueta del
+# propio fichero; estas, solo para las etiquetas que el fichero no empareja nunca.
+FRECUENCIA = {"Nada": 1, "Muy poco": 2, "Poco": 3, "Bastante": 4, "Mucho": 5, "Total": 6}
+ACUERDO = {"Completamente en desacuerdo": 1, "Muy en desacuerdo": 2, "En desacuerdo": 3, "De acuerdo": 4,
+           "Muy de acuerdo": 5, "Completamente de acuerdo": 6}
+INVALIDAS = {"Opción"}   # etiqueta defectuosa de la exportación: no es una respuesta
+
+
+def clave(texto: str) -> str:
+    return normalizar_texto(texto).lower()
+
+
+def etiquetas_del_fichero(datos, sub, preg, inicio) -> dict:
+    pares = defaultdict(set)
+    for j in range(inicio, len(sub) - 1):
+        if sub[j] == "Valor" and sub[j + 1] and not re.fullmatch(r"Valor\d*", sub[j + 1]) and not preg[j + 1]:
+            for f in datos:
+                v, e = f[j].strip(), f[j + 1].strip()
+                if re.fullmatch(r"\d+", v) and e and e not in NS_NC:
+                    pares[e].add(int(v))
+    dudosas = {e: v for e, v in pares.items() if len(v) > 1}
+    if dudosas:
+        raise SystemExit(f"etiquetas con varios valores en el fichero: {dudosas}")
+    return {**FRECUENCIA, **ACUERDO, **{e: next(iter(v)) for e, v in pares.items()}}
+
+
+def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
+    """{(«dep» o «», texto del ítem): [n, suma, ns_nc, valores]}, con su propio recorrido del fichero.
+
+    Cuenta tres formas: la pareja «Valor» y etiqueta; los bloques de solo etiqueta (todas sus columnas traen solo
+    etiquetas de una escala, nunca otro texto, así que no son de selección); la matriz de reuniones de departamento
+    («texto - Dpto. X», también de solo etiqueta). Y la recomendación, con clave «recomendacion»."""
+    filas = _leer_filas(ruta)
+    i = next((k for k, r in enumerate(filas) if r and r[0].strip() in ("IDCuestionario", "ID")), None)
+    if i is None:
+        raise SystemExit(f"{ruta.name}: sin fila de preguntas")
+    preg = [c.strip() for c in filas[i]]
+    sub = [c.strip() for c in filas[i + 1]]
+    ancho = len(preg)
+    datos = [r + [""] * (ancho - len(r)) for r in filas[i + 2:] if r and r[0].strip()]
+    inicio = 13 if preg[0] == "IDCuestionario" else 5
+    # Cabecera de cada columna (las vacías y «ColumnaNN» siguen en el bloque anterior).
+    cab, inicio_bloque, actual, j0 = [], [], "", 0
+    for j, p in enumerate(preg):
+        if p and not re.fullmatch(r"Columna\d+", p):
+            actual, j0 = p, j
+        cab.append(actual)
+        inicio_bloque.append(j0)
+    trad_txt, trad_dep, solo_en = {}, {}, set()
+    if ingles is not None:
+        trad_txt = {personal_en._clave(k): v for k, v in {**personal_en.TEXTOS, **ingles.get("textos", {})}.items()}
+        trad_dep = {personal_en._clave(k): v
+                    for k, v in {**personal_en.TEXTOS_DEPARTAMENTO, **ingles.get("departamento", {})}.items()}
+        solo_en = (personal_en.SOLO_EN | {personal_en._clave(k) for k in ingles.get("solo_en", [])}) - set(trad_dep)
+    rees = {normalizar_texto(k): v for k, v in textos.items()}
+
+    def texto_final(t: str) -> str:
+        t = normalizar_texto(t)
+        if ingles is not None:
+            t = normalizar_texto(trad_txt.get(personal_en._clave(t), t))
+        t = normalizar_texto(rees.get(t, t))
+        return normalizar_texto(TEXTOS_EQUIVALENTES.get(t, t))
+
+    etiquetas = etiquetas_del_fichero(datos, sub, preg, inicio)
+    es_par = [False] * ancho      # columna de etiqueta de una pareja «Valor»
+    for j in range(inicio, ancho - 1):
+        if sub[j] == "Valor" and sub[j + 1] and not re.fullmatch(r"Valor\d*", sub[j + 1]) and not preg[j + 1]:
+            es_par[j + 1] = True
+    # Bloques de solo etiqueta: columnas con texto (ni «Valor» ni «Respuesta») y valores que son todos etiquetas.
+    candidatas = defaultdict(list)
+    for j in range(inicio, ancho):
+        if sub[j] and not es_par[j] and not re.fullmatch(r"(Valor|Respuesta)( abierta)?\d*", sub[j]):
+            candidatas[inicio_bloque[j]].append(j)
+    solo_etiqueta = set()
+    for b, cols in candidatas.items():
+        vals = {f[j].strip() for j in cols for f in datos if f[j].strip()}
+        if vals and vals <= set(etiquetas) | NS_NC | INVALIDAS and vals - NS_NC - INVALIDAS:
+            solo_etiqueta |= set(cols)
+
+    cols_doc = [j for j in range(ancho) if preg[j] and DOCENTE.search(preg[j])]
+    cols_ant = [j for j in range(ancho) if preg[j] and ANTIGUEDAD.search(preg[j])]
+    suma = defaultdict(lambda: [0, 0, 0, set()])
+    no_recontable = defaultdict(int)
+    excluidas = 0
+
+    def anotar(k, valor, ns):
+        if ns:
+            suma[k][2] += 1
+        else:
+            suma[k][0] += 1
+            suma[k][1] += valor
+            suma[k][3].add(valor)
+
+    for f in datos:
+        if colectivo == "personal" and not (any(f[j].strip() for j in cols_doc) and any(f[j].strip() for j in cols_ant)):
+            excluidas += 1
+            continue
+        for j in range(inicio, ancho):
+            v = f[j].strip()
+            if es_par[j] or not v:
+                continue
+            if j + 1 < ancho and es_par[j + 1]:
+                e = f[j + 1].strip()
+                if e in NS_NC:
+                    anotar(("", texto_final(sub[j + 1])), 0, True)
+                elif re.fullmatch(r"\d+", v):
+                    anotar(("", texto_final(sub[j + 1])), int(v), False)
+            elif j in solo_etiqueta:
+                if v in INVALIDAS:
+                    no_recontable[f"etiqueta inválida {v!r}"] += 1
+                    continue
+                k = ("", texto_final(sub[j]))
+                if MATRIZ.search(cab[j]):
+                    if ingles is None:
+                        m = DEPARTAMENTO.match(normalizar_texto(sub[j]))
+                        k = ("dep", texto_final(m.group("texto")) if m else sub[j])
+                    else:
+                        m = re.match(r"^(?P<texto>.+?)\s+-\s+(?P<dep>.+)$", normalizar_texto(sub[j]))
+                        t = personal_en._clave(m.group("texto")) if m else sub[j]
+                        if t in solo_en:
+                            no_recontable["afirmación solo en inglés (descartada, §5.11)"] += 1
+                            continue
+                        k = ("dep", normalizar_texto(trad_dep.get(t, sub[j])))
+                anotar(k, etiquetas.get(v, 0), v in NS_NC)
+            elif re.fullmatch(r"Valor\d*", sub[j]):
+                no_recontable[cab[j][:70]] += 1
+        for j in range(ancho):
+            if not (preg[j] and sub[j].startswith("Respuesta") and re.fullmatch(r"\d+", f[j].strip())):
+                continue
+            if RECOMENDACION.search(preg[j]):
+                anotar("recomendacion", int(f[j].strip()), False)
+            for patron, texto in SATISFACCION:
+                if patron.search(preg[j]):
+                    anotar(("", texto), int(f[j].strip()), False)
+    return suma, no_recontable, excluidas
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--curso", required=True)
+    ap.add_argument("--fuentes", type=Path, required=True)
+    ap.add_argument("--correspondencias", type=Path, required=True)
+    ap.add_argument("--remoto", action="store_true")
+    args = ap.parse_args()
+    conf = con_comun(json.loads(args.correspondencias.read_text()))
+
+    fichero = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, set()]))
+    no_recontable, excluidas = defaultdict(int), 0
+    for d in definiciones(args.curso, conf):
+        ruta = args.fuentes / d.fichero
+        if not ruta.exists():
+            continue
+        s, nr, ex = recontar(ruta, d.colectivo, conf.get("textos", {}).get(d.colectivo, {}),
+                             conf.get("ingles", {}) if d.idioma == "en" else None)
+        excluidas += ex
+        for k, v in nr.items():
+            no_recontable[f"{Path(d.fichero).name}: {k}"] += v
+        for k, (n, sm, ns, vals) in s.items():
+            t = fichero[d.codigo][k if k == "recomendacion" else (k[0], clave(k[1]))]
+            t[0] += n
+            t[1] += sm
+            t[2] += ns
+            t[3] |= vals
+
+    import psycopg
+    with psycopg.connect(url_bd(args.remoto)) as conn:
+        filas = conn.execute(
+            """select c.codigo, p.id, pc.por_departamento, p.tipo::text, p.escala_min, p.escala_max,
+                      count(*) filter (where not i.ns_nc), coalesce(sum(i.valor) filter (where not i.ns_nc), 0),
+                      count(*) filter (where i.ns_nc)
+               from privado.respuesta_item i
+               join privado.respuesta r on r.id = i.respuesta_id
+               join public.cuestionario c on c.id = r.cuestionario_id
+               join public.curso cu on cu.id = c.curso_id
+               join public.pregunta p on p.id = i.pregunta_id
+               join public.pregunta_cuestionario pc on pc.cuestionario_id = c.id and pc.pregunta_id = p.id
+               where cu.nombre = %s
+               group by 1, 2, 3, 4, 5, 6""", (args.curso,)).fetchall()
+        # Todos los textos de cada pregunta (el actual y los de sus versiones): el del fichero puede ser cualquiera.
+        textos = defaultdict(set)
+        for pid, t in conn.execute(
+                """select p.id, p.texto_es from public.pregunta p
+                   union select v.pregunta_id, v.texto_es from public.pregunta_version v""").fetchall():
+            textos[pid].add(clave(t))
+    base = defaultdict(dict)          # cuestionario -> pregunta -> [n, suma, ns_nc]
+    escalas, alias, tipo_de = {}, defaultdict(lambda: defaultdict(set)), {}
+    for cod, pid, por_dep, tipo, mn, mx, n, sm, ns in filas:
+        base[cod][pid] = [n, sm, ns]
+        escalas[pid], tipo_de[pid] = (mn, mx), tipo
+        if tipo == "recomendacion":
+            alias[cod]["recomendacion"].add(pid)
+        else:
+            for t in textos[pid]:
+                alias[cod][("dep" if por_dep else "", t)].add(pid)
+
+    comprobadas, diferencias, solo_fichero, vistas = 0, [], [], defaultdict(set)
+    for cod, items in fichero.items():
+        # Varios textos del fichero pueden ser la misma pregunta (redacciones de un mismo año unidas por
+        # correspondencia): se suman antes de comparar.
+        grupos = defaultdict(lambda: [0, 0, 0, set(), []])
+        for k, (n, sm, ns, vals) in items.items():
+            pids = alias[cod].get(k)
+            if not pids:
+                if n or ns:
+                    solo_fichero.append(f"{cod} · {(k if k == 'recomendacion' else k[1])[:90]} ({n} valoraciones)")
+                continue
+            g = grupos[frozenset(pids)]
+            g[0] += n; g[1] += sm; g[2] += ns; g[3] |= vals
+            g[4].append(k if k == "recomendacion" else ("[matriz] " if k[0] else "") + k[1])
+        for pids, (n, sm, ns, vals, nombres) in grupos.items():
+            vistas[cod] |= pids
+            b = [sum(base[cod][p][x] for p in pids) for x in range(3)]
+            nombre = " + ".join(sorted(nombres))[:110] + (f" ({len(pids)} preguntas con ese texto)" if len(pids) > 1 else "")
+            comprobadas += 1
+            fuera = sorted({x for p in pids for x in vals if escalas[p][0] is not None
+                            and not escalas[p][0] <= x <= escalas[p][1]})
+            if fuera:
+                # Valores sueltos fuera de la escala: la carga los ignora; se comparan sin ellos solo en n.
+                diferencias.append(f"{cod} · {nombre}: valores fuera de la escala {fuera}; fichero n {n}, base n {b[0]}")
+                continue
+            if [n, sm, ns] != b:
+                diferencias.append(f"{cod} · {nombre}: fichero (n {n}, suma {sm}, NS/NC {ns}) · base (n {b[0]}, suma {b[1]}, NS/NC {b[2]})")
+    solo_base = [f"{cod} · {tipo_de[p]} · {min(textos[p])[:90]}" for cod, items in base.items() for p in items
+                 if p not in vistas[cod]]
+
+    l = [f"# Verificación del curso {args.curso}", "", f"Generado el {datetime.now():%d/%m/%Y %H:%M}. Solo cifras. No subir a git.", "",
+         f"- Preguntas comprobadas (cuestionario y texto): {comprobadas}",
+         f"- Respuestas de personal excluidas por no indicar su segmento: {excluidas}",
+         f"- **Diferencias: {len(diferencias)}**", ""]
+    l += [f"- {x}" for x in diferencias]
+    l += ["", f"## En el fichero y no en la base ({len(solo_fichero)}): descartes de la carga, revisar que sean los acordados", ""]
+    l += [f"- {x}" for x in sorted(solo_fichero)]
+    l += ["", f"## En la base y no recontadas desde el fichero ({len(solo_base)}): columnas sin pareja «Valor» y etiqueta "
+          "(selección, bloques de solo etiqueta, matriz de departamentos, zonas mal formadas)", ""]
+    l += [f"- {x}" for x in sorted(solo_base)]
+    l += ["", f"## Zonas mal formadas, con valores sin pareja ({len(no_recontable)})", ""]
+    l += [f"- {k}: {v} valores" for k, v in sorted(no_recontable.items())]
+    carpeta = RAIZ / "datos_locales" / "informes"
+    nombre = f"verificacion_{corto(args.curso)}.md"
+    (carpeta / nombre).write_text("\n".join(l) + "\n")
+    print(f"{args.curso}: {comprobadas} preguntas comprobadas, {len(diferencias)} diferencias, {len(solo_fichero)} solo en el "
+          f"fichero, {len(solo_base)} solo en la base. Informe: datos_locales/informes/{nombre}")
+    if diferencias:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

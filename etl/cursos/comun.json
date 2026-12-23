@@ -7,7 +7,7 @@
         "motivo": "bloque sin textos en la exportación (zona mal formada)"
       },
       {
-        "patron": "^¿Cursas |Plan Integrado de Música|idioma (que )?cursas|otro idioma has cursado|asignaturas? que hayas cursado|asignaturas has cursado|materias que has cursado|^¿En qué programa estás",
+        "patron": "^¿Cursas |^¿Estás en el Plan Integrado de Música|idioma (que )?cursas|otro idioma has cursado|asignaturas? que hayas cursado|asignaturas has cursado|materias que has cursado|^¿En qué programa estás",
         "accion": "descartar",
         "motivo": "optativas y programas cursados (acota a la persona)"
       }
