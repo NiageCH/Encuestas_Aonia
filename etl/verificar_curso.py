@@ -20,7 +20,7 @@ import argparse
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -47,6 +47,7 @@ DEPARTAMENTO = re.compile(r"^(?P<texto>.+?)\s+-\s+Dpto\.\s*(?P<dep>.+)$")
 FRECUENCIA = {"Nada": 1, "Muy poco": 2, "Poco": 3, "Bastante": 4, "Mucho": 5, "Total": 6}
 ACUERDO = {"Completamente en desacuerdo": 1, "Muy en desacuerdo": 2, "En desacuerdo": 3, "De acuerdo": 4,
            "Muy de acuerdo": 5, "Completamente de acuerdo": 6}
+FRECUENCIA_EN = {"Nothing": 1, "Very little": 2, "Little": 3, "Some": 4, "Quite": 5, "Fully": 6}
 INVALIDAS = {"Opción"}   # etiqueta defectuosa de la exportación: no es una respuesta
 
 
@@ -65,7 +66,7 @@ def etiquetas_del_fichero(datos, sub, preg, inicio) -> dict:
     dudosas = {e: v for e, v in pares.items() if len(v) > 1}
     if dudosas:
         raise SystemExit(f"etiquetas con varios valores en el fichero: {dudosas}")
-    return {**FRECUENCIA, **ACUERDO, **{e: next(iter(v)) for e, v in pares.items()}}
+    return {**FRECUENCIA, **ACUERDO, **FRECUENCIA_EN, **{e: next(iter(v)) for e, v in pares.items()}}
 
 
 def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
@@ -123,7 +124,7 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
 
     cols_doc = [j for j in range(ancho) if preg[j] and DOCENTE.search(preg[j])]
     cols_ant = [j for j in range(ancho) if preg[j] and ANTIGUEDAD.search(preg[j])]
-    suma = defaultdict(lambda: [0, 0, 0, set()])
+    suma = defaultdict(lambda: [0, 0, 0, Counter()])
     no_recontable = defaultdict(int)
     excluidas = 0
 
@@ -189,7 +190,7 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
             else:
                 suma[k][0] += 1
                 suma[k][1] += valor
-                suma[k][3].add(valor)
+                suma[k][3][valor] += 1
     if sin_valoraciones:
         no_recontable["respuestas con solo NS/NC (no se guardan)"] += sin_valoraciones
     return suma, no_recontable, excluidas
@@ -206,7 +207,7 @@ def main() -> None:
     args = ap.parse_args()
     conf = con_comun(json.loads(args.correspondencias.read_text()))
 
-    fichero = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, set()]))
+    fichero = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, Counter()]))
     no_recontable, excluidas = defaultdict(int), 0
     for d in definiciones(args.curso, conf):
         ruta = args.fuentes / d.fichero
@@ -222,7 +223,7 @@ def main() -> None:
             t[0] += n
             t[1] += sm
             t[2] += ns
-            t[3] |= vals
+            t[3].update(vals)
 
     import psycopg
     with psycopg.connect(url_bd(args.remoto)) as conn:
@@ -259,7 +260,7 @@ def main() -> None:
     for cod, items in fichero.items():
         # Varios textos del fichero pueden ser la misma pregunta (redacciones de un mismo año unidas por
         # correspondencia): se suman antes de comparar.
-        grupos = defaultdict(lambda: [0, 0, 0, set(), []])
+        grupos = defaultdict(lambda: [0, 0, 0, Counter(), []])
         for k, (n, sm, ns, vals) in items.items():
             pids = alias[cod].get(k)
             if not pids:
@@ -267,19 +268,20 @@ def main() -> None:
                     solo_fichero.append(f"{cod} · {(k if k == 'recomendacion' else k[1])[:90]} ({n} valoraciones)")
                 continue
             g = grupos[frozenset(pids)]
-            g[0] += n; g[1] += sm; g[2] += ns; g[3] |= vals
+            g[0] += n; g[1] += sm; g[2] += ns; g[3].update(vals)
             g[4].append(k if k == "recomendacion" else ("[matriz] " if k[0] else "") + k[1])
         for pids, (n, sm, ns, vals, nombres) in grupos.items():
             vistas[cod] |= pids
             b = [sum(base[cod][p][x] for p in pids) for x in range(3)]
             nombre = " + ".join(sorted(nombres))[:110] + (f" ({len(pids)} preguntas con ese texto)" if len(pids) > 1 else "")
             comprobadas += 1
-            fuera = sorted({x for p in pids for x in vals if escalas[p][0] is not None
-                            and not escalas[p][0] <= x <= escalas[p][1]})
+            fuera = {x: c for x, c in vals.items() if any(escalas[p][0] is not None
+                                                          and not escalas[p][0] <= x <= escalas[p][1] for p in pids)}
             if fuera:
-                # Valores sueltos fuera de la escala: la carga los ignora; se comparan sin ellos solo en n.
-                diferencias.append(f"{cod} · {nombre}: valores fuera de la escala {fuera}; fichero n {n}, base n {b[0]}")
-                continue
+                # Valores sueltos fuera de la escala: la carga los ignora (acordado); se comparan sin ellos.
+                n -= sum(fuera.values())
+                sm -= sum(x * c for x, c in fuera.items())
+                no_recontable[f"{cod} · {nombre[:60]}: valores fuera de la escala, ignorados ({sorted(fuera)})"] += sum(fuera.values())
             if [n, sm, ns] != b:
                 diferencias.append(f"{cod} · {nombre}: fichero (n {n}, suma {sm}, NS/NC {ns}) · base (n {b[0]}, suma {b[1]}, NS/NC {b[2]})")
     solo_base = [f"{cod} · {tipo_de[p]} · {min(textos[p])[:90]}" for cod, items in base.items() for p in items

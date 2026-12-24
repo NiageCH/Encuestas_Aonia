@@ -30,7 +30,10 @@ ESCALA_FRECUENCIA = {"Nada": 1, "Muy poco": 2, "Poco": 3, "Bastante": 4, "Mucho"
 # mismos valores que se leen de los ficheros que sí la traen.
 ESCALA_ACUERDO = {"Completamente en desacuerdo": 1, "Muy en desacuerdo": 2, "En desacuerdo": 3, "De acuerdo": 4,
                   "Muy de acuerdo": 5, "Completamente de acuerdo": 6}
-ETIQUETAS_RESPALDO = {**ESCALA_FRECUENCIA, **ESCALA_ACUERDO}
+# La de frecuencia en los cuestionarios de personal en inglés de cursos anteriores: los ficheros emparejan Little 3,
+# Some 4, Quite 5 y Fully 6, como Poco, Bastante, Mucho y Total; «Nothing» y «Very little» no salen nunca con su número: 1 y 2, como Nada y Muy poco.
+ESCALA_FRECUENCIA_EN = {"Nothing": 1, "Very little": 2, "Little": 3, "Some": 4, "Quite": 5, "Fully": 6}
+ETIQUETAS_RESPALDO = {**ESCALA_FRECUENCIA, **ESCALA_ACUERDO, **ESCALA_FRECUENCIA_EN}
 NS_NC = "NS/NC"
 # Etiqueta defectuosa de la exportación (columna "Artes Escénicas" de la matriz de
 # reuniones de departamento): no es una respuesta y no se carga.
@@ -541,8 +544,10 @@ class Conversor:
         v = self.t.valor(fila, col.col)
         if not v:
             return
-        # Sin columna de etiqueta (zonas mal formadas de exportaciones antiguas): NS/NC es el 7, como en Encuesta Fácil.
-        etiqueta = self.t.valor(fila, col.col_etiqueta) if col.col_etiqueta is not None else ("NS/NC" if v == "7" else "")
+        # Sin columna de etiqueta (zonas mal formadas de exportaciones antiguas, bloques «From 1 to 6» del inglés con
+        # el número en la celda): NS/NC es el 7, como en Encuesta Fácil, o la propia celda dice NS/NC o N/A.
+        etiqueta = (self.t.valor(fila, col.col_etiqueta) if col.col_etiqueta is not None
+                    else ("NS/NC" if v in ("7", NS_NC, personal_en.NS_NC_EN) else ""))
         if etiqueta == NS_NC:
             r.items.append(Item(codigo, None, True, asignatura=asignatura))
         else:
@@ -560,7 +565,7 @@ class Conversor:
         if etiqueta in ETIQUETAS_INVALIDAS:
             self.c.avisos[f"etiqueta inválida {etiqueta!r} en {bloque} (no se carga)"] += 1
             return
-        if etiqueta == NS_NC:
+        if etiqueta in (NS_NC, personal_en.NS_NC_EN):   # «N/A»: bloques del inglés de cursos anteriores sin traducir la etiqueta
             r.items.append(Item(codigo, None, True, departamento=departamento))
             return
         valor = self.etiquetas.get(etiqueta, ETIQUETAS_RESPALDO.get(etiqueta))

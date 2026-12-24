@@ -109,5 +109,49 @@
       "Spanish Language Dpt.": "Dpto. Lengua y Literatura Españolas y Clásicas",
       "Foreign Language and Scenic Arts Dpt.": "Dpto. Lenguas Extranjeras, Música y Dramatización"
     }
+  },
+  "reglas": {
+    "familias": [
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^La formación (recibida responde|teórica recibida es alta)",
+        "accion": "bloque",
+        "codigo": "ensenanza",
+        "nombre": "Enseñanza y modelo educativo",
+        "entra": true
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^Conozco los valores éticos",
+        "accion": "bloque",
+        "codigo": "convivencia",
+        "nombre": "Convivencia, valores y actividades",
+        "entra": true
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^Accedo al Campus Virtual",
+        "accion": "bloque",
+        "codigo": "comunicacion",
+        "nombre": "Comunicación y plataformas",
+        "entra": true
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "conciliar",
+        "accion": "bloque",
+        "codigo": "conciliacion",
+        "nombre": "Conciliación familiar",
+        "entra": false
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^Personalmente, recomendaría el (Centro|Colegio) a familiares",
+        "accion": "bloque",
+        "codigo": "general",
+        "nombre": "Valoración general del centro",
+        "entra": true
+      }
+    ]
   }
 }
