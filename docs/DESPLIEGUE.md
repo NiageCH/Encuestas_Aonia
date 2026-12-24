@@ -480,24 +480,51 @@ En la nube solo entra recargando 2025/26 entero (`cargar_2526.py` borra el curso
 
 Las asignaciones y cargos se vuelven a cargar desde `datos_locales/`; si en la nube se cambió alguno desde la pantalla después de la última carga, se exporta antes y se compara.
 
-### 17.8 Carga del histórico (después, con el informe aprobado)
+### 17.8 Carga del histórico en la nube (preparada; espera al encargo firmado y al plazo de conservación)
 
-**Alcance decidido por Rodrigo el 23/12/2026:**
+**Decisión de Rodrigo del 24/12/2026:** el histórico no se sube hasta que el Colegio firme el encargo de tratamiento y fije
+el plazo de conservación de las respuestas (`docs/PROTECCION_DATOS_DPD.md` §3).
+
+**Alcance decidido el 23/12/2026:**
 - de 2018/19 a 2023/24;
 - sin respuestas abiertas, sexo ni nombres escritos a mano;
 - en el plan gratuito.
 
-Unos 150 a 200 MB, que caben en los 500 MB del plan Free; el tamaño se mide antes y después. Se carga cuando Rodrigo apruebe el informe recalculado (`datos_locales/informes/historico/INFORME_HISTORICO.md`).
+**Hecho en local el 23/12/2026:** los seis cursos cargados y verificados con 0 diferencias, y la batería completa en verde
+con el histórico cargado (`docs/FASE3_HISTORICO.md`; cifras en `datos_locales/informes/historico/INFORME_HISTORICO.md` §8).
 
-**Orden:**
-1. En local, por curso: `cargar_curso.py --ensayo` hasta 0 sin casar, y la carga. Recuentos iguales a los del informe por encuesta y curso.
-2. Evolución revisada con Dirección y con una coordinación en local.
-3. Batería completa en local (los tests, verificación y validación de 2025/26 no cambian).
-4. En la nube, con el visto bueno:
-   - copia cifrada como en el paso 5;
-   - tamaño de la base;
-   - `cargar_curso.py --remoto`, curso a curso;
-   - recuento de cada curso contra el local;
-   - `verificar_informes_2526.py --remoto` y `validar_2526.py --remoto`, sin cambios en 2025/26;
-   - tamaño de la base después.
-5. **El borrado por plazos sigue sin programar** hasta que el delegado confirme el plazo. Con el plazo por defecto (5), los cursos de 2018/19 a 2021/22 se borrarían al mes de programarlo.
+**Condiciones, las tres:**
+1. Encargo firmado.
+2. Plazo de las respuestas fijado por escrito. Con 5 cursos, 2018/19 a 2021/22 ya han vencido, y subirlos no tendría sentido.
+3. Visto bueno de Rodrigo para esta subida.
+
+**Pasos (cada uno con su resultado esperado; si no se cumple, se para):**
+1. **Plazo en la plataforma:** Accesos › Avisos › Plazos de conservación, con el valor firmado. Antes de seguir:
+   ```sql
+   select curso, vencido from privado.cursos_con_respuestas();   -- ningún curso del histórico vencido
+   select count(*) from cron.job;                                -- 0: el borrado sigue sin programar
+   ```
+2. **Copia cifrada de la nube** como en el paso 5 (`copia_nube.py`, comprobada y cifrada en `datos_locales/copias/`).
+3. **Tamaño de la base antes:** `select pg_size_pretty(pg_database_size(current_database()));`. Se esperan entre 150 y
+   200 MB más, dentro de los 500 MB del plan Free.
+4. **Carga, del curso más reciente al más antiguo** (algunas correspondencias apuntan a preguntas que crea un curso posterior).
+   Cada carga es una transacción: si se corta, no queda nada a medias.
+   ```sh
+   F=datos_locales/fuentes/historico
+   for c in 2324:2023/24 2223:2022/23 2122:2021/22 2021:2020/21 1920:2019/20 1819:2018/19; do
+     .venv/bin/python etl/cargar_curso.py --curso ${c#*:} --fuentes $F --correspondencias etl/cursos/${c%%:*}.json --nuevas --remoto || break
+     .venv/bin/python etl/verificar_curso.py --curso ${c#*:} --fuentes $F --correspondencias etl/cursos/${c%%:*}.json --remoto || break
+   done
+   ```
+   - Cada carga da las mismas preguntas iguales, por correspondencia y sin casar que en local (`carga_AAAA.md`).
+   - Cada verificación da 0 diferencias, 0 solo en el fichero y 0 solo en la base.
+5. **2025/26 sin cambios:** `verificar_informes_2526.py --remoto --intentos 10` con 0 diferencias y
+   `validar_2526.py --remoto --intentos 10` con salida 0.
+6. **Tests en la nube** (`npx supabase test db --linked`): pasan con el histórico cargado (los tests 13 y 43 ya no
+   dependen de los datos).
+7. **Tamaño de la base después**, y Evolución revisada en la web con Dirección y con una coordinación.
+
+**Si algo sale mal:** una carga cortada no deja nada. Un curso cargado con diferencias se vuelve a cargar, porque la carga
+es repetible y borra antes solo los cuestionarios de la ETL de ese curso. Si hay que quitarlo todo, se restaura la copia del
+paso 2.
+

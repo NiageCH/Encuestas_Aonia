@@ -252,6 +252,29 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None, por_
 
 
 
+def _leer_base(conn, curso: str):
+    """Agregados de la base por cuestionario y pregunta, y todos los textos de cada pregunta (actual y versiones)."""
+    filas = conn.execute(
+        """select c.codigo, p.id, pc.por_departamento, p.tipo::text, p.escala_min, p.escala_max,
+                  count(*) filter (where not i.ns_nc), coalesce(sum(i.valor) filter (where not i.ns_nc), 0),
+                  count(*) filter (where i.ns_nc)
+           from privado.respuesta_item i
+           join privado.respuesta r on r.id = i.respuesta_id
+           join public.cuestionario c on c.id = r.cuestionario_id
+           join public.curso cu on cu.id = c.curso_id
+           join public.pregunta p on p.id = i.pregunta_id
+           join public.pregunta_cuestionario pc on pc.cuestionario_id = c.id and pc.pregunta_id = p.id
+           where cu.nombre = %s
+           group by 1, 2, 3, 4, 5, 6""", (curso,)).fetchall()
+    # Todos los textos de cada pregunta (el actual y los de sus versiones): el del fichero puede ser cualquiera.
+    textos = defaultdict(set)
+    for pid, t in conn.execute(
+            """select p.id, p.texto_es from public.pregunta p
+               union select v.pregunta_id, v.texto_es from public.pregunta_version v""").fetchall():
+        textos[pid].add(clave(t))
+    return filas, textos
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--curso", required=True)
@@ -280,26 +303,13 @@ def main() -> None:
             t[2] += ns
             t[3].update(vals)
 
-    import psycopg
-    with psycopg.connect(url_bd(args.remoto)) as conn:
-        filas = conn.execute(
-            """select c.codigo, p.id, pc.por_departamento, p.tipo::text, p.escala_min, p.escala_max,
-                      count(*) filter (where not i.ns_nc), coalesce(sum(i.valor) filter (where not i.ns_nc), 0),
-                      count(*) filter (where i.ns_nc)
-               from privado.respuesta_item i
-               join privado.respuesta r on r.id = i.respuesta_id
-               join public.cuestionario c on c.id = r.cuestionario_id
-               join public.curso cu on cu.id = c.curso_id
-               join public.pregunta p on p.id = i.pregunta_id
-               join public.pregunta_cuestionario pc on pc.cuestionario_id = c.id and pc.pregunta_id = p.id
-               where cu.nombre = %s
-               group by 1, 2, 3, 4, 5, 6""", (args.curso,)).fetchall()
-        # Todos los textos de cada pregunta (el actual y los de sus versiones): el del fichero puede ser cualquiera.
-        textos = defaultdict(set)
-        for pid, t in conn.execute(
-                """select p.id, p.texto_es from public.pregunta p
-                   union select v.pregunta_id, v.texto_es from public.pregunta_version v""").fetchall():
-            textos[pid].add(clave(t))
+    from conexion_vigilada import conectar, reintentar
+
+    def leer_base(_intento):
+        # Conexión vigilada (la nube puede atascarse sin dar error): si se corta, se repite la lectura entera.
+        with conectar(url_bd(args.remoto), limite=300) as conn:
+            return _leer_base(conn, args.curso)
+    filas, textos = reintentar(leer_base, que="la lectura de la base")
     base = defaultdict(dict)          # cuestionario -> pregunta -> [n, suma, ns_nc]
     escalas, alias, tipo_de = {}, defaultdict(lambda: defaultdict(set)), {}
     for cod, pid, por_dep, tipo, mn, mx, n, sm, ns in filas:

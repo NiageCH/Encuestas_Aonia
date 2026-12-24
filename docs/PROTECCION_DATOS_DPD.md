@@ -90,6 +90,13 @@ Con 5, cuatro de los seis cursos anteriores, la mayor parte de sus respuestas, s
 3. **Cuentas de usuario:** se desactivan cuando alguien deja el Colegio, pero no se borran solas. ¿Plazo para borrar las desactivadas?
 4. **Cursos anteriores (2018/19 a 2023/24):** ¿se pueden cargar para la evolución con el plazo aprobado? Con 10 caben todos; con 5 se borrarían casi todos al mes.
 
+**Lo que los cursos anteriores no traen completo** (para saber qué cubre la serie): Niage los ha preparado y comprobado en sus
+equipos, y no se suben a la plataforma hasta que se firme el encargo y se fije el plazo.
+- **Familias de 2018/19:** quedan fuera 11 de los 26 ítems principales. El fichero de ese año no conserva su texto y no se
+  puede saber con seguridad cómo estaban redactados; los otros 15, entre ellos la recomendación, y los servicios sí entran.
+- **Personal de 2022/23:** falta la encuesta. Los ficheros que lo parecían son copias de los de 2021/22, y ese curso queda
+  sin datos de personal salvo que el Colegio la encuentre.
+
 ## 4. Textos de difusión
 
 Los usa administración para invitar a responder: el botón «Copiar texto» de cada enlace los copia con el enlace de la encuesta ya puesto. Cada encuesta puede tener el suyo (en español y en inglés); si se deja vacío, se usa el de abajo. La plataforma no envía estas invitaciones: las envía el Colegio por sus canales.
