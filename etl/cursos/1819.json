@@ -56,7 +56,7 @@
       "nivel_grupo": "Y12"
     },
     {
-      "fichero": "Histórico Clientes/Familias_18_19.xlsx",
+      "fichero": "Histórico Clientes/derivados/Familias_18_19_tabla.csv",
       "codigo": "FAM"
     },
     {
@@ -79,6 +79,127 @@
       "Maths Dpt.": "Dpto. Matemáticas",
       "Spanish Language Dpt.": "Dpto. Lengua y Literatura Españolas y Clásicas",
       "Foreign Language and Scenic Arts Dpt.": "Dpto. Lenguas Extranjeras, Música y Dramatización"
+    },
+    "textos": {
+      "The Responsible promotes teamwork.": "El Responsable fomenta el trabajo en equipo",
+      "The Responsible directs the team efficiently.": "El Responsable dirige el equipo con eficacia",
+      "The Responsible treats well the team members, with kindness and respect.": "El Responsable trata bien a los miembros del equipo, con amabilidad y respeto",
+      "The Responsible directs and supports me with my tasks at School.": "El Responsable me dirige, apoya y ayuda en mi labor en el Colegio",
+      "My work is sufficiently recognized and well considered by the Responsible": "Mi trabajo está suficientemente reconocido y considerado por el Responsable",
+      "There is good vertical communication between Responsible and Tutors.": "Existe buena comunicación de arriba a abajo entre el Responsable y Tutores",
+      "There is good vertical communication between Tutors and Responsible.": "Existe buena comunicación de abajo a arriba entre Tutores y el Responsable",
+      "The variable remuneration means a positive motivation factor.": "La retribución variable supone un factor de motivación positivo",
+      "In my  opinion, the Responsible is treated with kindness and respect by the members of the team": "Mi percepción es que el Responsable es tratado con amabilidad y respeto por los miembros del equipo"
+    }
+  },
+  "reglas": {
+    "personal": [
+      {
+        "patron": "indique los cursos en los que imparte clase",
+        "accion": "descartar",
+        "motivo": "niveles en los que imparte (acota a la persona)"
+      }
+    ],
+    "familias": [
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^Personalmente, recomendaría el (Centro|Colegio) a familiares",
+        "accion": "bloque",
+        "codigo": "general",
+        "nombre": "Valoración general del centro",
+        "entra": true
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "conciliar",
+        "accion": "bloque",
+        "codigo": "conciliacion",
+        "nombre": "Conciliación familiar",
+        "entra": false
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^Accedo al Campus Virtual",
+        "accion": "bloque",
+        "codigo": "comunicacion",
+        "nombre": "Comunicación y plataformas",
+        "entra": true
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^Conozco los valores éticos",
+        "accion": "bloque",
+        "codigo": "convivencia",
+        "nombre": "Convivencia, valores y actividades",
+        "entra": true
+      },
+      {
+        "patron": "^Elija la respuesta",
+        "si_texto": "^La formación (recibida responde|teórica recibida es alta)",
+        "accion": "bloque",
+        "codigo": "ensenanza",
+        "nombre": "Enseñanza y modelo educativo",
+        "entra": true
+      }
+    ]
+  },
+  "preguntas": {
+    "per.equipo_individualizacion.el_responsable_fomenta_el_trabajo_en_equipo": "per.equipo_individualizacion.el_jefe_de_equipo_de_individualizacion_fomenta_el_trabajo_en_equipo",
+    "per.equipo_individualizacion.el_responsable_dirige_el_equipo_con_eficacia": "per.equipo_individualizacion.el_jefe_de_equipo_de_individualizacion_dirige_el_equipo_con_eficacia",
+    "per.equipo_individualizacion.el_responsable_trata_bien_a_los_miembros_del_equipo_con_amabilidad_y_respeto": "per.equipo_individualizacion.el_jefe_de_equipo_de_individualizacion_trata_bien_a_los_miembros_del_equipo_con_amabilidad_y_respeto",
+    "per.equipo_individualizacion.mi_percepcion_es_que_el_responsable_es_tratado_con_amabilidad_y_respeto_por_los_miembros_del_equipo": "per.equipo_individualizacion.mi_percepcion_es_que_el_jefe_de_equipo_de_individualizacion_es_tratado_con_amabilidad_y_respeto_por_los_miembros_del",
+    "per.equipo_individualizacion.el_responsable_me_dirige_apoya_y_ayuda_en_mi_labor_en_el_colegio": "per.equipo_individualizacion.el_jefe_de_equipo_de_individualizacion_me_dirige_apoya_y_ayuda_en_mi_labor_en_el_colegio",
+    "per.equipo_individualizacion.mi_trabajo_esta_suficientemente_reconocido_y_considerado_por_el_responsable": "per.equipo_individualizacion.mi_trabajo_esta_suficientemente_reconocido_y_considerado_por_el_jefe_de_equipo_de_individualizacion",
+    "per.equipo_individualizacion.existe_buena_comunicacion_de_arriba_a_abajo_entre_el_responsable_y_tutores": "per.equipo_individualizacion.existe_buena_comunicacion_de_arriba_a_abajo_entre_el_jefe_de_equipo_de_individualizacion_y_tutores",
+    "per.equipo_individualizacion.existe_buena_comunicacion_de_abajo_a_arriba_entre_tutores_y_el_responsable": "per.equipo_individualizacion.existe_buena_comunicacion_de_abajo_a_arriba_entre_tutores_y_el_jefe_de_equipo_de_individualizacion",
+    "per.equipo_individualizacion.las_actas_de_las_reuniones_se_pasan_a_firma_en_la_semana_siguiente_a_la_reunion": "per.equipo_individualizacion.las_actas_se_pasan_a_firma_en_la_semana_siguiente_a_la_reunion"
+  },
+  "_nota": "Personal: Empleados_2019.xlsx lleva debajo la exportación en inglés, igual a Employees_2019.xlsx; se lee solo la parte en español. «el Responsable» del Equipo de Individuación se casa con «el Jefe de Equipo de Individualización». «Los Tutores participan activamente» queda separada de «participan de forma constructiva». Familias: Familias_18_19.xlsx es una tabla de análisis, pasada a derivados/ con etl/tabla_analisis.py. Familias 2018/19 sin textos de ítem: el orden es seguro (la hoja «Hoja1» del mismo fichero trae las mismas 37 columnas, con nombres cortos y la misma distribución de valores columna a columna); el texto va por posición solo donde 2017/18 y 2019/20 tienen la misma redacción, los servicios por su nombre en «Hoja1», y los 12 ítems cuya redacción de ese año no se puede saber quedan fuera (null).",
+  "textos_por_posicion": {
+    "Familias_18_19_tabla.csv": {
+      "Elija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC. Si considera necesario aclarar algún aspecto o matizar algunas de sus valoraciones, les recordamos que al final de la encuesta hay un apartado en el cual pueden realizarlas:": [
+        null,
+        null,
+        null,
+        "El Centro cumple las expectativas en cuanto a la enseñanza de los idiomas.",
+        "Estoy satisfecho con la metodología didáctica que se usa en el centro.",
+        "Los recursos didácticos usados favorecen el aprendizaje de los alumnos.",
+        "La Biblioteca del Centro es un importante apoyo al aprendizaje de los alumnos",
+        "El Profesorado demuestra una alta competencia profesional en la docencia",
+        null,
+        "Estoy satisfecho con la labor tutorial.",
+        null,
+        "El ambiente del Centro es de respeto y convivencia.",
+        "Estoy satisfecho con la atención a las necesidades individualizadas de mi hijo",
+        null,
+        null,
+        null,
+        "La atención de los Monitores del patio es adecuada",
+        "La atención recibida por parte del equipo de Dirección es adecuada.",
+        "Accedo al Campus Virtual regularmente para realizar el seguimiento de mi hijo",
+        null,
+        null,
+        "El horario escolar me permite conciliar mi jornada laboral con la actividad de mis hijos",
+        "El Centro satisface las expectativas depositadas en él.",
+        "Mi hijo, habitualmente va contento al Centro.",
+        "Personalmente, recomendaría el Centro a familiares y amigos",
+        null
+      ],
+      "Por favor valore de 1 a 6 su grado de satisfacción (1: mínimo, 6 máximo) con el mismo:": [
+        "Servicio de Orientación"
+      ],
+      "Por favor valore de 1 a 6 su grado de satisfacción (1: mínimo, 6 máximo) con los siguientes aspectos del Colegio:": [
+        "Biblioteca",
+        "Comedor",
+        "Canasto",
+        "Transporte",
+        "Administración (ventanilla)",
+        "Papelería",
+        "Secretaría",
+        "Portería",
+        "Limpieza",
+        "Mantenimiento de las instalaciones"
+      ]
     }
   }
 }

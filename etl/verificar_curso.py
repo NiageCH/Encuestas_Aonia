@@ -83,7 +83,15 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None, por_
     preg = [c.strip() for c in filas[i]]
     sub = [c.strip() for c in filas[i + 1]]
     ancho = len(preg)
-    datos = [r + [""] * (ancho - len(r)) for r in filas[i + 2:] if r and r[0].strip()]
+    # Si hay una segunda exportación debajo (personal de 2018/19), solo cuenta la primera: hasta su primera fila con
+    # algo en la primera columna que no sea un identificador numérico.
+    otra = next((k for k in range(i + 2, len(filas)) if filas[k] and filas[k][0].strip() == "IDCuestionario"), len(filas))
+    datos = []
+    for r in filas[i + 2:otra]:
+        if r and r[0].strip():
+            if otra < len(filas) and not re.fullmatch(r"\d+", r[0].strip()):
+                break
+            datos.append(r + [""] * (ancho - len(r)))
     inicio = 13 if preg[0] == "IDCuestionario" else 5
     # Cabecera de cada columna (las vacías y «ColumnaNN» siguen en el bloque anterior).
     cab, inicio_bloque, actual, j0 = [], [], "", 0

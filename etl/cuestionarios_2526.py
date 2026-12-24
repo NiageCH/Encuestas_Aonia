@@ -569,6 +569,9 @@ class Conversor:
             r.items.append(Item(codigo, None, True, departamento=departamento))
             return
         valor = self.etiquetas.get(etiqueta, ETIQUETAS_RESPALDO.get(etiqueta))
+        if etiqueta not in self.etiquetas and etiqueta in ("Nothing", "Very little"):
+            self.c.avisos[f"suposición: «{etiqueta}» = {valor} (el fichero no la empareja nunca con su número; "
+                          "Little 3, Some 4, Quite 5 y Fully 6 sí, como Poco, Bastante, Mucho y Total)"] += 1
         if valor is None and re.fullmatch(r"[1-6]", etiqueta):
             valor = int(etiqueta)   # inglés de cursos anteriores: la celda trae el número de la escala en vez de la etiqueta
         if valor is None:
@@ -606,7 +609,11 @@ def tramo_de_nivel(nivel: str) -> str:
     """Nivel de tutoría → tramo del Equipo de Individuación."""
     if nivel in ("Créche", "Daycare", "EPS", "PS", "PK", "K"):   # Créche y Daycare: solo en el cuestionario en inglés
         return "infantil"
-    n = int(nivel[1:])
+    # Personal de 2018/19: «Escuela Infantil-2 años» o «Kindergarten-2 years», y «1º» a «12º» por Y1 a Y12.
+    if re.match(r"^(Escuela Infantil|Kindergarten)\b", nivel):
+        return "infantil"
+    m = re.fullmatch(r"(\d+)º", nivel)
+    n = int(m.group(1)) if m else int(nivel[1:])
     return "y1_y5" if n <= 5 else "y6_y9" if n <= 9 else "y10_y12"
 
 

@@ -319,7 +319,7 @@ def despues(cur, curso: str, casado: Casado, codigos_cuest: List[str]) -> None:
                     (actual, variante))
 
 
-def informe(curso: str, cuestionarios: List[Cuestionario], faltan: List[str], casado: Casado) -> str:
+def informe(curso: str, cuestionarios: List[Cuestionario], faltan: List[str], casado: Casado, notas: Optional[List[str]] = None) -> str:
     l = [f"# Carga del curso {curso}", "", f"Generado el {datetime.now():%d/%m/%Y %H:%M}. No subir a git.", "",
          "| Cuestionario | Fichero | Filas | Cargadas | Sin datos | Sin segmento |", "|---|---|---|---|---|---|"]
     for c in cuestionarios:
@@ -335,6 +335,14 @@ def informe(curso: str, cuestionarios: List[Cuestionario], faltan: List[str], ca
         l.append(f"- Otro texto: `{c}`")
     for c in casado.nuevas:
         l.append(f"- **Sin casar:** `{c}`")
+    l += ["", "## Descartes y avisos por fichero (columnas o valores que no se cargan, y suposiciones)", ""]
+    for c in cuestionarios:
+        for motivo, n in sorted(c.descartes.items()):
+            l.append(f"- {Path(c.fichero).name} · descarte · {motivo}: {n}")
+        for aviso, n in sorted(c.avisos.items()):
+            l.append(f"- {Path(c.fichero).name} · **aviso** · {aviso}: {n}")
+    if notas:
+        l += ["", "## Notas del curso (etl/cursos)", ""] + [f"- {x}" for x in notas]
     return "\n".join(l) + "\n"
 
 
@@ -365,7 +373,9 @@ def main() -> None:
         carpeta = RAIZ / "datos_locales" / "informes"
         carpeta.mkdir(parents=True, exist_ok=True)
         nombre = f"carga_{corto(args.curso)}.md"
-        (carpeta / nombre).write_text(informe(args.curso, cuestionarios, faltan, casado))
+        crudo = json.loads(args.correspondencias.read_text()) if args.correspondencias else {}
+        notas = [x for x in (crudo.get("_nota"), json.loads(COMUN.read_text()).get("_nota_textos")) if x] + list(crudo.get("_pendiente_de_decidir", []))
+        (carpeta / nombre).write_text(informe(args.curso, cuestionarios, faltan, casado, notas))
         print(f"{args.curso}: {len(cuestionarios)} cuestionarios; preguntas: {len(casado.iguales)} iguales, "
               f"{len(casado.por_correspondencia)} por correspondencia, {len(casado.versiones)} con otro texto, "
               f"{len(casado.escalas)} con otra escala, {len(casado.nuevas)} sin casar. Informe: datos_locales/informes/{nombre}")

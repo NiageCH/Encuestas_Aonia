@@ -99,7 +99,14 @@ def leer(ruta: Path) -> Tabla:
     ancho = max(len(r) for r in filas)
     preguntas = [c.strip() for c in filas[i]] + [""] * (ancho - len(filas[i]))
     subtitulos = [c.strip() for c in filas[i + 1]] + [""] * (ancho - len(filas[i + 1]))
-    datos = [r + [""] * (ancho - len(r)) for r in filas[i + 2:] if any(c.strip() for c in r)]
+    # Personal de 2018/19: debajo de la exportación en español va otra entera (la del inglés, la misma que
+    # Employees_2019.xlsx, con su título y su fila IDCuestionario). Se lee solo la primera: sus respuestas, hasta el
+    # título de la segunda, que no tiene identificador numérico.
+    fin = next((k for k in range(i + 2, len(filas)) if filas[k] and filas[k][0].strip() == "IDCuestionario"), None)
+    if fin is not None:
+        fin = next(k for k in range(i + 2, fin + 1) if not re.fullmatch(r"\d+", (filas[k][0] if filas[k] else "").strip() or "0")
+                   or k == fin)
+    datos = [r + [""] * (ancho - len(r)) for r in filas[i + 2:fin] if any(c.strip() for c in r)]
     # Algunas exportaciones antiguas llevan al pie filas de resumen (recuentos o medias por columna) sin identificador:
     # no son respuestas. Toda respuesta tiene identificador en la primera columna.
     resumen = sum(1 for r in datos if not r[0].strip())
