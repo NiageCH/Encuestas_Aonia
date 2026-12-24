@@ -47,6 +47,8 @@ from conexion_vigilada import conectar  # noqa: E402
 
 ap_args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap_args.add_argument("--remoto", action="store_true", help="comprueba la base de DATABASE_URL (la nube); no escribe nada")
+ap_args.add_argument("--intentos", type=int, default=5,
+                     help="reconexiones por consulta si se corta la conexión (por defecto 5; para la nube de madrugada, 10)")
 ARGS = ap_args.parse_args()
 
 MIN = 5
@@ -95,7 +97,7 @@ class Consultas:
         self.filas = []
 
     def execute(self, sql, params=()):
-        for intento in range(5):
+        for intento in range(ARGS.intentos):
             try:
                 if self.conn is None or self.conn.closed:
                     self.conn = conectar(URL_BD)
@@ -111,12 +113,12 @@ class Consultas:
                 self.conn.rollback()
                 return
             except psycopg.OperationalError as e:
-                print(f"Conexión cortada ({str(e).splitlines()[0][:80]}); reintento {intento + 1} de 5", file=sys.stderr)
+                print(f"Conexión cortada ({str(e).splitlines()[0][:80]}); reintento {intento + 1} de {ARGS.intentos}", file=sys.stderr)
                 try:
                     self.conn.close()
                 except Exception:
                     pass
-                time.sleep(15 * (intento + 1))
+                time.sleep(min(15 * (intento + 1), 120))
         raise SystemExit("La conexión se corta una y otra vez: no se ha podido terminar la comprobación.")
 
     def fetchall(self):

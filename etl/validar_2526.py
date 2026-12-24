@@ -172,6 +172,7 @@ def main() -> None:
     import psycopg
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--remoto", action="store_true", help="valida la base de DATABASE_URL (la nube); no escribe nada")
+    ap.add_argument("--intentos", type=int, default=3, help="pasadas completas si se corta la conexión (por defecto 3)")
     args = ap.parse_args()
 
     ref = json.loads((RAIZ / "datos_locales" / "referencia_agregados_2526.json").read_text())
@@ -459,4 +460,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     # Si se corta la conexión, la pasada entera se repite (conexion_vigilada.py).
-    reintentar(lambda _intento: main(), que="la validación")
+    import argparse
+    previo = argparse.ArgumentParser(add_help=False)
+    previo.add_argument("--intentos", type=int, default=3)
+    reintentar(lambda _intento: main(), intentos=max(1, previo.parse_known_args()[0].intentos), que="la validación")
