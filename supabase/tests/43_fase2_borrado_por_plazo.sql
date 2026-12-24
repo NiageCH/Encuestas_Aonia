@@ -16,8 +16,8 @@ select ok(pg_temp.respuestas() > 0, 'el curso 2000/01 del ejemplo tiene respuest
 select ok((select vencido from privado.cursos_con_respuestas() where curso = '2000/01'), 'y ha pasado el plazo de 5 cursos');
 select is((select se_borra from privado.cursos_con_respuestas() where curso = '2000/01'), '2005-09-01'::date, 'desde el 1 de septiembre del quinto curso');
 
--- Aviso antes de borrar ------------------------------------------------------------------------------------------------------
-select is(privado.borrar_por_plazo() -> 'avisados', '["2000/01"]'::jsonb, 'la primera vez solo avisa');
+-- Aviso antes de borrar (con el histórico cargado, sus cursos vencidos también se avisan: aquí solo se mira 2000/01) ------------------------------------------------------------------------------------------------------
+select ok((select r -> 'avisados' ? '2000/01' and r -> 'borrados' = '[]'::jsonb from (select privado.borrar_por_plazo() r) s), 'la primera vez solo avisa');
 select ok(pg_temp.respuestas() > 0, 'sin borrar nada');
 select is((select detalle ->> 'fecha_borrado' from privado.aviso_admin where clave = 'borrado_proximo:2000/01'), (current_date + 30)::text,
   'el aviso dice cuándo se borrará');
@@ -29,7 +29,7 @@ update privado.aviso_admin set creado = now() - interval '40 days' where clave =
 select is(privado.borrar_por_plazo() -> 'borrados', '[]'::jsonb, 'si se amplía el plazo, no se borra');
 select ok(not exists (select 1 from privado.aviso_admin where clave = 'borrado_proximo:2000/01'), 'y el aviso se quita');
 update privado.ajuste set valor = '5' where clave = 'plazo_respuestas_cursos';
-select is(privado.borrar_por_plazo() -> 'avisados', '["2000/01"]'::jsonb, 'si vuelve a vencer, se avisa de nuevo con 30 días');
+select ok((select r -> 'avisados' ? '2000/01' and r -> 'borrados' = '[]'::jsonb from (select privado.borrar_por_plazo() r) s), 'si vuelve a vencer, se avisa de nuevo con 30 días');
 select ok(pg_temp.respuestas() > 0, 'y sigue sin borrarse');
 
 -- Borrado a los 30 días -----------------------------------------------------------------------------------------------------

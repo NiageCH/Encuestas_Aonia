@@ -15,6 +15,24 @@ Plan de trabajo en `docs/ESPECIFICACION.md` §9.
 | 9. Administración de usuarios y registro | Hecho en local |
 | 10. Despliegue | Entorno de pruebas de Niage. Producción la alojan e integran el Colegio y su equipo técnico (14/12/2026): `docs/TRASPASO.md` |
 
+## Histórico de 2018/19 a 2023/24 cargado en local (rama `integracion`, 23/12/2026)
+
+- **Los seis cursos están cargados en local, cada uno verificado con 0 diferencias** con `etl/verificar_curso.py`, que
+  recuenta desde los ficheros originales. Detalle y criterios en `docs/FASE3_HISTORICO.md`; cifras en
+  `datos_locales/informes/historico/INFORME_HISTORICO.md` §8.
+- **Herramientas nuevas:**
+  - `etl/tabla_analisis.py`: tablas de análisis al formato de exportación.
+  - `etl/verificar_curso.py`.
+  - Informe de carga con descartes, avisos y notas del curso.
+- **Personal de 2021/22 cargado:** los ficheros de 2023 son copias de los de 2022, según el número de encuesta y la fecha
+  de creación.
+- **Falta el personal de 2022/23:** hay que pedirlo al Colegio.
+- **Decisiones de Rodrigo:**
+  - PIM unificado.
+  - «Very little» = 2 y «Nothing» = 1 son una suposición, anotada en cada uso.
+  - Secretaría, Monitores y «he aprendido» siguen separadas hasta que confirme el Colegio.
+- **Pendiente:** la subida a la nube, con su visto bueno.
+
 ## Personal en inglés, plazos y plan aprobado (rama `integracion`, 23/12/2026)
 
 - **Cuestionario de personal en inglés de 2025/26 (`Employee_2526.csv`), cargado en local:**

@@ -45,6 +45,47 @@ y la recomendación de las familias de 0 a 10. Resultado del 17/12 en local:
 - carga: 338 preguntas iguales, 2 por correspondencia, 1 con otro texto (versión 2), 1 con otra escala, 0 sin casar;
 - evolución de 2024/25 a 2025/26 en la pantalla, con el aviso de escala en la recomendación de familias.
 
+## Carga real de 2018/19 a 2023/24 (23/12/2026, en local)
+
+Los seis cursos están cargados en local y verificados con 0 diferencias. Las cifras van en
+`datos_locales/informes/historico/INFORME_HISTORICO.md` §8, fuera de git. La nube espera al visto bueno de Rodrigo.
+
+- **Manifiesto por curso:** `etl/cursos/AAAA.json`, más las reglas comunes de `etl/cursos/comun.json`. Contiene:
+  - qué fichero es qué cuestionario, con su nivel o grupo;
+  - las reglas propias del año;
+  - los textos de ese año que se cambian por los de 2025/26 antes de convertir;
+  - la traducción del inglés de ese año;
+  - las correspondencias;
+  - los textos por posición;
+  - una nota (`_nota`) que sale en el informe de carga.
+- **Orden de carga, del curso más reciente al más antiguo** (2023/24, 2022/23... 2018/19), con `--nuevas`. Algunas
+  correspondencias de un curso apuntan a preguntas que crea un curso posterior. Por ejemplo, las actas del Equipo de
+  Individualización de 2018/19 apuntan a la pregunta que crea 2019/20. En otro orden, la carga se detiene sin escribir
+  nada.
+- **Verificación:** `etl/verificar_curso.py --curso AAAA/BB --fuentes ... --correspondencias etl/cursos/AAAA.json`. Recuenta
+  cada fichero con su propio recorrido, sin el conversor de la carga:
+  - las formas que cuenta: pareja valor y etiqueta, bloques de solo etiqueta, matriz de departamentos en español y en
+    inglés, recomendación, satisfacción general y valoraciones sin texto con su texto por posición;
+  - compara con la base pregunta a pregunta, aceptando todos sus textos y versiones;
+  - descuenta lo que la carga deja fuera por acuerdo y lo lista: valores sueltos fuera de escala, respuestas con solo
+    NS/NC, afirmaciones solo en inglés, ítems de redacción desconocida y columnas repetidas;
+  - termina con error si hay diferencias. Pasarla tras cada carga.
+- **Tablas de análisis** (personal de 2021/22, familias de 2018/19): `etl/tabla_analisis.py` las pasa al formato de
+  exportación en `datos_locales/.../derivados/`.
+  - Quita las filas de totales, de fórmulas y de medias, y las columnas de cálculo.
+  - Los textos de los ítems van por posición, y solo donde se sabe la redacción de ese año: bloques o ítems iguales en
+    los dos cursos vecinos, comprobado el orden con el propio fichero cuando se puede.
+  - Lo demás queda fuera (null en `textos_por_posicion`).
+- **Criterios (decisiones de Rodrigo del 23/12/2026):**
+  - «Very little» = 2 y «Nothing» = 1 en el inglés antiguo del personal son una suposición, anotada en el informe en cada uso.
+  - «Plan integrado de música» se carga como PIM.
+  - Siguen como preguntas distintas hasta que confirme el Colegio: Secretaría y Secretaría Académica; Monitores del
+    patio y Vigilantes Educativos; «He aprendido muchas cosas nuevas» y «He ampliado mis conocimientos».
+  - La autoevaluación IB de 2022/23 se casa por el número de la norma en alumnos; en familias, preguntas propias del curso.
+- **Falta:**
+  - el personal de 2022/23: los ficheros de 2023 son copias de los de 2022, hay que pedirlo al Colegio;
+  - la subida a la nube.
+
 ## Cuando lleguen los ficheros
 
 1. Copiarlos a `datos_locales/historico/AAAA/` (nunca a git).

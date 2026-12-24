@@ -52,5 +52,8 @@ done
 
 echo "== Doble factor de administradores desactivado en local (en la nube sigue siendo obligatorio)"
 docker exec "$CONTENEDOR" psql -U supabase_admin -d postgres -qc "alter database postgres set app.mfa_admin_obligatorio = 'off'"
-docker restart supabase_rest_encuestas-cis-sfp supabase_edge_runtime_encuestas-cis-sfp >/dev/null
+docker restart supabase_rest_encuestas-cis-sfp >/dev/null
+# El de funciones puede no estar, o estar recreándose tras el reset: si no se puede reiniciar, solo se avisa.
+docker restart supabase_edge_runtime_encuestas-cis-sfp >/dev/null 2>&1 \
+  || echo "Aviso: no se ha reiniciado el contenedor de funciones (solo hace falta para probar el envío con functions serve)"
 echo "Listo. Contraseñas en $USUARIOS"

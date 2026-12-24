@@ -14,7 +14,8 @@ select is((select count(*)::int from public.cuestionario c join public.curso cu 
 select ok((select dispositivo_compartido from public.cuestionario where codigo = 'PAI_T')
           and not (select dispositivo_compartido from public.cuestionario where codigo = 'FAM_T'),
           'aparato compartido por defecto en alumnos y no en familias');
-select is((select count(*)::int from public.pregunta_version), (select count(*)::int from public.pregunta),
+select is((select count(*)::int from public.pregunta p
+            where not exists (select 1 from public.pregunta_version v where v.pregunta_id = p.id and v.version = 1)), 0,
           'cada pregunta tiene su versión 1');
 
 -- Permisos ------------------------------------------------------------------------------------------------------
