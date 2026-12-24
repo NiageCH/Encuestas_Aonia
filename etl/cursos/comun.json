@@ -7,6 +7,11 @@
         "motivo": "bloque sin textos en la exportación (zona mal formada)"
       },
       {
+        "patron": "^Ítem repetido en la exportación$",
+        "accion": "descartar",
+        "motivo": "ítem repetido en la exportación con valores distintos (no se sabe cuál es cuál)"
+      },
+      {
         "patron": "^¿Cursas |^¿Estás en el Plan Integrado de Música|idioma (que )?cursas|otro idioma has cursado|asignaturas? que hayas cursado|asignaturas has cursado|materias que has cursado|^¿En qué programa estás",
         "accion": "descartar",
         "motivo": "optativas y programas cursados (acota a la persona)"
@@ -17,6 +22,11 @@
         "patron": "^Bloque sin textos en la exportación$",
         "accion": "descartar",
         "motivo": "bloque sin textos en la exportación (zona mal formada)"
+      },
+      {
+        "patron": "^Ítem repetido en la exportación$",
+        "accion": "descartar",
+        "motivo": "ítem repetido en la exportación con valores distintos (no se sabe cuál es cuál)"
       },
       {
         "patron": "^Elija la respuesta",
@@ -86,6 +96,11 @@
         "patron": "^Bloque sin textos en la exportación$",
         "accion": "descartar",
         "motivo": "bloque sin textos en la exportación (zona mal formada)"
+      },
+      {
+        "patron": "^Ítem repetido en la exportación$",
+        "accion": "descartar",
+        "motivo": "ítem repetido en la exportación con valores distintos (no se sabe cuál es cuál)"
       }
     ]
   },
@@ -104,6 +119,9 @@
     },
     "personal": {
       "Los órdenes del día se publican con las 24 h de antelación previstas)": "Los órdenes del día se publican con las 24 h de antelación previstas"
+    },
+    "alumnos": {
+      "Para la asignatura de PLAN INTEGRADO DE MÚSICA, indica en qué grado crees que…": "Para la asignatura de PIM, indica en qué grado crees que…"
     }
   },
   "ingles": {
@@ -144,5 +162,6 @@
     "fam.servicios.secretaria ~ fam.servicios.secretaria_academica",
     "fam.atencion.la_atencion_de_los_monitores_del_patio_es_adecuada ~ fam.atencion.la_atencion_de_los_vigilantes_educativos_del_patio_es_adecuada",
     "alu.aprendizaje_convivencia.en_este_curso_he_aprendido_muchas_cosas_nuevas ~ alu.aprendizaje_convivencia.este_curso_he_ampliado_mis_conocimientos_en_las_asignaturas"
-  ]
+  ],
+  "_nota_textos": "Alumnos: «Plan integrado de música» y «PIM» son la misma asignatura (decisión de Rodrigo del 23/12/2026): se carga como PIM."
 }

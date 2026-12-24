@@ -312,13 +312,16 @@ def _clave(s: str) -> str:
     return normalizar_texto(s)
 
 
-def traducir(t: Tabla, extra: Optional[Dict[str, Dict[str, str]]] = None) -> Tabla:
+def traducir(t: Tabla, extra: Optional[Dict[str, Dict[str, str]]] = None, pasan: frozenset = frozenset()) -> Tabla:
     """La exportación en inglés con los textos del español: cabeceras, ítems, departamentos, opciones, «Yes»/«No» y la
     etiqueta de NS/NC. Los valores numéricos no se tocan.
 
     extra (cursos anteriores, etl/cursos/AAAA.json «ingles»): textos de ese año que no están en 2025/26, con las mismas
     claves que aquí: «cabeceras», «textos», «departamento» (afirmaciones de la matriz), «departamentos» (nombres) y
-    «solo_en» (lista)."""
+    «solo_en» (lista).
+
+    pasan: cabeceras que no se traducen y siguen tal cual (las columnas que la carga de cursos anteriores ya ha
+    marcado para descartar)."""
     extra = extra or {}
     CABECERAS = {**globals()["CABECERAS"], **{_clave(k): v for k, v in extra.get("cabeceras", {}).items()}}
     TEXTOS = {**globals()["TEXTOS"], **{_clave(k): v for k, v in extra.get("textos", {}).items()}}
@@ -332,6 +335,9 @@ def traducir(t: Tabla, extra: Optional[Dict[str, Dict[str, str]]] = None) -> Tab
 
     columnas, docente_antiguedad, etiquetas, opciones = [], [], [], []
     for c in t.columnas:
+        if c.cabecera in pasan:
+            columnas.append(c)
+            continue
         cab_en = _clave(c.cabecera)
         if cab_en not in CABECERAS:
             raise falta("cabecera", c.cabecera)
@@ -359,7 +365,7 @@ def traducir(t: Tabla, extra: Optional[Dict[str, Dict[str, str]]] = None) -> Tab
             raise falta("texto", texto)
         if c.tipo == "respuesta" and cab_en in ("Are you a teacher?", "Is this your first year at School?"):
             docente_antiguedad.append(c.col)
-        if c.tipo == "valor":
+        if c.tipo == "valor" and c.col_etiqueta is not None:
             etiquetas.append(c.col_etiqueta)
         columnas.append(replace(c, cabecera=cab, texto=texto))
 

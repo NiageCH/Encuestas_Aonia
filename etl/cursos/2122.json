@@ -58,9 +58,178 @@
     {
       "fichero": "Histórico Clientes/Familias_21_22.xlsx",
       "codigo": "FAM"
+    },
+    {
+      "fichero": "Histórico Empleados/derivados/Empleados_2022_tabla.csv",
+      "codigo": "PER"
+    },
+    {
+      "fichero": "Histórico Empleados/derivados/Employees_2022_tabla.csv",
+      "codigo": "PER",
+      "idioma": "en"
     }
   ],
-  "_pendiente_de_decidir": [
-    "Personal: Empleados_2022/Employees_2022 tienen el mismo contenido que los de 2023; no se carga hasta saber a qué curso pertenecen (Empleados_2022.xlsx, Employees_2022.xlsx)."
-  ]
+  "_pendiente_de_decidir": [],
+  "textos_por_posicion": {
+    "Empleados_2022_tabla.csv": {
+      "Por favor, indique su grado de acuerdo con las siguientes afirmaciones:": [
+        "Los órdenes del día se publican con la antelación prevista",
+        "El orden del día responde a las necesidades de los Tutores, incluyendo las peticiones de estos, cuando las hay",
+        "Se proporciona información clara",
+        "Los plazos en la realización y entrega de tareas son adecuados",
+        "Los Tutores participan de forma constructiva en las discusiones",
+        "Se tienen en cuenta las opiniones y aportaciones de los Tutores",
+        "Cuando un tema se somete a votación las decisiones se toman por consenso o por amplia mayoría",
+        "Se homogeneizan las actuaciones tutoriales",
+        "En las reuniones se hacen ajustes sobre los temas citados en los puntos anteriores cuando es necesario",
+        "El Jefe de Equipo de Individualización fomenta el trabajo en equipo",
+        "El Jefe de Equipo de Individualización dirige el equipo con eficacia",
+        "El Jefe de Equipo de Individualización trata bien a los miembros del equipo, con amabilidad y respeto",
+        "Mi percepción es que el Jefe de Equipo de Individualización es tratado con amabilidad y respeto por los miembros del equipo",
+        "El Jefe de Equipo de Individualización me dirige, apoya y ayuda en mi labor en el Colegio",
+        "Mi trabajo está suficientemente reconocido y considerado por el Jefe de Equipo de Individualización",
+        "Existe buena comunicación de arriba a abajo entre el Jefe de Equipo de Individualización y Tutores",
+        "Existe buena comunicación de abajo a arriba entre Tutores y el Jefe de Equipo de Individualización",
+        "Las actas se pasan a firma en la semana siguiente a la reunión",
+        "Las actas reflejan adecuadamente el desarrollo y los acuerdos de la reunión",
+        "Las propuestas, sugerencias, preguntas, etc. recogidas en acta reciben cumplida respuesta",
+        "Las reuniones  son un instrumento útil para el Tutor y le ayuda a mejorar en el desempeño de sus funciones",
+        "El ambiente de las reuniones propicia la realización de un trabajo eficiente"
+      ],
+      "Por favor valore su grado de acuerdo con las siguientes afirmaciones:": [
+        "El Centro cumple las expectativas en cuanto a la enseñanza de los idiomas.",
+        "La Biblioteca del Centro es un importante apoyo al aprendizaje de los alumnos.",
+        "El Profesorado demuestra una alta competencia profesional en la docencia.",
+        "El Profesorado presta apoyo personal y académico suficiente a los alumnos.",
+        "La labor tutorial es muy satisfactoria",
+        "Estoy satisfecho con la atención a las necesidades individualizadas de mi hijo.",
+        "Considero que el Centro fomenta valores éticos en los alumnos.",
+        "El Servicio de Orientación presta un gran apoyo a los docentes en sus funciones",
+        "Nuestro modelo educativo prepara a los estudiantes para su futuro profesional y personal.",
+        "Los programas del Bachillerato Internacional son un valor añadido para el Colegio",
+        "El estatuto de Centro Extranjero supone una ventaja competitiva",
+        "El Colegio fomenta una mentalidad internacional y multicultural.",
+        "El alumno participa en proyectos e intercambios internacionales en colaboración con otros colegios.",
+        "El Colegio es innovador y fomenta la innovación en los alumnos.",
+        "Los laboratorios son un carácter distintivo de la enseñanza de las Ciencias en el Colegio",
+        "El Colegio favorece que los alumnos adquieran y disfruten el valor de la cultura.",
+        "El Colegio promueve la lectura en sus alumnos.",
+        "El Colegio fomenta las artes en sus alumnos.",
+        "El Colegio impulsa el conocimiento y la práctica musical en sus alumnos.",
+        "El Colegio favorece las competencias digitales en sus alumnos.",
+        "El Colegio promueve las competencias y habilidades en sus alumnos",
+        "El Colegio promueve la formación en hábitos saludables para la vida personal del alumno.",
+        "El Colegio fomenta la consciencia Medioambiental en sus alumnos.",
+        "El Colegio prepara para el acceso a la primera opción de carrera de los alumnos.",
+        "La labora de los Jefes de Equipo de Individualización es muy valorada por alumnos, familias y docentes",
+        "El Colegio vivifica la excelencia académica de sus alumnos.",
+        "El Colegio cuida la relación con las familias a través de comunicación interna y externa, reuniones en grupo, eventos, asociaciones, actividades…"
+      ],
+      "Condiciones de trabajo:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:": [
+        "El mobiliario de los diferentes servicios del Colegio es adecuado",
+        "El Colegio me ha proporcionado los materiales y recursos necesarios (dispositivos electrónicos, libros, etc.) para realizar correctamente mi trabajo",
+        "Dispongo de suficiente luz en mi lugar de trabajo habitual",
+        "Las instalaciones que uso están razonablemente limpias",
+        "He recibido respuesta satisfactoria a peticiones dirigidas a mejorar el espacio de trabajo",
+        "Los dispositivos que uso habitualmente funcionan a una velocidad adecuada",
+        "La velocidad de navegación por Internet es adecuada",
+        "La red wifi funciona sin problemas",
+        null,
+        "Los directorios compartidos en Office 365 para trabajo colaborativo son una herramienta útil"
+      ],
+      "Relaciones interpersonales:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:": [
+        "El ambiente del Centro es de respeto y convivencia",
+        "Me llevo bien con los demás miembros de mi equipo de trabajo",
+        "Me siento integrado",
+        "Si dejase el Colegio, lo sentiría por ellos",
+        "Cuando entré en el Colegio, me ayudaron y apoyaron",
+        "El trabajo que realizo se corresponde con mis expectativas"
+      ],
+      "Superiores:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC. Tenga en cuenta que aquí se entiende como superior al Mando Medio directo del que dependen, por ejemplo: para el personal de Administración y Papelería, el Administrador; para el personal de Servicios Generales (limpieza, mantenimiento), la Responsable de Servicios Generales:": [
+        "Mi jefe o superior me trata bien, con amabilidad y respeto",
+        "Mi jefe o superior dirige el equipo con eficacia",
+        "Mi jefe fomenta el trabajo en equipo",
+        "Las opiniones y sugerencias de los colaboradores son escuchadas por el jefe",
+        "Mi trabajo está suficientemente reconocido y considerado por mi jefe o superior",
+        "Existe buena comunicación de arriba a abajo entre jefe y personal",
+        "Existe buena comunicación de abajo a arriba entre personal y jefe"
+      ],
+      "Puesto de trabajo:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:": [
+        "Las funciones de mi puesto de trabajo están suficientemente claras",
+        "Tengo claro lo que el Colegio espera de mí",
+        "Si tengo alguna necesidad, sé a quién tengo que acudir en cada caso",
+        "Pertenecer al Colegio me asegura continuidad laboral",
+        "Dispongo de suficiente autonomía en mi trabajo",
+        "Me siento con suficiente capacidad de iniciativa en mi trabajo",
+        "El Colegio fomenta la formación continua de sus empleados orientada al crecimiento personal y mejora en el desempeño de sus funciones",
+        "El Colegio fomenta, en la medida de lo posible, el desarrollo profesional",
+        "En el Colegio se suele reconocer la labor realizada por los empleados",
+        "Estoy satisfecho con los beneficios sociales que ofrece el Centro a sus empleados (gratuidad de la enseñanza para los hijos, gratuidad de los libros, descuentos en el material escolar y actividades extralectivas, gratuidad/descuentos del comedor, convenio con Gessal y Sanitas…)",
+        "Me siento satisfecho con el funcionamiento del Consejo de Dirección del Colegio",
+        "Considero que el despliegue de la Visión, Misión y estrategia de la organización es la adecuada"
+      ],
+      "Satisfacción con el Colegio:\n\nElija la respuesta que más se acerque a su opinión sobre la frase de la izquierda; si no sabe qué contestar o no dispone de información, marque por favor NS/NC:": [
+        "Estoy satisfecho con mi trayectoria en el Colegio",
+        "Me siento orgulloso de formar parte de él",
+        "La orientación general del Colegio me parece adecuada",
+        "Aunque encontrase un trabajo con el mismo sueldo y condiciones, seguiría trabajando en el Colegio"
+      ]
+    },
+    "Employees_2022_tabla.csv": {
+      "Please, indicate how far you agree with the following statements:": [
+        "Agendas are published on time.",
+        "The agendas meet the needs of the Tutors, including their petitions.",
+        "Clear information is provided.",
+        "Deadlines for the performance and delivery of tasks are adequate.",
+        "Tutors participate actively in the discussions",
+        "Tutor´s opinions and contributions are taken into account.",
+        "When a topic is voted, decisions are made by consensus or by large majority.",
+        "Tutorial actions are homogenized.",
+        "During the meetings adjustments are made on the previous subjects when necessary.",
+        "The Head of Individualization Team (HIT) promotes teamwork.",
+        "The HIT directs the team efficiently.",
+        "The HIT treats well the team members, with kindness and respect.",
+        "In my  opinion, the HIT is treated with kindness and respect by the members of the team",
+        "The HIT directs and supports me with my tasks at School.",
+        "My work is sufficiently recognized and well considered by the HIT",
+        "There is good vertical communication between HIT and Tutors.",
+        "There is good vertical communication between Tutors and HIT",
+        "Minutes are ready to sign the week following the meeting.",
+        "Minutes suitably show the development and agreements resulting from the meeting.",
+        "The proposals, suggestions, questions, included in the minutes are correctly attended.",
+        "Cycle meetings are useful instruments for the Tutor and help to improve the way the Tutor performs his tasks.",
+        "The positive environment at the Cycle promotes the performance of an efficient work."
+      ],
+      "Please indcate your degree of agreement with the following statements about the School, being 1 \"Strongly disagreement\" and 6 \"Strongly agreement\":": [
+        "The Center meets the expectations regarding language teaching.",
+        "The Center Library is an important support for student learning.",
+        "Teachers demonstrate high professional competence in teaching.",
+        "The Faculty provides sufficient personal and academic support to the students.",
+        "The tutorial work is very satisfactory",
+        "I am satisfied with the attention to the individualized needs of kids",
+        "I believe that the Center promotes ethical values ​​in students.",
+        "The Guidance Service provides great support to teachers in their functions",
+        "Our educational model prepares students for their professional and personal future.",
+        "The International Baccalaureate programs are an added value for the School",
+        "The Foreign Center status is a competitive advantage",
+        "The College fosters an international and multicultural mindset",
+        "The student participates in projects and international exchanges in collaboration with other schools.",
+        "The School is innovative and encourages innovation in students.",
+        "Laboratories are a distinctive feature of science teaching at the College",
+        "The School encourages students to acquire and enjoy the value of culture.",
+        "The School promotes reading in its students.",
+        "The College encourages the arts in its students.",
+        "The School promotes musical knowledge and practice in its students.",
+        "The School encourages digital skills in its students.",
+        "The School promotes skills and abilities in its students",
+        "The School promotes the formation of healthy habits for the personal life of the student.",
+        "The School encourages environmental awareness in its students.",
+        "The College prepares students for access to the first career option.",
+        "The work of Individualization Team Leaders os greatly appreciated by the whole school community",
+        "The College vivifies the academic excellence of its students.",
+        "The School takes care of the relationship with families through internal and external communication, group meetings, events, associations, activities ..."
+      ]
+    }
+  },
+  "_nota": "Personal de 2021/22: Empleados_2022.xlsx y Employees_2022.xlsx (Empleados_2023 y Employees_2023 son copias con el mismo contenido: creadas el 29/06/2022 y con el mismo número de encuesta, 2833792, entre el de 2020/21 y el de 2023/24; la encuesta de personal de 2022/23 no está). Son tablas de análisis sin texto de los ítems ni etiqueta: etl/tabla_personal.py las pasa a derivados/ y los textos van por posición desde 2020/21, solo en bloques donde 2020/21 y 2023/24 traen los mismos ítems en el mismo orden. El ítem de incidencias informáticas (AONIA en 2020/21, Servicio de Informática en 2023/24) queda fuera por no saber su redacción. NS/NC es el 7. No traen matriz de departamentos, PEP, PAI, perfil IB, recomendación ni aspectos."
 }

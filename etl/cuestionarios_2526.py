@@ -569,6 +569,8 @@ class Conversor:
             r.items.append(Item(codigo, None, True, departamento=departamento))
             return
         valor = self.etiquetas.get(etiqueta, ETIQUETAS_RESPALDO.get(etiqueta))
+        if valor is None and re.fullmatch(r"[1-6]", etiqueta):
+            valor = int(etiqueta)   # inglés de cursos anteriores: la celda trae el número de la escala en vez de la etiqueta
         if valor is None:
             raise ValueError(f"{self.t.origen}: etiqueta desconocida {etiqueta!r} en {bloque}")
         r.items.append(Item(codigo, valor, False, departamento=departamento))

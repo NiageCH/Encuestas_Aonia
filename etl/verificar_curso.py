@@ -37,6 +37,7 @@ NS_NC = {"NS/NC", "N/A"}
 DOCENTE = re.compile(r"¿Es personal docente|Are you a teacher", re.I)
 ANTIGUEDAD = re.compile(r"primer año trabajando|first year at School", re.I)
 RECOMENDACION = re.compile(r"recomendar|recommend", re.I)
+PROFESORADO = re.compile(r"^Para (?:la|las) asignaturas?", re.I)
 MATRIZ = re.compile(r"pertenencia a los diferentes Dpto|^Please fulfill the columns according to the Departments", re.I)
 # Satisfacción general de alumnos: una sola columna «Respuesta» con el número; en la base, con el texto de 2025/26.
 SATISFACCION = [(re.compile(r"satisfacción general con el Colegio", re.I), "Grado de satisfacción general con el Colegio"),
@@ -66,10 +67,10 @@ def etiquetas_del_fichero(datos, sub, preg, inicio) -> dict:
     dudosas = {e: v for e, v in pares.items() if len(v) > 1}
     if dudosas:
         raise SystemExit(f"etiquetas con varios valores en el fichero: {dudosas}")
-    return {**FRECUENCIA, **ACUERDO, **FRECUENCIA_EN, **{e: next(iter(v)) for e, v in pares.items()}}
+    return {**{str(x): x for x in range(1, 7)}, **FRECUENCIA, **ACUERDO, **FRECUENCIA_EN, **{e: next(iter(v)) for e, v in pares.items()}}
 
 
-def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
+def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None, por_posicion: dict | None = None):
     """{(«dep» o «», texto del ítem): [n, suma, ns_nc, valores]}, con su propio recorrido del fichero.
 
     Cuenta tres formas: la pareja «Valor» y etiqueta; los bloques de solo etiqueta (todas sus columnas traen solo
@@ -111,6 +112,28 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
     for j in range(inicio, ancho - 1):
         if sub[j] == "Valor" and sub[j + 1] and not re.fullmatch(r"Valor\d*", sub[j + 1]) and not preg[j + 1]:
             es_par[j + 1] = True
+    # Valoraciones sin etiqueta ni texto del ítem («Valor» seguidas): su texto, por posición dentro de su cabecera, del
+    # fichero del curso («textos_por_posicion»); un null es un ítem que se deja fuera.
+    # Los bloques de profesorado así (zonas mal formadas, «Valor2», «Valor3»…) toman los textos de otro bloque de
+    # profesorado del mismo fichero con el mismo número de ítems: todos repiten los mismos ítems en el mismo orden.
+    sueltas, por_cab = {}, defaultdict(list)
+    for j in range(inicio, ancho):
+        if re.fullmatch(r"Valor\d*", sub[j]) and not (j + 1 < ancho and sub[j + 1] and not re.fullmatch(r"Valor\d*", sub[j + 1])
+                                                    and not preg[j + 1]):
+            por_cab[cab[j]].append(j)
+    profesorado = defaultdict(list)
+    for j in range(inicio, ancho - 1):
+        if es_par[j + 1] and PROFESORADO.search(cab[j]):
+            profesorado[cab[j]].append(sub[j + 1])
+    referencia = {}
+    for textos_bloque in profesorado.values():
+        referencia.setdefault(len(textos_bloque), textos_bloque)
+    for c, cols in por_cab.items():
+        lista = next((v for k, v in (por_posicion or {}).items() if normalizar_texto(c).startswith(normalizar_texto(k))), None)
+        if lista is None and PROFESORADO.search(c):
+            lista = referencia.get(len(cols))
+        if lista is not None and len(lista) == len(cols):
+            sueltas.update({j: t for j, t in zip(cols, lista)})
     # Bloques de solo etiqueta: columnas con texto (ni «Valor» ni «Respuesta») y valores que son todos etiquetas.
     candidatas = defaultdict(list)
     for j in range(inicio, ancho):
@@ -121,6 +144,19 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
         vals = {f[j].strip() for j in cols for f in datos if f[j].strip()}
         if vals and vals <= set(etiquetas) | NS_NC | INVALIDAS and vals - NS_NC - INVALIDAS:
             solo_etiqueta |= set(cols)
+
+    # Columnas repetidas (misma cabecera y mismo texto) que una misma respuesta contesta a la vez: no se sabe cuál es
+    # cuál y la carga las deja fuera; si nadie contesta dos, son ramas del cuestionario y cuentan.
+    grupos_texto = defaultdict(list)
+    for j in range(inicio, ancho):
+        if j + 1 < ancho and es_par[j + 1]:
+            grupos_texto[(normalizar_texto(cab[j]), normalizar_texto(sub[j + 1]))].append(j)
+        elif j in solo_etiqueta:
+            grupos_texto[(normalizar_texto(cab[j]), normalizar_texto(sub[j]))].append(j)
+    repetidas = set()
+    for cols in grupos_texto.values():
+        if len(cols) > 1 and any(sum(1 for j in cols if f[j].strip()) > 1 for f in datos):
+            repetidas |= set(cols)
 
     cols_doc = [j for j in range(ancho) if preg[j] and DOCENTE.search(preg[j])]
     cols_ant = [j for j in range(ancho) if preg[j] and ANTIGUEDAD.search(preg[j])]
@@ -137,6 +173,9 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
         for j in range(inicio, ancho):
             v = f[j].strip()
             if es_par[j] or not v:
+                continue
+            if j in repetidas:
+                no_recontable["ítem repetido con valores distintos, fuera"] += 1
                 continue
             if j + 1 < ancho and es_par[j + 1]:
                 e = f[j + 1].strip()
@@ -161,6 +200,13 @@ def recontar(ruta: Path, colectivo: str, textos: dict, ingles: dict | None):
                             continue
                         k = ("dep", normalizar_texto(trad_dep.get(t, sub[j])))
                 anotar(k, etiquetas.get(v, 0), v in NS_NC)
+            elif j in sueltas:
+                if sueltas[j] is None:
+                    no_recontable["ítem de redacción desconocida, fuera (textos por posición)"] += 1
+                elif v in NS_NC or v == "7":
+                    anotar(("", texto_final(sueltas[j])), 0, True)
+                elif re.fullmatch(r"\d+", v):
+                    anotar(("", texto_final(sueltas[j])), int(v), False)
             elif re.fullmatch(r"Valor\d*", sub[j]):
                 no_recontable[cab[j][:70]] += 1
         for j in range(ancho):
@@ -214,7 +260,8 @@ def main() -> None:
         if not ruta.exists():
             continue
         s, nr, ex = recontar(ruta, d.colectivo, conf.get("textos", {}).get(d.colectivo, {}),
-                             conf.get("ingles", {}) if d.idioma == "en" else None)
+                             conf.get("ingles", {}) if d.idioma == "en" else None,
+                             conf.get("textos_por_posicion", {}).get(Path(d.fichero).name))
         excluidas += ex
         for k, v in nr.items():
             no_recontable[f"{Path(d.fichero).name}: {k}"] += v

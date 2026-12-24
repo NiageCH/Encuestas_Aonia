@@ -151,6 +151,26 @@ def reescribir(t, textos: Dict[str, str]):
 
 
 SIN_TEXTO = "Bloque sin textos en la exportación"
+REPETIDA = "Ítem repetido en la exportación"
+
+
+def quitar_repetidas(t):
+    """Dos o más columnas con la misma cabecera y el mismo texto que una misma respuesta contesta a la vez (servicios de
+    PEP en 2019/20: dos «Servicio de Orientación» con valores distintos): no se sabe cuál es cuál y salen todas (cabecera
+    REPETIDA, regla común). Si nadie contesta dos de ellas son ramas del cuestionario (personal en inglés de 2019/20,
+    «My Job») y siguen: van a la misma pregunta."""
+    from collections import defaultdict
+    grupos = defaultdict(list)
+    for i, c in enumerate(t.columnas):
+        if c.tipo == "valor" and c.texto:
+            grupos[(normalizar_texto(c.cabecera), normalizar_texto(c.texto))].append(i)
+    fuera = set()
+    for idx in grupos.values():
+        if len(idx) > 1 and any(sum(1 for i in idx if t.valor(f, t.columnas[i].col)) > 1 for f in t.filas):
+            fuera |= set(idx)
+    if not fuera:
+        return t
+    return replace(t, columnas=[replace(c, cabecera=REPETIDA) if i in fuera else c for i, c in enumerate(t.columnas)])
 
 
 def completar_sin_texto(t, por_posicion: Optional[Dict[str, List[str]]] = None):
@@ -160,7 +180,8 @@ def completar_sin_texto(t, por_posicion: Optional[Dict[str, List[str]]] = None):
     bloque se descarta (cabecera SIN_TEXTO, regla común) y el informe de carga lo cuenta.
 
     por_posicion (etl/cursos/AAAA.json «textos_por_posicion»): {"comienzo de la cabecera": [textos en orden]}, para
-    bloques que no son de profesorado; el número de textos tiene que coincidir con el de columnas."""
+    bloques que no son de profesorado; el número de textos tiene que coincidir con el de columnas, y un null deja fuera
+    esa columna."""
     from collections import OrderedDict
     from cuestionarios_2526 import PATRON_ASIGNATURA
     grupos = OrderedDict()
@@ -183,7 +204,9 @@ def completar_sin_texto(t, por_posicion: Optional[Dict[str, List[str]]] = None):
                     raise SystemExit(f"{t.origen}: «{comienzo[:50]}» tiene {len(idx)} columnas y {len(lista)} textos por posición")
                 textos = lista
         for k, i in enumerate(idx):
-            columnas[i] = replace(columnas[i], texto=textos[k]) if textos else replace(columnas[i], cabecera=SIN_TEXTO)
+            # Un texto null en la lista por posición: ítem de redacción desconocida ese año (sus vecinos difieren); fuera.
+            columnas[i] = (replace(columnas[i], texto=textos[k]) if textos and textos[k] is not None
+                           else replace(columnas[i], cabecera=SIN_TEXTO))
         cambiado = True
     # Las «Respuesta7» de esas zonas (nombre del profesor, sin texto) siguen con su cabecera: las reglas las descartan.
     return replace(t, columnas=columnas) if cambiado else t
@@ -197,14 +220,14 @@ def convertir(carpeta: Path, curso: str, conf: dict) -> Tuple[Diccionario, List[
         if not ruta.exists():
             faltan.append(d.fichero)
             continue
-        t = leer(ruta)
+        # Primero los textos por posición (en inglés, los del propio inglés) y después la traducción.
+        t = quitar_repetidas(completar_sin_texto(leer(ruta), conf.get("textos_por_posicion", {}).get(Path(d.fichero).name)))
         # En inglés, con la correspondencia de 2025/26 (etl/personal_en_2526.py) y la propia del curso: un texto que no
         # esté detiene la carga.
         if d.idioma == "en":
-            t = personal_en.traducir(t, conf.get("ingles"))
-        posicion = conf.get("textos_por_posicion", {}).get(Path(d.fichero).name)
+            t = personal_en.traducir(t, conf.get("ingles"), pasan={SIN_TEXTO, REPETIDA})
         textos = conf.get("textos", {}).get(d.colectivo, {})
-        salida.append(Conversor(dic, d, reescribir(completar_sin_texto(t, posicion), textos)).convertir())
+        salida.append(Conversor(dic, d, reescribir(t, textos)).convertir())
     return dic, salida, faltan
 
 
